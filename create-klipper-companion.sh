@@ -267,7 +267,8 @@ echo ">>> Waiting for QEMU Guest Agent inside VM (takes ~30-60s on first boot)..
 until qm guest exec "$VMID" -- true >/dev/null 2>&1; do sleep 4; done
 
 echo ">>> Uploading and launching setup script inside VM..."
-qm guest file-write "$VMID" /root/setup.sh < "/var/lib/vz/snippets/setup-${VMID}.sh"
+B64_SCRIPT=$(base64 -w0 "/var/lib/vz/snippets/setup-${VMID}.sh")
+qm guest exec "$VMID" -- bash -c "echo '$B64_SCRIPT' | base64 -d > /root/setup.sh"
 qm guest exec "$VMID" -- chmod +x /root/setup.sh
 qm guest exec "$VMID" -- nohup /root/setup.sh >/dev/null 2>&1 &
 
