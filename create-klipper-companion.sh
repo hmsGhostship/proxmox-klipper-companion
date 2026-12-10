@@ -18,7 +18,7 @@ MOONRAKER_PORT=$(whiptail --inputbox "Moonraker Port (7126 for Creality dual-set
 CAM_PORT=$(whiptail --inputbox "Webcam Snapshot Port (e.g. 8080 or 8082):" 8 60 "8082" 3>&1 1>&2 2>&3) || exit 0
 
 CHOICES=$(whiptail --title "Klipper Companion Selection" --checklist \
-"Select services with SPACEBAR (press ENTER to start):" 18 78 7 \
+"Select services with SPACEBAR (press ENTER to continue):" 18 78 7 \
 "OBICO_SERVER" "Local Obico Server (AI Failure Detection)" ON \
 "OBICO_CLIENT" "Moonraker-Obico Client (links printer to Obico)" ON \
 "MOBILERAKER"  "Mobileraker Companion (Push Notifications)" OFF \
@@ -28,6 +28,20 @@ CHOICES=$(whiptail --title "Klipper Companion Selection" --checklist \
 "TAILSCALE"    "Tailscale VPN (Home Network Subnet Router)" OFF \
 3>&1 1>&2 2>&3) || exit 0
 
+if [[ "$CHOICES" == *"OBICO_SERVER"* ]]; then
+    DEF_CORES="4"
+    DEF_RAM="4096"
+    DEF_DISK="32"
+else
+    DEF_CORES="1"
+    DEF_RAM="1024"
+    DEF_DISK="12"
+fi
+
+CORES=$(whiptail --inputbox "CPU Cores (4 recommended for Local Obico AI):" 8 55 "$DEF_CORES" 3>&1 1>&2 2>&3) || exit 0
+RAM=$(whiptail --inputbox "RAM in MB (4096 recommended for Local Obico AI):" 8 55 "$DEF_RAM" 3>&1 1>&2 2>&3) || exit 0
+DISK=$(whiptail --inputbox "Disk Size in GB (32 recommended for Local Obico AI):" 8 55 "$DEF_DISK" 3>&1 1>&2 2>&3) || exit 0
+
 DEB_HOST="cloud.debian.org"
 DEB_PATH="images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2"
 IMG_FILE="/tmp/debian-12-genericcloud-amd64.qcow2"
@@ -35,16 +49,31 @@ IMG_FILE="/tmp/debian-12-genericcloud-amd64.qcow2"
 echo ">>> Downloading Debian Cloud Image..."
 [ ! -f "$IMG_FILE" ] && curl -fSL "https://${DEB_HOST}/${DEB_PATH}" -o "$IMG_FILE"
 
-echo ">>> Creating VM $VMID ($VMNAME)..."
-qm create "$VMID" --name "$VMNAME" --memory 4096 --cores 2 --cpu host --net0 virtio,bridge=vmbr0 --ostype l26
+mkdir -p /var/lib/vz/snippets
+
+cat << EOF > "/var/lib/vz/snippets/user-${VMID}.yml"
+#cloud-config
+hostname: ${VMNAME}
+manage_etc_hosts: true
+user: ${VMUSER}
+password: ${VMPASS}
+chpasswd: { expire: False }
+ssh_pwauth: True
+package_update: true
+packages:
+  - qemu-guest-agent
+runcmd:
+  - [ systemctl, enable, --now, qemu-guest-agent ]
+EOF
+
+echo ">>> Creating VM $VMID ($VMNAME) with ${CORES} Cores, ${RAM}MB RAM, ${DISK}GB Disk..."
+qm create "$VMID" --name "$VMNAME" --memory "$RAM" --cores "$CORES" --cpu host --net0 virtio,bridge=vmbr0 --ostype l26
 qm importdisk "$VMID" "$IMG_FILE" "$STORAGE"
 qm set "$VMID" --scsihw virtio-scsi-single --scsi0 "${STORAGE}:vm-${VMID}-disk-0,discard=on,ssd=1"
-qm resize "$VMID" scsi0 32G
+qm resize "$VMID" scsi0 "${DISK}G"
 qm set "$VMID" --ide2 "${STORAGE}:cloudinit" --boot order=scsi0 --serial0 socket --vga serial0
 qm set "$VMID" --agent enabled=1 --onboot 1
-qm set "$VMID" --ciuser "$VMUSER" --cipassword "$VMPASS" --ipconfig0 ip=dhcp
-
-mkdir -p /var/lib/vz/snippets
+qm set "$VMID" --cicustom "user=local:snippets/user-${VMID}.yml" --ipconfig0 ip=dhcp
 
 cat << EOF > "/var/lib/vz/snippets/setup-${VMID}.sh"
 #!/bin/bash
@@ -53,8 +82,8 @@ set -x
 
 timedatectl set-timezone Europe/Berlin
 apt-get update
-apt-get install -y git docker.io docker-compose python3-venv python3-pip curl jq qemu-guest-agent
-systemctl enable --now qemu-guest-agent docker
+apt-get install -y git docker.io docker-compose python3-venv python3-pip curl jq
+systemctl enable --now docker
 usermod -aG docker ${VMUSER}
 
 VM_IP=\$(hostname -I | awk '{print \$1}')
@@ -190,8 +219,8 @@ chmod +x "/var/lib/vz/snippets/setup-${VMID}.sh"
 echo ">>> Starting VM $VMID..."
 qm start "$VMID"
 
-echo ">>> Waiting for QEMU Guest Agent inside VM..."
-until qm guest exec "$VMID" -- true >/dev/null 2>&1; do sleep 3; done
+echo ">>> Waiting for QEMU Guest Agent inside VM (takes ~30-60s on first boot)..."
+until qm guest exec "$VMID" -- true >/dev/null 2>&1; do sleep 4; done
 
 echo ">>> Uploading and launching setup script inside VM..."
 qm guest file-write "$VMID" /root/setup.sh < "/var/lib/vz/snippets/setup-${VMID}.sh"
