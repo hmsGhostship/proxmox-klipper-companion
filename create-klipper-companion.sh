@@ -160,7 +160,7 @@ After=network.target docker.service
 
 [Service]
 User=${VMUSER}
-WorkingDirectory=/home/${VMUSER}/moonraker-obico
+WorkingDirectory=/home/${VMUSER}/companions/moonraker-obico
 ExecStart=/home/${VMUSER}/moonraker-obico-env/bin/python -m moonraker_obico.app -c /home/${VMUSER}/moonraker-obico.cfg
 Restart=always
 RestartSec=10
