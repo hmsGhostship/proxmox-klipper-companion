@@ -256,6 +256,10 @@ if [[ "$CHOICES" == *"OE_COMP"* ]]; then
 fi
 
 chown -R ${VMUSER}:${VMUSER} /home/${VMUSER}
+
+echo "=================================================================="
+echo " ALL SELECTED SERVICES HAVE BEEN INSTALLED! (Press Ctrl+C to exit)"
+echo "=================================================================="
 EOF
 
 chmod +x "/var/lib/vz/snippets/setup-${VMID}.sh"
@@ -278,8 +282,10 @@ echo "=================================================================="
 echo " VM $VMID ($VMNAME) successfully created and started!"
 echo " VM IP Address: $VM_IP"
 echo "------------------------------------------------------------------"
-echo " Selected services are now installing in the background."
-echo " Monitor progress inside the VM: tail -f /var/log/companion-setup.log"
+echo " Selected services are now installing in the background (~3-5 min)."
+echo " Connect via SSH to the new VM first to monitor the progress:"
+echo "   ssh ${VMUSER}@${VM_IP}"
+echo "   tail -f /var/log/companion-setup.log"
 echo "------------------------------------------------------------------"
 echo " Web Interfaces after completion:"
 echo " - Obico WebUI:  http://${VM_IP}:3334"
