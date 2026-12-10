@@ -18,29 +18,36 @@ MOONRAKER_PORT=$(whiptail --inputbox "Moonraker Port (7126 for Creality dual-set
 CAM_PORT=$(whiptail --inputbox "Webcam Snapshot Port (e.g. 8080 or 8082):" 8 60 "8082" 3>&1 1>&2 2>&3) || exit 0
 
 CHOICES=$(whiptail --title "Klipper Companion Selection" --checklist \
-"Select services with SPACEBAR (press ENTER to continue):" 18 78 7 \
+"Select services with SPACEBAR (press ENTER to continue):" 19 80 8 \
 "OBICO_SERVER" "Local Obico Server (AI Failure Detection)" ON \
 "OBICO_CLIENT" "Moonraker-Obico Client (links printer to Obico)" ON \
 "MOBILERAKER"  "Mobileraker Companion (Push Notifications)" OFF \
 "OCTOAPP"      "OctoApp Companion (Push Notifications)" OFF \
 "SPOOLMAN"     "Spoolman (Filament Spool Management)" OFF \
+"MANYFOLD"     "Manyfold (Self-Hosted 3D Model Library)" OFF \
 "OE_COMP"      "OctoEverywhere Companion (requires interactive link)" OFF \
 "TAILSCALE"    "Tailscale VPN (Home Network Subnet Router)" OFF \
 3>&1 1>&2 2>&3) || exit 0
+
+DEF_CORES="1"
+DEF_RAM="1024"
+DEF_DISK="12"
 
 if [[ "$CHOICES" == *"OBICO_SERVER"* ]]; then
     DEF_CORES="4"
     DEF_RAM="4096"
     DEF_DISK="32"
-else
-    DEF_CORES="1"
-    DEF_RAM="1024"
-    DEF_DISK="12"
+fi
+
+if [[ "$CHOICES" == *"MANYFOLD"* ]]; then
+    [ "$DEF_CORES" -lt 2 ] && DEF_CORES="2"
+    [ "$DEF_RAM" -lt 2048 ] && DEF_RAM="2048"
+    DEF_DISK="64"
 fi
 
 CORES=$(whiptail --inputbox "CPU Cores (4 recommended for Local Obico AI):" 8 55 "$DEF_CORES" 3>&1 1>&2 2>&3) || exit 0
 RAM=$(whiptail --inputbox "RAM in MB (4096 recommended for Local Obico AI):" 8 55 "$DEF_RAM" 3>&1 1>&2 2>&3) || exit 0
-DISK=$(whiptail --inputbox "Disk Size in GB (32 recommended for Local Obico AI):" 8 55 "$DEF_DISK" 3>&1 1>&2 2>&3) || exit 0
+DISK=$(whiptail --inputbox "Disk Size in GB (64 recommended if Manyfold is selected):" 8 62 "$DEF_DISK" 3>&1 1>&2 2>&3) || exit 0
 
 DEB_HOST="cloud.debian.org"
 DEB_PATH="images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2"
@@ -82,7 +89,7 @@ set -x
 
 timedatectl set-timezone Europe/Berlin
 apt-get update
-apt-get install -y git docker.io docker-compose python3-venv python3-pip curl jq
+apt-get install -y git docker.io docker-compose python3-venv python3-pip curl jq openssl
 systemctl enable --now docker
 usermod -aG docker ${VMUSER}
 
@@ -201,6 +208,31 @@ EOD
     cd /home/${VMUSER}/companions
 fi
 
+if [[ "$CHOICES" == *"MANYFOLD"* ]]; then
+    mkdir -p manyfold/config manyfold/libraries && cd manyfold
+    SECRET_KEY=\$(openssl rand -hex 64)
+    cat << EOD > docker-compose.yml
+services:
+  manyfold:
+    image: ghcr.io/manyfold3d/manyfold-solo:latest
+    container_name: manyfold
+    restart: unless-stopped
+    ports:
+      - "3214:3214"
+    environment:
+      - SECRET_KEY_BASE=\${SECRET_KEY}
+      - DATABASE_ADAPTER=sqlite3
+      - MULTIUSER=false
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - ./config:/config
+      - ./libraries:/libraries
+EOD
+    docker-compose up -d
+    cd /home/${VMUSER}/companions
+fi
+
 if [[ "$CHOICES" == *"TAILSCALE"* ]]; then
     curl -fsSL "https://\${TS_HOST}/install.sh" | sh
     echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-tailscale.conf
@@ -236,7 +268,8 @@ echo "------------------------------------------------------------------"
 echo " Selected services are now installing in the background."
 echo " Monitor progress inside the VM: tail -f /var/log/companion-setup.log"
 echo "------------------------------------------------------------------"
-echo " Services after completion:"
+echo " Web Interfaces after completion:"
 echo " - Obico WebUI:  http://${VM_IP}:3334"
 echo " - Spoolman:     http://${VM_IP}:7912"
+echo " - Manyfold 3D:  http://${VM_IP}:3214"
 echo "=================================================================="
