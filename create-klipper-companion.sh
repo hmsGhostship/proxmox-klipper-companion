@@ -41,6 +41,11 @@ CHOICES=$(whiptail --title "Klipper Companion Selection" --checklist \
 "DIUN"         "Diun (Docker Image Update Notifier via Telegram)" OFF \
 3>&1 1>&2 2>&3) || exit 0
 
+OBICO_EMAIL=""
+if [[ "$CHOICES" == *"OBICO_SERVER"* ]]; then
+    OBICO_EMAIL=$(whiptail --inputbox "Admin E-Mail for Local Obico WebUI (uses VM password):" 8 65 "admin@local.lan" 3>&1 1>&2 2>&3) || exit 0
+fi
+
 TG_TOKEN=""
 TG_CHATID=""
 if [[ "$CHOICES" == *"DIUN"* ]]; then
@@ -128,6 +133,7 @@ if [[ "$CHOICES" == *"OBICO_SERVER"* ]]; then
     docker-compose up -d
     sleep 15
     docker-compose exec -T web python manage.py shell -c "from django.contrib.sites.models import Site; s = Site.objects.get_or_create(id=1)[0]; s.domain = '\${VM_IP}:3334'; s.name = 'Obico Local'; s.save()"
+    docker-compose exec -T -e DJANGO_SUPERUSER_PASSWORD="${VMPASS}" web python manage.py createsuperuser --noinput --email "${OBICO_EMAIL}" || true
     cd /home/${VMUSER}/companions
 fi
 
