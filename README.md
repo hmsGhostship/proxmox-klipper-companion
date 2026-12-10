@@ -18,7 +18,7 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 - **Spoolman:** Centralized filament spool and usage tracking
 - **OctoEverywhere Companion:** Network bridge for OctoEverywhere without installing anything on the printer
 - **Tailscale VPN:** Optional subnet router for secure remote access to your entire home network
-
+- **Manyfold:** Self-hosted 3D model library for organizing `.stl`, `.3mf`, and G-code files with browser 3D preview
 ---
 
 ## Quick Start (Run on Your Proxmox Host)
@@ -26,7 +26,7 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 Run this command as `root` in the shell of your Proxmox VE host:
 
 ```bash
-bash -c "\$(curl -fsSL https://githubusercontent.comhmsghostship)"
+bash -c "\$(curl -fsSL "https://githubusercontent.com//hmsGhostship/proxmox-klipper-companion/main/create-klipper-companion.sh")"
 ```
 
 ### How It Works
