@@ -9,7 +9,18 @@ NEXT_ID=$(pvesh get /cluster/nextid)
 
 VMID=$(whiptail --inputbox "VM ID for the Companion VM:" 8 50 "$NEXT_ID" 3>&1 1>&2 2>&3) || exit 0
 VMNAME=$(whiptail --inputbox "VM Name:" 8 50 "klipper-companion" 3>&1 1>&2 2>&3) || exit 0
-STORAGE=$(whiptail --inputbox "Proxmox Storage for Disk (e.g. local-lvm):" 8 55 "local-lvm" 3>&1 1>&2 2>&3) || exit 0
+STORAGE_LIST=()
+while read -r name type status total used avail perc; do
+    if [[ "$status" == "active" ]] && pvesm status --storage "$name" --content images &>/dev/null; then
+        STORAGE_LIST+=("$name" "$type (${avail} free)")
+    fi
+done < <(pvesm status --content images | tail -n +2)
+
+if [ ${#STORAGE_LIST[@]} -eq 2 ]; then
+    STORAGE="${STORAGE_LIST[0]}"
+else
+    STORAGE=$(whiptail --title "Select Storage" --menu "Choose Proxmox Storage for VM Disk:" 15 60 5 "${STORAGE_LIST[@]}" 3>&1 1>&2 2>&3) || exit 0
+fi
 VMUSER=$(whiptail --inputbox "Linux Username inside the VM:" 8 50 "klipper" 3>&1 1>&2 2>&3) || exit 0
 VMPASS=$(whiptail --passwordbox "Password for $VMUSER:" 8 50 3>&1 1>&2 2>&3) || exit 0
 
