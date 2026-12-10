@@ -29,7 +29,7 @@ MOONRAKER_PORT=$(whiptail --inputbox "Moonraker Port (7126 for Creality dual-set
 CAM_PORT=$(whiptail --inputbox "Webcam Snapshot Port (e.g. 8080 or 8082):" 8 60 "8082" 3>&1 1>&2 2>&3) || exit 0
 
 CHOICES=$(whiptail --title "Klipper Companion Selection" --checklist \
-"Select services with SPACEBAR (press ENTER to continue):" 19 80 8 \
+"Select services with SPACEBAR (press ENTER to continue):" 20 82 9 \
 "OBICO_SERVER" "Local Obico Server (AI Failure Detection)" ON \
 "OBICO_CLIENT" "Moonraker-Obico Client (links printer to Obico)" ON \
 "MOBILERAKER"  "Mobileraker Companion (Push Notifications)" OFF \
@@ -38,7 +38,15 @@ CHOICES=$(whiptail --title "Klipper Companion Selection" --checklist \
 "MANYFOLD"     "Manyfold (Self-Hosted 3D Model Library)" OFF \
 "OE_COMP"      "OctoEverywhere Companion (requires interactive link)" OFF \
 "TAILSCALE"    "Tailscale VPN (Home Network Subnet Router)" OFF \
+"DIUN"         "Diun (Docker Image Update Notifier via Telegram)" OFF \
 3>&1 1>&2 2>&3) || exit 0
+
+TG_TOKEN=""
+TG_CHATID=""
+if [[ "$CHOICES" == *"DIUN"* ]]; then
+    TG_TOKEN=$(whiptail --inputbox "Telegram Bot Token for Diun Update Alerts:" 8 65 "" 3>&1 1>&2 2>&3) || exit 0
+    TG_CHATID=$(whiptail --inputbox "Telegram Chat ID for Diun Update Alerts:" 8 65 "" 3>&1 1>&2 2>&3) || exit 0
+fi
 
 DEF_CORES="1"
 DEF_RAM="1024"
@@ -199,7 +207,6 @@ EOD
     docker-compose up -d
     cd /home/${VMUSER}/companions
 fi
-
 if [[ "$CHOICES" == *"SPOOLMAN"* ]]; then
     mkdir -p spoolman/data && cd spoolman
     chown -R 1000:1000 data
@@ -255,6 +262,31 @@ if [[ "$CHOICES" == *"OE_COMP"* ]]; then
     su - ${VMUSER} -c "curl -s https://\${OE_HOST}/install.sh -o /home/${VMUSER}/oe-install.sh && chmod +x /home/${VMUSER}/oe-install.sh"
 fi
 
+if [[ "$CHOICES" == *"DIUN"* ]]; then
+    mkdir -p diun/data && cd diun
+    cat << EOD > docker-compose.yml
+services:
+  diun:
+    image: crazymax/diun:latest
+    container_name: diun
+    command: serve
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - TZ=Europe/Berlin
+      - DIUN_WATCH_WORKERS=20
+      - DIUN_WATCH_SCHEDULE=0 9 * * *
+      - DIUN_PROVIDERS_DOCKER=true
+      - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
+      - DIUN_NOTIF_TELEGRAM_TOKEN=${TG_TOKEN}
+      - DIUN_NOTIF_TELEGRAM_CHATIDS=${TG_CHATID}
+EOD
+    docker-compose up -d
+    cd /home/${VMUSER}/companions
+fi
+
 chown -R ${VMUSER}:${VMUSER} /home/${VMUSER}
 
 echo "=================================================================="
@@ -292,3 +324,4 @@ echo " - Obico WebUI:  http://${VM_IP}:3334"
 echo " - Spoolman:     http://${VM_IP}:7912"
 echo " - Manyfold 3D:  http://${VM_IP}:3214"
 echo "=================================================================="
+
