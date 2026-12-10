@@ -26,7 +26,7 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 Run this command as `root` in the shell of your Proxmox VE host:
 
 ```bash
-bash -c "\$(curl -fsSL "https://githubusercontent.com//hmsGhostship/proxmox-klipper-companion/main/create-klipper-companion.sh")"
+bash -c "$(curl -fsSL "https://githubusercontent.com//hmsGhostship/proxmox-klipper-companion/main/create-klipper-companion.sh")"
 ```
 
 ### How It Works
