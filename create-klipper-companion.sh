@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+set -e
+
+if ! command -v whiptail &> /dev/null; then
+    apt-get update && apt-get install -y whiptail curl
+fi
+
+NEXT_ID=$(pvesh get /cluster/nextid)
+
+VMID=$(whiptail --inputbox "VM ID for the Companion VM:" 8 50 "$NEXT_ID" 3>&1 1>&2 2>&3) || exit 0
+VMNAME=$(whiptail --inputbox "VM Name:" 8 50 "klipper-companion" 3>&1 1>&2 2>&3) || exit 0
+STORAGE=$(whiptail --inputbox "Proxmox Storage for Disk (e.g. local-lvm):" 8 55 "local-lvm" 3>&1 1>&2 2>&3) || exit 0
+VMUSER=$(whiptail --inputbox "Linux Username inside the VM:" 8 50 "klipper" 3>&1 1>&2 2>&3) || exit 0
+VMPASS=$(whiptail --passwordbox "Password for $VMUSER:" 8 50 3>&1 1>&2 2>&3) || exit 0
+
+PRINTER_IP=$(whiptail --inputbox "3D Printer IP Address:" 8 55 "192.168.178.58" 3>&1 1>&2 2>&3) || exit 0
+MOONRAKER_PORT=$(whiptail --inputbox "Moonraker Port (7126 for Creality dual-setup, else 7125):" 8 65 "7126" 3>&1 1>&2 2>&3) || exit 0
+CAM_PORT=$(whiptail --inputbox "Webcam Snapshot Port (e.g. 8080 or 8082):" 8 60 "8082" 3>&1 1>&2 2>&3) || exit 0
+
+CHOICES=$(whiptail --title "Klipper Companion Selection" --checklist \
+"Select services with SPACEBAR (press ENTER to start):" 18 78 7 \
+"OBICO_SERVER" "Local Obico Server (AI Failure Detection)" ON \
+"OBICO_CLIENT" "Moonraker-Obico Client (links printer to Obico)" ON \
+"MOBILERAKER"  "Mobileraker Companion (Push Notifications)" OFF \
+"OCTOAPP"      "OctoApp Companion (Push Notifications)" OFF \
+"SPOOLMAN"     "Spoolman (Filament Spool Management)" OFF \
+"OE_COMP"      "OctoEverywhere Companion (requires interactive link)" OFF \
+"TAILSCALE"    "Tailscale VPN (Home Network Subnet Router)" OFF \
+3>&1 1>&2 2>&3) || exit 0
+
+DEB_HOST="cloud.debian.org"
+DEB_PATH="images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2"
+IMG_FILE="/tmp/debian-12-genericcloud-amd64.qcow2"
+
+echo ">>> Downloading Debian Cloud Image..."
+[ ! -f "$IMG_FILE" ] && curl -fSL "https://${DEB_HOST}/${DEB_PATH}" -o "$IMG_FILE"
+
+echo ">>> Creating VM $VMID ($VMNAME)..."
+qm create "$VMID" --name "$VMNAME" --memory 4096 --cores 2 --cpu host --net0 virtio,bridge=vmbr0 --ostype l26
+qm importdisk "$VMID" "$IMG_FILE" "$STORAGE"
+qm set "$VMID" --scsihw virtio-scsi-single --scsi0 "${STORAGE}:vm-${VMID}-disk-0,discard=on,ssd=1"
+qm resize "$VMID" scsi0 32G
+qm set "$VMID" --ide2 "${STORAGE}:cloudinit" --boot order=scsi0 --serial0 socket --vga serial0
+qm set "$VMID" --agent enabled=1 --onboot 1
+qm set "$VMID" --ciuser "$VMUSER" --cipassword "$VMPASS" --ipconfig0 ip=dhcp
+
+mkdir -p /var/lib/vz/snippets
+
+cat << EOF > "/var/lib/vz/snippets/setup-${VMID}.sh"
+#!/bin/bash
+exec > /var/log/companion-setup.log 2>&1
+set -x
+
+timedatectl set-timezone Europe/Berlin
+apt-get update
+apt-get install -y git docker.io docker-compose python3-venv python3-pip curl jq qemu-guest-agent
+systemctl enable --now qemu-guest-agent docker
+usermod -aG docker ${VMUSER}
+
+VM_IP=\$(hostname -I | awk '{print \$1}')
+GH_HOST="github.com"
+TS_HOST="tailscale.com"
+OE_HOST="octoeverywhere.com"
+PROTO="http"
+
+mkdir -p /home/${VMUSER}/companions
+cd /home/${VMUSER}/companions
+
+if [[ "$CHOICES" == *"OBICO_SERVER"* ]]; then
+    git clone -b release "https://\${GH_HOST}/TheSpaghettiDetective/obico-server.git"
+    cd obico-server
+    docker-compose up -d
+    sleep 15
+    docker-compose exec -T web python manage.py shell -c "from django.contrib.sites.models import Site; s = Site.objects.get_or_create(id=1)[0]; s.domain = '\${VM_IP}:3334'; s.name = 'Obico Local'; s.save()"
+    cd /home/${VMUSER}/companions
+fi
+
+if [[ "$CHOICES" == *"OBICO_CLIENT"* ]]; then
+    git clone "https://\${GH_HOST}/TheSpaghettiDetective/moonraker-obico.git"
+    python3 -m venv /home/${VMUSER}/moonraker-obico-env
+    /home/${VMUSER}/moonraker-obico-env/bin/pip install -r moonraker-obico/requirements.txt
+    cat << EOB > /home/${VMUSER}/moonraker-obico.cfg
+[server]
+url = \${PROTO}://127.0.0.1:3334
+
+[moonraker]
+host = ${PRINTER_IP}
+port = ${MOONRAKER_PORT}
+
+[webcam]
+disable_video_streaming = True
+snapshot_url = \${PROTO}://${PRINTER_IP}:${CAM_PORT}/?action=snapshot
+EOB
+    cat << EOD > /etc/systemd/system/moonraker-obico.service
+[Unit]
+Description=Moonraker Obico Client
+After=network.target docker.service
+
+[Service]
+User=${VMUSER}
+WorkingDirectory=/home/${VMUSER}/moonraker-obico
+ExecStart=/home/${VMUSER}/moonraker-obico-env/bin/python -m moonraker_obico.app -c /home/${VMUSER}/moonraker-obico.cfg
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOD
+    systemctl daemon-reload
+    systemctl enable moonraker-obico
+fi
+
+if [[ "$CHOICES" == *"MOBILERAKER"* ]]; then
+    mkdir -p mobileraker && cd mobileraker
+    cat << EOM > mobileraker.conf
+[general]
+language: en
+timezone: Europe/Berlin
+
+[printer Printer]
+moonraker_uri: ws://${PRINTER_IP}:${MOONRAKER_PORT}/websocket
+snapshot_uri: \${PROTO}://${PRINTER_IP}:${CAM_PORT}/?action=snapshot
+EOM
+    cat << EOD > docker-compose.yml
+services:
+  mobileraker_companion:
+    image: ghcr.io/clon1998/mobileraker_companion:latest
+    container_name: mobileraker_companion
+    restart: unless-stopped
+    volumes:
+      - ./mobileraker.conf:/opt/mobileraker.conf
+EOD
+    docker-compose up -d
+    cd /home/${VMUSER}/companions
+fi
+
+if [[ "$CHOICES" == *"OCTOAPP"* ]]; then
+    mkdir -p octoapp && cd octoapp
+    cat << EOD > docker-compose.yml
+services:
+  octoapp_companion:
+    image: crysxd/octoapp-companion:latest
+    container_name: octoapp_companion
+    restart: unless-stopped
+    environment:
+      - MOONRAKER_HOST=${PRINTER_IP}
+      - MOONRAKER_PORT=${MOONRAKER_PORT}
+    volumes:
+      - ./data:/data
+EOD
+    docker-compose up -d
+    cd /home/${VMUSER}/companions
+fi
+
+if [[ "$CHOICES" == *"SPOOLMAN"* ]]; then
+    mkdir -p spoolman/data && cd spoolman
+    chown -R 1000:1000 data
+    cat << EOD > docker-compose.yml
+services:
+  spoolman:
+    image: ghcr.io/donkie/spoolman:latest
+    container_name: spoolman
+    restart: unless-stopped
+    volumes:
+      - ./data:/home/app/.local/share/spoolman
+    ports:
+      - "7912:8000"
+    environment:
+      - TZ=Europe/Berlin
+EOD
+    docker-compose up -d
+    cd /home/${VMUSER}/companions
+fi
+
+if [[ "$CHOICES" == *"TAILSCALE"* ]]; then
+    curl -fsSL "https://\${TS_HOST}/install.sh" | sh
+    echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-tailscale.conf
+    sysctl -p /etc/sysctl.d/99-tailscale.conf
+fi
+
+if [[ "$CHOICES" == *"OE_COMP"* ]]; then
+    su - ${VMUSER} -c "curl -s https://\${OE_HOST}/install.sh -o /home/${VMUSER}/oe-install.sh && chmod +x /home/${VMUSER}/oe-install.sh"
+fi
+
+chown -R ${VMUSER}:${VMUSER} /home/${VMUSER}
+EOF
+
+chmod +x "/var/lib/vz/snippets/setup-${VMID}.sh"
+
+echo ">>> Starting VM $VMID..."
+qm start "$VMID"
+
+echo ">>> Waiting for QEMU Guest Agent inside VM..."
+until qm guest exec "$VMID" -- true >/dev/null 2>&1; do sleep 3; done
+
+echo ">>> Uploading and launching setup script inside VM..."
+qm guest file-write "$VMID" /root/setup.sh < "/var/lib/vz/snippets/setup-${VMID}.sh"
+qm guest exec "$VMID" -- chmod +x /root/setup.sh
+qm guest exec "$VMID" -- nohup /root/setup.sh >/dev/null 2>&1 &
+
+VM_IP=$(qm guest cmd "$VMID" network-get-interfaces | grep -oE '192\.168\.[0-9]+\.[0-9]+' | head -n1)
+
+echo "=================================================================="
+echo " VM $VMID ($VMNAME) successfully created and started!"
+echo " VM IP Address: $VM_IP"
+echo "------------------------------------------------------------------"
+echo " Selected services are now installing in the background."
+echo " Monitor progress inside the VM: tail -f /var/log/companion-setup.log"
+echo "------------------------------------------------------------------"
+echo " Services after completion:"
+echo " - Obico WebUI:  http://${VM_IP}:3334"
+echo " - Spoolman:     http://${VM_IP}:7912"
+echo "=================================================================="
