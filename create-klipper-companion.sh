@@ -84,10 +84,11 @@ runcmd:
   - [ systemctl, enable, --now, qemu-guest-agent ]
 EOF
 
+pvesm set local --content backup,iso,vztmpl,snippets 2>/dev/null || true
+
 echo ">>> Creating VM $VMID ($VMNAME) with ${CORES} Cores, ${RAM}MB RAM, ${DISK}GB Disk..."
 qm create "$VMID" --name "$VMNAME" --memory "$RAM" --cores "$CORES" --cpu host --net0 virtio,bridge=vmbr0 --ostype l26
-qm importdisk "$VMID" "$IMG_FILE" "$STORAGE"
-qm set "$VMID" --scsihw virtio-scsi-single --scsi0 "${STORAGE}:vm-${VMID}-disk-0,discard=on,ssd=1"
+qm set "$VMID" --scsihw virtio-scsi-single --scsi0 "${STORAGE}:0,import-from=${IMG_FILE},discard=on"
 qm resize "$VMID" scsi0 "${DISK}G"
 qm set "$VMID" --ide2 "${STORAGE}:cloudinit" --boot order=scsi0 --serial0 socket --vga serial0
 qm set "$VMID" --agent enabled=1 --onboot 1
