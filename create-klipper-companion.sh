@@ -352,7 +352,7 @@ EOD
     cd /home/${VMUSER}/companions
 fi
 
-curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-klipper-companion/main/manage-companion.sh" -o /home/${VMUSER}/manage-companions.sh && chmod +x /home/${VMUSER}/manage-companions.sh || true
+curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-klipper-companion/main/manage-companions.sh" -o /home/${VMUSER}/manage-companions.sh && chmod +x /home/${VMUSER}/manage-companions.sh || true
 chown -R ${VMUSER}:${VMUSER} /home/${VMUSER}
 
 echo "=================================================================="
