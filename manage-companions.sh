@@ -42,8 +42,8 @@ if [[ "$SERVICES" == *"OBICO_SERVER"* ]]; then
     cd obico-server
     sudo docker-compose up -d
     sleep 15
-    sudo docker-compose exec -T web python manage.py shell -c "from django.contrib.sites.models import Site; s = Site.objects.get_or_create(id=1)[0]; s.domain = '\${VM_IP}:3334'; s.name = 'Obico Local'; s.save()"
-    sudo docker-compose exec -T -e DJANGO_SUPERUSER_PASSWORD="${VMPASS}" web python manage.py createsuperuser --noinput --email "${OBICO_EMAIL}" || true
+    sudo docker-compose exec -T web python manage.py shell -c "from django.contrib.sites.models import Site; s = Site.objects.get_or_create(id=1)[0]; s.domain = '$(hostname -I | awk "{print \$1}"):3334'; s.name = 'Obico Local'; s.save()"
+    sudo docker-compose exec -T -e DJANGO_SUPERUSER_PASSWORD="${OBICO_PASS}" web python manage.py createsuperuser --noinput --email "${OBICO_EMAIL}" || true
     cd $HOME/companions
 fi
 
@@ -64,12 +64,12 @@ services:
       - TZ=Europe/Berlin
 EOD
     sudo docker-compose up -d
-    cd /home/${VMUSER}/companions
+    cd $HOME/companions
 fi
 
 if [[ "$SERVICES" == *"MANYFOLD"* ]]; then
     mkdir -p manyfold/config manyfold/libraries && cd manyfold
-    SECRET_KEY=\$(openssl rand -hex 64)
+    SECRET_KEY=$(openssl rand -hex 64)
     cat << EOD > docker-compose.yml
 services:
   manyfold:
@@ -79,7 +79,7 @@ services:
     ports:
       - "3214:3214"
     environment:
-      - SECRET_KEY_BASE=\${SECRET_KEY}
+      - SECRET_KEY_BASE=${SECRET_KEY}
       - DATABASE_ADAPTER=sqlite3
       - MULTIUSER=false
       - PUID=1000
@@ -89,7 +89,7 @@ services:
       - ./libraries:/libraries
 EOD
     sudo docker-compose up -d
-    cd /home/${VMUSER}/companions
+    cd $HOME/companions
 fi
 
 if [[ "$SERVICES" == *"DIUN"* ]]; then
@@ -170,4 +170,5 @@ if [[ "$CHOICES" == *"TELEGRAM"* ]]; then
   sudo docker run -d --name "tg-${SLUG}" --restart unless-stopped \
     -v "$BASE_DIR/tg/config:/opt/printer_data/config" -v "$BASE_DIR/tg/logs:/opt/printer_data/logs" \
     -v "$BASE_DIR/tg/timelapse:/opt/printer_data/timelapse" lefskiy/moonraker-telegram-bot:latest
+fi
 fi
