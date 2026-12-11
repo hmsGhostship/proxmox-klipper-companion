@@ -40,16 +40,16 @@ if [ "$ACTION" == "1" ]; then
 if [[ "$SERVICES" == *"OBICO_SERVER"* ]]; then
     git clone -b release "https://github.com/TheSpaghettiDetective/obico-server.git"
     cd obico-server
-    docker-compose up -d
+    sudo docker-compose up -d
     sleep 15
-    docker-compose exec -T web python manage.py shell -c "from django.contrib.sites.models import Site; s = Site.objects.get_or_create(id=1)[0]; s.domain = '\${VM_IP}:3334'; s.name = 'Obico Local'; s.save()"
-    docker-compose exec -T -e DJANGO_SUPERUSER_PASSWORD="${VMPASS}" web python manage.py createsuperuser --noinput --email "${OBICO_EMAIL}" || true
+    sudo docker-compose exec -T web python manage.py shell -c "from django.contrib.sites.models import Site; s = Site.objects.get_or_create(id=1)[0]; s.domain = '\${VM_IP}:3334'; s.name = 'Obico Local'; s.save()"
+    sudo docker-compose exec -T -e DJANGO_SUPERUSER_PASSWORD="${VMPASS}" web python manage.py createsuperuser --noinput --email "${OBICO_EMAIL}" || true
     cd $HOME/companions
 fi
 
 if [[ "$SERVICES" == *"SPOOLMAN"* ]]; then
     mkdir -p spoolman/data && cd spoolman
-    chown -R 1000:1000 data
+    sudo chown -R 1000:1000 data
     cat << EOD > docker-compose.yml
 services:
   spoolman:
@@ -63,7 +63,7 @@ services:
     environment:
       - TZ=Europe/Berlin
 EOD
-    docker-compose up -d
+    sudo docker-compose up -d
     cd /home/${VMUSER}/companions
 fi
 
@@ -88,7 +88,7 @@ services:
       - ./config:/config
       - ./libraries:/libraries
 EOD
-    docker-compose up -d
+    sudo docker-compose up -d
     cd /home/${VMUSER}/companions
 fi
 
@@ -118,9 +118,9 @@ EOD
 fi
 
 if [[ "$SERVICES" == *"TAILSCALE"* ]]; then
-    curl -fsSL "https://tailscale.com/install.sh" | sh
-    echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-tailscale.conf
-    /usr/sbin/sysctl -p /etc/sysctl.d/99-tailscale.conf
+    curl -fsSL "https://tailscale.com" | sudo sh
+    echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-tailscale.conf >/dev/null
+    sudo /usr/sbin/sysctl -p /etc/sysctl.d/99-tailscale.conf
 fi
 elif [ "$ACTION" == "2" ]; then
 PRINTER_NAME=$(whiptail --inputbox "Printer Name (no spaces, e.g. ender3):" 8 55 "printer2" 3>&1 1>&2 2>&3) || exit 0
