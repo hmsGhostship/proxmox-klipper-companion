@@ -92,6 +92,31 @@ EOD
     cd /home/${VMUSER}/companions
 fi
 
+if [[ "$CHOICES" == *"DIUN"* ]]; then
+    mkdir -p diun/data && cd diun
+    cat << EOD > docker-compose.yml
+services:
+  diun:
+    image: crazymax/diun:latest
+    container_name: diun
+    command: serve
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - TZ=Europe/Berlin
+      - DIUN_WATCH_WORKERS=20
+      - DIUN_WATCH_SCHEDULE=0 9 * * *
+      - DIUN_PROVIDERS_DOCKER=true
+      - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
+      - DIUN_NOTIF_TELEGRAM_TOKEN=${TG_TOKEN}
+      - DIUN_NOTIF_TELEGRAM_CHATIDS=${TG_CHATID}
+EOD
+    docker-compose up -d
+    cd /home/${VMUSER}/companions
+fi
+
 if [[ "$SERVICES" == *"TAILSCALE"* ]]; then
     curl -fsSL "https://tailscale.com/install.sh" | sh
     echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-tailscale.conf
