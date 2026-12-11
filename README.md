@@ -92,5 +92,3 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
   ```bash
   tail -f /var/log/companion-setup.log
   ```
-  ```
-
