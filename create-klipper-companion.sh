@@ -59,25 +59,22 @@ if [[ "$CHOICES" == *"OE_COMP"* ]]; then
   OE_AGENT_TOKEN=$(openssl rand -hex 8)
 fi
 
-DEF_CORES="1"
-DEF_RAM="1024"
-DEF_DISK="12"
+DEF_CORES="2"
+DEF_RAM="2048"
+DEF_DISK="32"
 
 if [[ "$CHOICES" == *"OBICO_SERVER"* ]]; then
     DEF_CORES="4"
     DEF_RAM="4096"
-    DEF_DISK="32"
 fi
 
 if [[ "$CHOICES" == *"MANYFOLD"* ]]; then
-    [ "$DEF_CORES" -lt 2 ] && DEF_CORES="2"
-    [ "$DEF_RAM" -lt 2048 ] && DEF_RAM="2048"
     DEF_DISK="64"
 fi
 
-CORES=$(whiptail --inputbox "CPU Cores (4 recommended for Local Obico AI):" 8 55 "$DEF_CORES" 3>&1 1>&2 2>&3) || exit 0
-RAM=$(whiptail --inputbox "RAM in MB (4096 recommended for Local Obico AI):" 8 55 "$DEF_RAM" 3>&1 1>&2 2>&3) || exit 0
-DISK=$(whiptail --inputbox "Disk Size in GB (64 recommended if Manyfold is selected):" 8 62 "$DEF_DISK" 3>&1 1>&2 2>&3) || exit 0
+CORES=$(whiptail --inputbox "CPU Cores (4 recommended for Local Obico AI):" 8 60 "$DEF_CORES" 3>&1 1>&2 2>&3) || exit 0
+RAM=$(whiptail --inputbox "RAM in MB (4096 recommended for Obico AI):" 8 60 "$DEF_RAM" 3>&1 1>&2 2>&3) || exit 0
+DISK=$(whiptail --inputbox "Disk Size in GB (64 recommended for Manyfold):" 8 60 "$DEF_DISK" 3>&1 1>&2 2>&3) || exit 0
 
 DEB_HOST="cloud.debian.org"
 DEB_PATH="images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2"
