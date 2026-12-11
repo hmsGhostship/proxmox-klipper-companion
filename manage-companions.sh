@@ -92,7 +92,7 @@ EOD
     cd /home/${VMUSER}/companions
 fi
 
-if [[ "$CHOICES" == *"DIUN"* ]]; then
+if [[ "$SERVICES" == *"DIUN"* ]]; then
     mkdir -p diun/data && cd diun
     cat << EOD > docker-compose.yml
 services:
@@ -113,8 +113,8 @@ services:
       - DIUN_NOTIF_TELEGRAM_TOKEN=${TG_TOKEN}
       - DIUN_NOTIF_TELEGRAM_CHATIDS=${TG_CHATID}
 EOD
-    docker-compose up -d
-    cd /home/${VMUSER}/companions
+    sudo docker-compose up -d
+    cd $HOME/companions
 fi
 
 if [[ "$SERVICES" == *"TAILSCALE"* ]]; then
