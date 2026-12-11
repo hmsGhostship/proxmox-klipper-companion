@@ -19,6 +19,7 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 - **OctoEverywhere Companion:** Network bridge for OctoEverywhere without installing anything on the printer
 - **Tailscale VPN:** Optional subnet router for secure remote access to your entire home network
 - **Manyfold:** Self-hosted 3D model library for organizing `.stl`, `.3mf`, and G-code files with browser 3D preview
+- **Moonraker Telegram Bot:** Sends real-time print progress photos, timelapses, and lets you monitor or pause prints directly via Telegram commands (`/status`, `/photo`, `/pause`)
   
 ---
 
@@ -84,6 +85,11 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
      ```bash
      sudo docker exec diun diun notif test
      ```
+6. **Moonraker Telegram Bot (if selected):**
+   - The bot is pre-configured using your printer IP, webcam snapshot URL, and Telegram credentials.
+   - Open your Telegram bot chat and send `/status` or `/photo` to verify the live connection and camera snapshot.
+   - Optional: Customize notification intervals (default: every `10%` progress) or timelapse settings in `~/companions/telegram-bot/config/telegram.conf` and restart the container (`sudo docker-compose restart`).
+
 ---
 
 ## Important Notes
