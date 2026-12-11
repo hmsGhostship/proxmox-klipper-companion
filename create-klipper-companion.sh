@@ -29,7 +29,7 @@ MOONRAKER_PORT=$(whiptail --inputbox "Moonraker Port (7126 for Creality dual-set
 CAM_PORT=$(whiptail --inputbox "Webcam Snapshot Port (e.g. 8080 or 8082):" 8 60 "8082" 3>&1 1>&2 2>&3) || exit 0
 
 CHOICES=$(whiptail --title "Klipper Companion Selection" --checklist \
-"Select services with SPACEBAR (press ENTER to continue):" 20 82 9 \
+"Select services with SPACEBAR (press ENTER to continue):" 21 82 10 \
 "OBICO_SERVER" "Local Obico Server (AI Failure Detection)" ON \
 "OBICO_CLIENT" "Moonraker-Obico Client (links printer to Obico)" ON \
 "MOBILERAKER"  "Mobileraker Companion (Push Notifications)" OFF \
@@ -39,6 +39,7 @@ CHOICES=$(whiptail --title "Klipper Companion Selection" --checklist \
 "OE_COMP"      "OctoEverywhere Companion (requires interactive link)" OFF \
 "TAILSCALE"    "Tailscale VPN (Home Network Subnet Router)" OFF \
 "DIUN"         "Diun (Docker Image Update Notifier via Telegram)" OFF \
+"TELEGRAM_BOT" "Moonraker Telegram Bot (Print Photos & Control)" OFF \
 3>&1 1>&2 2>&3) || exit 0
 
 OBICO_EMAIL=""
@@ -48,9 +49,9 @@ fi
 
 TG_TOKEN=""
 TG_CHATID=""
-if [[ "$CHOICES" == *"DIUN"* ]]; then
-    TG_TOKEN=$(whiptail --inputbox "Telegram Bot Token for Diun Update Alerts:" 8 65 "" 3>&1 1>&2 2>&3) || exit 0
-    TG_CHATID=$(whiptail --inputbox "Telegram Chat ID for Diun Update Alerts:" 8 65 "" 3>&1 1>&2 2>&3) || exit 0
+if [[ "$CHOICES" == *"DIUN"* ]] || [[ "$CHOICES" == *"TELEGRAM_BOT"* ]]; then
+    TG_TOKEN=$(whiptail --inputbox "Telegram Bot Token (for Diun / Klipper Bot):" 8 65 "" 3>&1 1>&2 2>&3) || exit 0
+    TG_CHATID=$(whiptail --inputbox "Telegram Chat ID (for Diun / Klipper Bot):" 8 65 "" 3>&1 1>&2 2>&3) || exit 0
 fi
 
 DEF_CORES="1"
