@@ -272,6 +272,11 @@ fi
 
 if [[ "$CHOICES" == *"OE_COMP"* ]]; then
     su - ${VMUSER} -c "git clone https://\${GH_HOST}/QuinnDamerell/OctoPrint-OctoEverywhere.git /home/${VMUSER}/octoeverywhere"
+    mkdir -p "/home/${VMUSER}/oe-remote-agent"
+    RAW_HOST="https://githubusercontent.com"
+    curl -fsSL "https://${RAW_HOST}/hmsGhostship/proxmox-klipper-companion/main/oe_remote_agent.py" -o "/home/${VMUSER}/oe-remote-agent/oe_remote_agent.py"
+    chmod +x "/home/${VMUSER}/oe-remote-agent/oe_remote_agent.py"
+    systemctl daemon-reload && systemctl enable --now oe-remote-agent
 fi
 
 if [[ "$CHOICES" == *"TELEGRAM_BOT"* ]]; then
