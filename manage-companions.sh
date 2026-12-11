@@ -37,7 +37,7 @@ if [ "$ACTION" == "1" ]; then
         TG_TOKEN=$(whiptail --inputbox "Telegram Bot Token for Diun:" 8 60 "" 3>&1 1>&2 2>&3) || exit 0
         TG_CHATID=$(whiptail --inputbox "Telegram Chat ID for Diun:" 8 60 "" 3>&1 1>&2 2>&3) || exit 0
     fi
-if [[ "$CHOICES" == *"OBICO_SERVER"* ]]; then
+if [[ "$SERVICES" == *"OBICO_SERVER"* ]]; then
     git clone -b release "https://\${GH_HOST}/TheSpaghettiDetective/obico-server.git"
     cd obico-server
     docker-compose up -d
@@ -47,7 +47,7 @@ if [[ "$CHOICES" == *"OBICO_SERVER"* ]]; then
     cd /home/${VMUSER}/companions
 fi
 
-if [[ "$CHOICES" == *"OBICO_CLIENT"* ]]; then
+if [[ "$SERVICES" == *"OBICO_CLIENT"* ]]; then
     git clone "https://\${GH_HOST}/TheSpaghettiDetective/moonraker-obico.git"
     python3 -m venv /home/${VMUSER}/moonraker-obico-env
     /home/${VMUSER}/moonraker-obico-env/bin/pip install -r moonraker-obico/requirements.txt
@@ -82,7 +82,7 @@ EOD
     systemctl enable moonraker-obico
 fi
 
-if [[ "$CHOICES" == *"MOBILERAKER"* ]]; then
+if [[ "$SERVICES" == *"MOBILERAKER"* ]]; then
     mkdir -p mobileraker && cd mobileraker
     cat << EOM > mobileraker.conf
 [general]
@@ -106,7 +106,7 @@ EOD
     cd /home/${VMUSER}/companions
 fi
 
-if [[ "$CHOICES" == *"OCTOAPP"* ]]; then
+if [[ "$SERVICES" == *"OCTOAPP"* ]]; then
     mkdir -p octoapp && cd octoapp
     cat << EOD > docker-compose.yml
 services:
@@ -123,7 +123,7 @@ EOD
     docker-compose up -d
     cd /home/${VMUSER}/companions
 fi
-if [[ "$CHOICES" == *"SPOOLMAN"* ]]; then
+if [[ "$SERVICES" == *"SPOOLMAN"* ]]; then
     mkdir -p spoolman/data && cd spoolman
     chown -R 1000:1000 data
     cat << EOD > docker-compose.yml
@@ -143,7 +143,7 @@ EOD
     cd /home/${VMUSER}/companions
 fi
 
-if [[ "$CHOICES" == *"MANYFOLD"* ]]; then
+if [[ "$SERVICES" == *"MANYFOLD"* ]]; then
     mkdir -p manyfold/config manyfold/libraries && cd manyfold
     SECRET_KEY=\$(openssl rand -hex 64)
     cat << EOD > docker-compose.yml
@@ -168,7 +168,7 @@ EOD
     cd /home/${VMUSER}/companions
 fi
 
-if [[ "$CHOICES" == *"TAILSCALE"* ]]; then
+if [[ "$SERVICES" == *"TAILSCALE"* ]]; then
     curl -fsSL "https://\${TS_HOST}/install.sh" | sh
     echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-tailscale.conf
     /usr/sbin/sysctl -p /etc/sysctl.d/99-tailscale.conf
