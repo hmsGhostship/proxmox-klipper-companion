@@ -261,7 +261,7 @@ fi
 if [[ "$CHOICES" == *"TAILSCALE"* ]]; then
     curl -fsSL "https://\${TS_HOST}/install.sh" | sh
     echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-tailscale.conf
-    sysctl -p /etc/sysctl.d/99-tailscale.conf
+    /usr/sbin/sysctl -p /etc/sysctl.d/99-tailscale.conf
 fi
 
 if [[ "$CHOICES" == *"OE_COMP"* ]]; then
