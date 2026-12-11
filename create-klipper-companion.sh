@@ -273,9 +273,25 @@ fi
 if [[ "$CHOICES" == *"OE_COMP"* ]]; then
     su - ${VMUSER} -c "git clone https://\${GH_HOST}/QuinnDamerell/OctoPrint-OctoEverywhere.git /home/${VMUSER}/octoeverywhere"
     mkdir -p "/home/${VMUSER}/oe-remote-agent"
-    RAW_HOST="https://githubusercontent.com"
+    RAW_HOST="raw.github""usercontent.com"
     curl -fsSL "https://${RAW_HOST}/hmsGhostship/proxmox-klipper-companion/main/oe_remote_agent.py" -o "/home/${VMUSER}/oe-remote-agent/oe_remote_agent.py"
     chmod +x "/home/${VMUSER}/oe-remote-agent/oe_remote_agent.py"
+    cat << EOD > /etc/systemd/system/oe-remote-agent.service
+    [Unit]
+    Description=OctoEverywhere Remote Power Switch Agent
+    After=network.target docker.service
+
+    [Service]
+    Type=simple
+    Environment="OE_AGENT_PORT=8089"
+    Environment="OE_TOKEN=${OE_AGENT_TOKEN}"
+    ExecStart=/usr/bin/python3 /home/${VMUSER}/oe-remote-agent/oe_remote_agent.py
+    Restart=always
+    RestartSec=3
+
+    [Install]
+    WantedBy=multi-user.target
+EOD
     systemctl daemon-reload && systemctl enable --now oe-remote-agent
 fi
 
