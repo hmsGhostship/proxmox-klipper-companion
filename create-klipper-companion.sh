@@ -266,7 +266,42 @@ if [[ "$CHOICES" == *"TAILSCALE"* ]]; then
 fi
 
 if [[ "$CHOICES" == *"OE_COMP"* ]]; then
-    su - ${VMUSER} -c "curl -s https://\${OE_HOST}/install.sh -o /home/${VMUSER}/oe-install.sh && chmod +x /home/${VMUSER}/oe-install.sh"
+    su - ${VMUSER} -c "git clone https://\${GH_HOST}/QuinnDamerell/OctoPrint-OctoEverywhere.git /home/${VMUSER}/octoeverywhere"
+fi
+
+if [[ "$CHOICES" == *"TELEGRAM_BOT"* ]]; then
+    mkdir -p telegram-bot/config telegram-bot/logs telegram-bot/timelapse && cd telegram-bot
+    cat << EOM > config/telegram.conf
+[bot]
+server: ${PRINTER_IP}:${MOONRAKER_PORT}
+bot_token: ${TG_TOKEN}
+chat_id: ${TG_CHATID}
+
+[camera]
+host: http://${PRINTER_IP}:${CAM_PORT}/?action=snapshot
+
+[progress_notification]
+percent: 10
+height: 0
+time: 0
+
+[timelapse]
+basedir: /opt/printer_data/timelapse
+cleanup: true
+EOM
+    cat << EOD > docker-compose.yml
+services:
+  telegram-bot:
+    image: lefskiy/moonraker-telegram-bot:latest
+    container_name: moonraker-telegram-bot
+    restart: unless-stopped
+    volumes:
+      - ./config:/opt/printer_data/config
+      - ./logs:/opt/printer_data/logs
+      - ./timelapse:/opt/printer_data/timelapse
+EOD
+    docker-compose up -d
+    cd /home/${VMUSER}/companions
 fi
 
 if [[ "$CHOICES" == *"DIUN"* ]]; then
