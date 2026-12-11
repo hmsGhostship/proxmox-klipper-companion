@@ -43,13 +43,13 @@ bash -c "$(curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-kl
 After the VM finishes installing the background services (`tail -f /var/log/companion-setup.log` via SSH inside the new VM), complete these final steps for your selected tools:
 
 1. **Link Obico Client (if selected):**
-   - Open `http://<VM-IP>:3334` and log in with the admin e-mail you configured during setup and your VM password.
-   - Run the linking tool on the VM to generate your 6-digit code:
+   - Open `http://<VM-IP>:3334` and log in using the admin e-mail you entered during setup and your VM password.
+   - Run the linking tool on the VM to generate a 6-digit verification code:
      ```bash
      cd ~/companions/moonraker-obico
      ~/moonraker-obico-env/bin/python -m moonraker_obico.link -c ~/moonraker-obico.cfg
      ```
-   - In the Obico WebUI, click **Add Printer > Generic Klipper > Switch to Manual Linking** and enter the 6-digit code shown in your terminal.
+   - In the Obico WebUI, click **Add Printer > Generic Klipper > Switch to Manual Linking** and enter the 6-digit code displayed in your terminal.
    - Start the background service on the VM:
      ```bash
      sudo systemctl start moonraker-obico
@@ -65,15 +65,25 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
      1. **Enter the IP or Hostname:** Enter your printer's IP address (e.g., `192.168.178.58`).
      2. **Enter Moonraker Port:** Enter `7125` (or `7126` for Creality dual-Moonraker setups).
      3. **Select Web Interface:** Choose your preferred web UI from the detected list (e.g., `1` for Fluidd or `2` for Mainsail).
-   - Once the setup finishes, enter the displayed linking code at `https://octoeverywhere.com`.
+   - Once the setup finishes, enter the displayed linking code at `https://octoeverywhere.com` and confirm with `y` in your terminal.
    - *Note:* If running Obico and OctoEverywhere simultaneously, set one of them to **Alert Only** to avoid conflicting pause commands.
 
 3. **Activate Tailscale Subnet Router (if selected):**
-   - Run `sudo tailscale up --advertise-routes=192.168.178.0/24` (adjust to your local subnet) on the VM and approve the subnet route in your Tailscale Admin Console.
+   - Start Tailscale on the VM (adjust the subnet to match your local network):
+     ```bash
+     sudo tailscale up --advertise-routes=192.168.178.0/24
+     ```
+   - Open the authentication URL shown in your terminal to link the VM to your Tailscale account.
+   - **Important:** In the **Tailscale Admin Console** (`Machines`), click the **`...`** menu next to your new VM -> **Edit route settings...**, check the box for your local subnet (`192.168.178.0/24`), and click **Save** (also optionally select **Disable key expiry**).
 
 4. **Spoolman Integration (if selected):**
    - Add your Spoolman URL (`http://<VM-IP>:7912`) to your printer's `moonraker.conf` under `[spoolman]` to enable automatic filament tracking.
 
+5. **Diun Update Notifications (if selected):**
+   - Diun automatically checks your running Docker containers daily at `09:00` and notifies you via Telegram. You can trigger an immediate test notification on the VM with:
+     ```bash
+     sudo docker exec diun diun notif test
+     ```
 ---
 
 ## Important Notes
@@ -81,5 +91,6 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
 - **Check Setup Progress:** You can monitor the background installation inside the newly created VM at any time:
   ```bash
   tail -f /var/log/companion-setup.log
+  ```
   ```
 
