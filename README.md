@@ -95,6 +95,14 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
 
 ---
 
+## ➕ Adding Additional Printers Later
+
+Run this command as `root` in the shell of your Proxmox VE host:
+
+```bash
+bash -c "$(curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-klipper-companion/main/add-printer.sh")"
+```
+
 ## ⚙️ Printer Configuration & Notes
 - **Moonraker Permissions:** Make sure your printer's `moonraker.conf` allows your local subnet (e.g., `192.168.178.0/24`) under `[authorization]` -> `trusted_clients:` so the VM can read printer states and trigger emergency pauses.
 - **Check Setup Progress:** You can monitor the background installation inside the newly created VM at any time:
