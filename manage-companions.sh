@@ -44,7 +44,7 @@ if [[ "$SERVICES" == *"OBICO_SERVER"* ]]; then
     sleep 15
     docker-compose exec -T web python manage.py shell -c "from django.contrib.sites.models import Site; s = Site.objects.get_or_create(id=1)[0]; s.domain = '\${VM_IP}:3334'; s.name = 'Obico Local'; s.save()"
     docker-compose exec -T -e DJANGO_SUPERUSER_PASSWORD="${VMPASS}" web python manage.py createsuperuser --noinput --email "${OBICO_EMAIL}" || true
-    cd /home/${VMUSER}/companions
+    cd $HOME/companions
 fi
 
 if [[ "$SERVICES" == *"SPOOLMAN"* ]]; then
