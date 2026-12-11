@@ -54,6 +54,11 @@ if [[ "$CHOICES" == *"DIUN"* ]] || [[ "$CHOICES" == *"TELEGRAM_BOT"* ]]; then
     TG_CHATID=$(whiptail --inputbox "Telegram Chat ID (for Diun / Klipper Bot):" 8 65 "" 3>&1 1>&2 2>&3) || exit 0
 fi
 
+OE_AGENT_TOKEN=""
+if [[ "$CHOICES" == *"OE_COMP"* ]]; then
+  OE_AGENT_TOKEN=$(openssl rand -hex 8)
+fi
+
 DEF_CORES="1"
 DEF_RAM="1024"
 DEF_DISK="12"
