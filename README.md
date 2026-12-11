@@ -16,7 +16,7 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 - **Mobileraker Companion:** Reliable push notifications for the Mobileraker mobile app (iOS/Android)
 - **OctoApp Companion:** Background service for live widgets and notifications in OctoApp
 - **Spoolman:** Centralized filament spool and usage tracking
-- **OctoEverywhere Companion:** Network bridge for OctoEverywhere without installing anything on the printer
+- **OctoEverywhere Companion + Remote Power Agent:** Network bridge for OctoEverywhere with pre-configured HTTP webhook agent (oe-remote-agent.service, port 8089) to toggle it on/off natively from Mainsail/Fluidd
 - **Tailscale VPN:** Optional subnet router for secure remote access to your entire home network
 - **Manyfold:** Self-hosted 3D model library for organizing `.stl`, `.3mf`, and G-code files with browser 3D preview
 - **Moonraker Telegram Bot:** Sends real-time print progress photos, timelapses, and lets you monitor or pause prints directly via Telegram commands (`/status`, `/photo`, `/pause`)
@@ -68,6 +68,7 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
      3. **Select Web Interface:** Choose your preferred web UI from the detected list (e.g., `1` for Fluidd or `2` for Mainsail).
    - Once the setup finishes, enter the displayed linking code at `https://octoeverywhere.com` and confirm with `y` in your terminal.
    - *Note:* If running Obico and OctoEverywhere simultaneously, set one of them to **Alert Only** to avoid conflicting pause commands.
+   - **Remote Power Switch (Mainsail / Fluidd):** The lightweight webhook agent (\oe-remote-agent.service`, port `8089`) is pre-installed and started automatically. Pair it with your printer (e.g., via Creality-Helper-Script-2025 -> `Install OctoEverywhere` -> `2) Remote`) using your VM IP, port `8089`, and the API Token printed at the end of the installer.`
 
 3. **Activate Tailscale Subnet Router (if selected):**
    - Start Tailscale on the VM (adjust the subnet to match your local network):
