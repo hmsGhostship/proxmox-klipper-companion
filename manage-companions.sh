@@ -38,7 +38,7 @@ if [ "$ACTION" == "1" ]; then
         TG_CHATID=$(whiptail --inputbox "Telegram Chat ID for Diun:" 8 60 "" 3>&1 1>&2 2>&3) || exit 0
     fi
 if [[ "$SERVICES" == *"OBICO_SERVER"* ]]; then
-    git clone -b release "https://\${GH_HOST}/TheSpaghettiDetective/obico-server.git"
+    git clone -b release "https://github.com/TheSpaghettiDetective/obico-server.git"
     cd obico-server
     docker-compose up -d
     sleep 15
@@ -93,7 +93,7 @@ EOD
 fi
 
 if [[ "$SERVICES" == *"TAILSCALE"* ]]; then
-    curl -fsSL "https://\${TS_HOST}/install.sh" | sh
+    curl -fsSL "https://tailscale.com/install.sh" | sh
     echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-tailscale.conf
     /usr/sbin/sysctl -p /etc/sysctl.d/99-tailscale.conf
 fi
