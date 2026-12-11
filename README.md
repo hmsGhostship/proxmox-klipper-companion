@@ -2,14 +2,14 @@
 
 An interactive installation script for **Proxmox VE** that automatically creates a lightweight Debian VM and offloads popular Klipper/Moonraker companion services to your server.
 
-## Why Use This?
+## 📖 Overview
 Many 3D printers with built-in Klipper hosts (such as the **Creality K1 / K1C / K1 Max**, Sonic Pad, or older Raspberry Pis) suffer from very limited RAM. Running AI failure detection, push notification companions, or filament management tools directly on the printer often causes crashes (*"Timer too close"*) or system slowdowns.
 
 This script moves all companion services onto a dedicated Proxmox VM — **resulting in 0 MB of additional RAM usage on your 3D printer.**
 
 ---
 
-## Included Services (Selectable via Menu)
+## ✨ Features & Included Services
 
 - **Local Obico Server:** Full, self-hosted AI spaghetti & failure detection in your local network (no cloud limits or hourly restrictions)
 - **Moonraker-Obico Client:** Pre-configured network client (fetches periodic snapshots only, avoiding heavy video transcoding on the printer)
@@ -24,7 +24,7 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
   
 ---
 
-## Quick Start (Run on Your Proxmox Host)
+## 🚀 Quick Start (Run on Your Proxmox Host)
 
 Run this command as `root` in the shell of your Proxmox VE host:
 
@@ -40,7 +40,7 @@ bash -c "$(curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-kl
 
 ---
 
-## Post-Installation Steps
+## 🔧 Post-Installation Steps
 
 After the VM finishes installing the background services (`tail -f /var/log/companion-setup.log` via SSH inside the new VM), complete these final steps for your selected tools:
 
@@ -94,9 +94,30 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
 
 ---
 
-## Important Notes
+## ⚙️ Printer Configuration & Notes
 - **Moonraker Permissions:** Make sure your printer's `moonraker.conf` allows your local subnet (e.g., `192.168.178.0/24`) under `[authorization]` -> `trusted_clients:` so the VM can read printer states and trigger emergency pauses.
 - **Check Setup Progress:** You can monitor the background installation inside the newly created VM at any time:
   ```bash
   tail -f /var/log/companion-setup.log
   ```
+---
+
+## 🙏 Upstream Projects & Credits
+
+This installer automates the deployment of third-party open-source tools. Full credit goes to their respective developers and maintainers:
+
+- **Obico** (`TheSpaghettiDetective/obico-server` & `moonraker-obico`)
+- **Spoolman** (`Donkie/Spoolman`)
+- **Manyfold** (`manyfold3d/manyfold`)
+- **OctoEverywhere** (`QuinnDamerell/OctoPrint-OctoEverywhere`)
+- **Mobileraker Companion** (`Clon1998/mobileraker_companion`)
+- **OctoApp Companion** (`crysxd/octoapp-companion`)
+- **Moonraker Telegram Bot** (`nlef/moonraker-telegram-bot`)
+- **Diun** (`crazy-max/diun`)
+- **Tailscale** (`tailscale/tailscale`)
+
+---
+
+## 📄 License
+
+The original scripts and documentation in this repository are released under the **MIT License**. All deployed third-party containers and tools remain subject to their respective upstream licenses.
