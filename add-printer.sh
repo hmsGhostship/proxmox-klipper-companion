@@ -26,3 +26,16 @@ if [[ "$CHOICES" == *"OCTOAPP"* ]]; then
         -e MOONRAKER_HOST="$PRINTER_IP" -e MOONRAKER_PORT="$MOON_PORT" \
         -v "$BASE_DIR/octoapp/data:/data" crysxd/octoapp-companion:latest
 fi
+if [[ "$CHOICES" == *"OBICO"* ]]; then
+  cat << EOB > "$BASE_DIR/obico.cfg"
+[server]
+url = http://127.0.0.1:3334
+[moonraker]
+host = $PRINTER_IP
+port = $MOON_PORT
+[webcam]
+disable_video_streaming = True
+snapshot_url = http://$PRINTER_IP:$CAM_PORT/?action=snapshot
+EOB
+  echo "Link via: ~/moonraker-obico-env/bin/python -m moonraker_obico.link -c $BASE_DIR/obico.cfg"
+fi
