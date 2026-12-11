@@ -95,9 +95,9 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
 
 ---
 
-## ➕ Adding Additional Printers Later
+## 🛠️ Managing Services & Adding Additional Printers
 
-Run this command inside your existing Companion VM (via SSH):
+Run this command inside your existing Companion VM (via SSH) for both installing missing core services (including RAM/disk checks) and integrating additional 3D printers:
 
 ```bash
 ~/manage-companions.sh
