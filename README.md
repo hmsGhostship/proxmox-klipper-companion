@@ -68,7 +68,7 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
      3. **Select Web Interface:** Choose your preferred web UI from the detected list (e.g., `1` for Fluidd or `2` for Mainsail).
    - Once the setup finishes, enter the displayed linking code at `https://octoeverywhere.com` and confirm with `y` in your terminal.
    - *Note:* If running Obico and OctoEverywhere simultaneously, set one of them to **Alert Only** to avoid conflicting pause commands.
-   - **Remote Power Switch (Mainsail / Fluidd):** The lightweight webhook agent (\oe-remote-agent.service`, port `8089`) is pre-installed and started automatically. Pair it with your printer (e.g., via Creality-Helper-Script-2025 -> `Install OctoEverywhere` -> `2) Remote`) using your VM IP, port `8089`, and the API Token printed at the end of the installer.`
+   - **Remote Power Switch (Mainsail / Fluidd):** The lightweight webhook agent (oe-remote-agent.service`, port `8089`) is pre-installed and started automatically. Pair it with your printer (e.g., via Creality-Helper-Script-2025 -> `Install OctoEverywhere` -> `2) Remote`) using your VM IP, port `8089`, and the API Token printed at the end of the installer.`
 
 3. **Activate Tailscale Subnet Router (if selected):**
    - Start Tailscale on the VM (adjust the subnet to match your local network):
