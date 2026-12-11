@@ -42,7 +42,7 @@ if [[ "$SERVICES" == *"OBICO_SERVER"* ]]; then
     cd obico-server
     sudo docker-compose up -d
     sleep 15
-    sudo docker-compose exec -T web python manage.py shell -c "from django.contrib.sites.models import Site; s = Site.objects.get_or_create(id=1)[0]; s.domain = '$(hostname -I | awk "{print \$1}"):3334'; s.name = 'Obico Local'; s.save()"
+    sudo docker-compose exec -T web python manage.py shell -c "from django.contrib.sites.models import Site; s = Site.objects.get_or_create(id=1)[0]; s.domain = '$(hostname -I | cut -d' ' -f1):3334'; s.name = 'Obico Local'; s.save()"
     sudo docker-compose exec -T -e DJANGO_SUPERUSER_PASSWORD="${OBICO_PASS}" web python manage.py createsuperuser --noinput --email "${OBICO_EMAIL}" || true
     cd $HOME/companions
 fi
