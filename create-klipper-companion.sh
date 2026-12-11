@@ -349,8 +349,9 @@ B64_SCRIPT=$(base64 -w0 "/var/lib/vz/snippets/setup-${VMID}.sh")
 qm guest exec "$VMID" -- bash -c "echo '$B64_SCRIPT' | base64 -d > /root/setup.sh"
 qm guest exec "$VMID" -- chmod +x /root/setup.sh
 qm guest exec "$VMID" -- nohup /root/setup.sh >/dev/null 2>&1 &
+VM_IP=$(qm guest cmd "$VMID" network-get-interfaces | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | grep -v '^127\.' | head -n1)
 
-VM_IP=$(qm guest cmd "$VMID" network-get-interfaces | grep -oE '192\.168\.[0-9]+\.[0-9]+' | head -n1)
+SUBNET=$(echo "$VM_IP" | awk -F. '{print $1"."$2"."$3".0/24"}')
 
 echo "=================================================================="
 echo " VM $VMID ($VMNAME) successfully created and started!"
@@ -361,9 +362,10 @@ echo " Connect via SSH to the new VM first to monitor the progress:"
 echo "   ssh ${VMUSER}@${VM_IP}"
 echo "   tail -f /var/log/companion-setup.log"
 echo "------------------------------------------------------------------"
-echo " Web Interfaces after completion:"
-echo " - Obico WebUI:  http://${VM_IP}:3334"
-echo " - Spoolman:     http://${VM_IP}:7912"
-echo " - Manyfold 3D:  http://${VM_IP}:3214"
+echo " Web Interfaces & Setup Commands after completion:"
+echo " - Obico WebUI:      http://${VM_IP}:3334"
+echo " - Spoolman:         http://${VM_IP}:7912"
+echo " - Manyfold 3D:      http://${VM_IP}:3214"
+echo " - OctoEverywhere:   ~/octoeverywhere/install.sh -companion"
+echo " - Tailscale VPN:    sudo tailscale up --advertise-routes=${SUBNET}"
 echo "=================================================================="
-
