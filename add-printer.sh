@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -e
+
+PRINTER_NAME=$(whiptail --inputbox "Printer Name (no spaces, e.g. ender3):" 8 55 "printer2" 3>&1 1>&2 2>&3) || exit 0
+SLUG=$(echo "$PRINTER_NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-')
+PRINTER_IP=$(whiptail --inputbox "Printer IP Address:" 8 55 "192.168.178.60" 3>&1 1>&2 2>&3) || exit 0
+MOON_PORT=$(whiptail --inputbox "Moonraker Port:" 8 50 "7125" 3>&1 1>&2 2>&3) || exit 0
+CAM_PORT=$(whiptail --inputbox "Webcam Snapshot Port:" 8 50 "8080" 3>&1 1>&2 2>&3) || exit 0
+
+BASE_DIR="$HOME/companions/printers/$SLUG"
+mkdir -p "$BASE_DIR"
+CHOICES=$(whiptail --title "Add Printer: $SLUG" --checklist "Select services:" 15 70 4 \
+"OBICO" "Moonraker-Obico Client" ON \
+"OCTOAPP" "OctoApp Companion" OFF \
+"MOBILERAKER" "Add to Mobileraker" OFF \
+"TELEGRAM" "Moonraker Telegram Bot" OFF 3>&1 1>&2 2>&3) || exit 0
+
+if [[ "$CHOICES" == *"MOBILERAKER"* ]] && [ -f "$HOME/companions/mobileraker/mobileraker.conf" ]; then
+    printf "\n[printer %s]\nmoonraker_uri: ws://%s:%s/websocket\nsnapshot_uri: http://%s:%s/?action=snapshot\n" \
+    "$PRINTER_NAME" "$PRINTER_IP" "$MOON_PORT" "$PRINTER_IP" "$CAM_PORT" >> "$HOME/companions/mobileraker/mobileraker.conf"
+    sudo docker restart mobileraker_companion
+fi
