@@ -377,5 +377,8 @@ echo " - Obico WebUI:      http://${VM_IP}:3334"
 echo " - Spoolman:         http://${VM_IP}:7912"
 echo " - Manyfold 3D:      http://${VM_IP}:3214"
 echo " - OctoEverywhere:   ~/octoeverywhere/install.sh -companion"
+if [ -n "$OE_AGENT_TOKEN" ]; then
+  echo " - OctoEverywhere Remote Switch: Port 8089 | API Token: ${OE_AGENT_TOKEN}"
+fi
 echo " - Tailscale VPN:    sudo tailscale up --advertise-routes=${SUBNET}"
 echo "=================================================================="
