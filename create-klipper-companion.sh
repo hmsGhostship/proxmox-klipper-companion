@@ -352,7 +352,7 @@ EOD
     cd /home/${VMUSER}/companions
 fi
 
-curl -fsSL "https://raw.\${GH_HOST}https://usercontent.com" -o /home/${VMUSER}/manage-companions.sh && chmod +x /home/${VMUSER}/manage-companions.sh || true
+curl -fsSL "https://raw.\${GH_HOST}\usercontent.com" -o /home/${VMUSER}/manage-companions.sh && chmod +x /home/${VMUSER}/manage-companions.sh || true
 chown -R ${VMUSER}:${VMUSER} /home/${VMUSER}
 
 echo "=================================================================="
