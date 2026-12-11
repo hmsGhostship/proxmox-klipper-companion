@@ -100,7 +100,7 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
 Run this command inside your existing Companion VM (via SSH):
 
 ```bash
-bash -c "$(curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-klipper-companion/main/add-printer.sh")"
+~/manage-companions.sh
 ```
 
 ## ⚙️ Printer Configuration & Notes
