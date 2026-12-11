@@ -97,7 +97,7 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
 
 ## ➕ Adding Additional Printers Later
 
-Run this command as `root` in the shell of your Proxmox VE host:
+Run this command inside your existing Companion VM (via SSH):
 
 ```bash
 bash -c "$(curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-klipper-companion/main/add-printer.sh")"
