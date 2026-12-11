@@ -20,3 +20,9 @@ if [[ "$CHOICES" == *"MOBILERAKER"* ]] && [ -f "$HOME/companions/mobileraker/mob
     "$PRINTER_NAME" "$PRINTER_IP" "$MOON_PORT" "$PRINTER_IP" "$CAM_PORT" >> "$HOME/companions/mobileraker/mobileraker.conf"
     sudo docker restart mobileraker_companion
 fi
+if [[ "$CHOICES" == *"OCTOAPP"* ]]; then
+    mkdir -p "$BASE_DIR/octoapp/data"
+    sudo docker run -d --name "octoapp-${SLUG}" --restart unless-stopped \
+        -e MOONRAKER_HOST="$PRINTER_IP" -e MOONRAKER_PORT="$MOON_PORT" \
+        -v "$BASE_DIR/octoapp/data:/data" crysxd/octoapp-companion:latest
+fi
