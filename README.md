@@ -17,6 +17,7 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 - **OctoApp Companion:** Background service for live widgets and notifications in OctoApp
 - **Spoolman:** Centralized filament spool and usage tracking
 - **OctoEverywhere Companion + Remote Power Agent:** Network bridge for OctoEverywhere with pre-configured HTTP webhook agent (oe-remote-agent.service, port 8089) to toggle it on/off natively from Mainsail/Fluidd
+- **Diun (Docker Image Update Notifier):** Monitors your installed Docker containers daily and sends Telegram notifications whenever new updates are available
 - **Tailscale VPN:** Optional subnet router for secure remote access to your entire home network
 - **Manyfold:** Self-hosted 3D model library for organizing `.stl`, `.3mf`, and G-code files with browser 3D preview
 - **Moonraker Telegram Bot:** Sends real-time print progress photos, timelapses, and lets you monitor or pause prints directly via Telegram commands (`/status`, `/photo`, `/pause`)
