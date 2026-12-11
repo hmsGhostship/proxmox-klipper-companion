@@ -149,6 +149,12 @@ if [[ "$CHOICES" == *"OCTOAPP"* ]]; then
         -v "$BASE_DIR/octoapp/data:/data" crysxd/octoapp-companion:latest
 fi
 if [[ "$CHOICES" == *"OBICO"* ]]; then
+  if [ ! -d "$HOME/moonraker-obico-env" ]; then
+    sudo apt-get update && sudo apt-get install -y python3-venv git
+    git clone https://github.com/TheSpaghettiDetective/moonraker-obico.git "$HOME/companions/moonraker-obico"
+    python3 -m venv "$HOME/moonraker-obico-env"
+    "$HOME/moonraker-obico-env/bin/pip" install -r "$HOME/companions/moonraker-obico/scripts/requirements.txt"
+  fi
   cat << EOB > "$BASE_DIR/obico.cfg"
 [server]
 url = http://127.0.0.1:3334
