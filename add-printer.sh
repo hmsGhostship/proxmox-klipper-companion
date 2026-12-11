@@ -39,3 +39,14 @@ snapshot_url = http://$PRINTER_IP:$CAM_PORT/?action=snapshot
 EOB
   echo "Link via: ~/moonraker-obico-env/bin/python -m moonraker_obico.link -c $BASE_DIR/obico.cfg"
 fi
+if [[ "$CHOICES" == *"TELEGRAM"* ]]; then
+  TG_T=$(whiptail --inputbox "Bot Token for $SLUG:" 8 60 "" 3>&1 1>&2 2>&3) || exit 0
+  TG_C=$(whiptail --inputbox "Chat ID for $SLUG:" 8 60 "" 3>&1 1>&2 2>&3) || exit 0
+  mkdir -p "$BASE_DIR/tg/"{config,logs,timelapse}
+  printf "[bot]\nserver: %s:%s\nbot_token: %s\nchat_id: %s\n[camera]\nhost: http://%s:%s/?action=snapshot\n" \
+    "$PRINTER_IP" "$MOON_PORT" "$TG_T" "$TG_C" "$PRINTER_IP" "$CAM_PORT" > "$BASE_DIR/tg/config/telegram.conf"
+  sudo docker run -d --name "tg-${SLUG}" --restart unless-stopped \
+    -v "$BASE_DIR/tg/config:/opt/printer_data/config" -v "$BASE_DIR/tg/logs:/opt/printer_data/logs" \
+    -v "$BASE_DIR/tg/timelapse:/opt/printer_data/timelapse" lefskiy/moonraker-telegram-bot:latest
+fi
+
