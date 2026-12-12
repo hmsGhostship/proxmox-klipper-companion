@@ -354,6 +354,7 @@ EOD
 fi
 
 curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-klipper-companion/main/manage-companions.sh" -o /home/${VMUSER}/manage-companions.sh && chmod +x /home/${VMUSER}/manage-companions.sh || true
+if [[ "$CHOICES" == *"DASHBOARD"* ]]; then
 mkdir -p /home/${VMUSER}/companion-dashboard
 curl -fsSL "https://githubusercontent.com/dashboard/server.py" -o /home/${VMUSER}/companion-dashboard/server.py
 curl -fsSL "https://githubusercontent.com/dashboard/installer.py" -o /home/${VMUSER}/companion-dashboard/installer.py
@@ -373,6 +374,7 @@ RestartSec=3
 WantedBy=multi-user.target
 EOD
 systemctl daemon-reload && systemctl enable --now companion-dashboard
+fi
 chown -R ${VMUSER}:${VMUSER} /home/${VMUSER}
 
 echo "=================================================================="
