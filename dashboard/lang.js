@@ -103,3 +103,10 @@ Object.assign(I18N.fr, {autoUpd:"Vérif. auto toutes les", hrs:"h", lastChk:"Der
 Object.assign(I18N.es, {autoUpd:"Búsqueda auto cada", hrs:"h", lastChk:"Última rev.:"});
 Object.assign(I18N.it, {autoUpd:"Ricerca auto ogni", hrs:"ore", lastChk:"Ultimo contr.:"});
 Object.assign(I18N.pl, {autoUpd:"Auto-sprawdzanie co", hrs:"godz.", lastChk:"Ostatnio:"});
+
+Object.assign(I18N.en, {mainPrn:"Main Printer"});
+Object.assign(I18N.de, {mainPrn:"Hauptdrucker"});
+Object.assign(I18N.fr, {mainPrn:"Imprimante principale"});
+Object.assign(I18N.es, {mainPrn:"Impresora principal"});
+Object.assign(I18N.it, {mainPrn:"Stampante principale"});
+Object.assign(I18N.pl, {mainPrn:"Główna drukarka"});

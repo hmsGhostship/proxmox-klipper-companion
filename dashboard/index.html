@@ -111,7 +111,7 @@ function getVal(txt, sec, key) {
     let t = l.trim();
     if (t.startsWith("[")) inSec = t.toLowerCase().includes("[" + sec.toLowerCase());
     else if (inSec && (t.startsWith(key + ":") || t.startsWith(key + " =") || t.startsWith(key + "=")))
-      return t.split(/[:=]/, 2)[1].trim();
+      return t.replace(/^[^:=]+[:=]/, "").trim();
   }
   return "";
 }
@@ -159,7 +159,7 @@ async function instSvc(id, ask) {
 }
 async function loadPrn() {
   const r = await fetch("/api/printers"); const d = await r.json();
-  document.getElementById("printers").innerHTML = d.printers.map(x => `<div class="card"><b>🖨️ ${x.name}</b> <span class="badge ${x.online?'on':'off'}">${x.online?'online':'offline'}</span><br><small style="color:#aaa">${x.ip}:${x.port} (Cam :${x.cam})</small><br><a href="http://${x.ip}" target="_blank" style="color:#81d4fa;font-size:13px">${t("open")}</a></div>`).join("");
+  document.getElementById("printers").innerHTML = d.printers.map(x => `<div class="card"><b>🖨️ ${x.name==="Main Printer"?t("mainPrn"):x.name}</b> <span class="badge ${x.online?'on':'off'}">${x.online?'online':'offline'}</span><br><small style="color:#aaa">${x.ip}:${x.port} (Cam :${x.cam})</small><br><a href="http://${x.ip}" target="_blank" style="color:#81d4fa;font-size:13px">${t("open")}</a></div>`).join("");
 }
 async function addPrn() {
   const body = {name: pname.value.trim(), ip: pip.value.trim(), port: pport.value, cam: pcam.value};
@@ -246,7 +246,17 @@ async function saveCfg(restart) {
   document.getElementById("msg").innerText = restart ? t("savedR") : t("savedO");
   setTimeout(load, 1000);
 }
-function setLang(l) { curLang = l; localStorage.setItem("lang", l); applyLang(); renderForm(); load(); loadPrn(); }
+async function setLang(l) {
+  curLang = l; localStorage.setItem("lang", l); applyLang(); renderForm(); load(); loadPrn();
+  const r = await fetch("/api/config/mobileraker"); const d = await r.json();
+  if (d.content) {
+    const upd = d.content.replace(/^language\s*:\s*.*/m, "language: " + l);
+    if (upd !== d.content) {
+      await fetch("/api/config", {method:"POST", body:JSON.stringify({key:"mobileraker", content:upd, restart:true})});
+      if (curKey === "mobileraker") openCfg("mobileraker");
+    }
+  }
+}
 function applyLang() {
   document.getElementById("langSel").value = curLang; document.getElementById("pname").placeholder = t("phName");
   const m = {"h-prn":"prn","h-svc":"svc","h-inst":"inst","h-cfg":"cfg","lbl-pn":"pname","lbl-pi":"pip","lbl-pm":"mport","lbl-pc":"cport","btn-add":"add","lbl-raw":"raw","btn-sr":"saveR","btn-so":"saveO","btn-upd":"chkUpd","btn-apt":"aptUpd","btn-reb":"reboot","btn-cls":"close","btn-bak":"bakBtn","lbl-autoUpd":"autoUpd","lbl-hrs":"hrs"};
