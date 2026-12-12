@@ -68,3 +68,10 @@ I18N.pl = {
 };
 let curLang = localStorage.getItem("lang") || (I18N[navigator.language.slice(0,2)] ? navigator.language.slice(0,2) : "en");
 function t(k) { return (I18N[curLang] && I18N[curLang][k]) || I18N.en[k] || k; }
+
+Object.assign(I18N.en, {chkUpd:"🔄 Check Updates", checking:"⏳ Checking...", updAvail:"⬆️ Update available", updBtn:"⬆️ Update", upToDate:"✅ Up to date"});
+Object.assign(I18N.de, {chkUpd:"🔄 Nach Updates suchen", checking:"⏳ Prüfe Updates...", updAvail:"⬆️ Update verfügbar", updBtn:"⬆️ Aktualisieren", upToDate:"✅ Aktuell"});
+Object.assign(I18N.fr, {chkUpd:"🔄 Vérifier les mises à jour", checking:"⏳ Vérification...", updAvail:"⬆️ Mise à jour dispo", updBtn:"⬆️ Mettre à jour", upToDate:"✅ À jour"});
+Object.assign(I18N.es, {chkUpd:"🔄 Buscar actualizaciones", checking:"⏳ Comprobando...", updAvail:"⬆️ Actualización disp.", updBtn:"⬆️ Actualizar", upToDate:"✅ Actualizado"});
+Object.assign(I18N.it, {chkUpd:"🔄 Cerca aggiornamenti", checking:"⏳ Controllo...", updAvail:"⬆️ Aggiornamento disp.", updBtn:"⬆️ Aggiorna", upToDate:"✅ Aggiornato"});
+Object.assign(I18N.pl, {chkUpd:"🔄 Sprawdź aktualizacje", checking:"⏳ Sprawdzanie...", updAvail:"⬆️ Dostępna aktualizacja", updBtn:"⬆️ Aktualizuj", upToDate:"✅ Aktualne"});

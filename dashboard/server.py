@@ -1,3 +1,4 @@
+import updater
 import printers
 import installer
 #!/usr/bin/env python3
@@ -41,7 +42,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             for x in lst: x["online"] = printers.check_online(x["ip"], x["port"])
             return self.send_json({"printers": lst})
         if self.path == "/api/status":
-            return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}})
+            return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}, "updates": updater.get_cached()})
         if self.path.startswith("/api/config/"):
             k = self.path.split("/")[-1]
             p = CONFIGS.get(k, ("",))[0]
@@ -51,6 +52,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
         if self.path == "/api/printers":
             printers.add_printer(d["name"], d["ip"], d["port"], d["cam"])
+            return self.send_json({"ok": True})
+        if self.path == "/api/updates/check":
+            return self.send_json({"updates": updater.check_all()})
+        if self.path == "/api/updates/apply":
+            updater.apply_update(d["name"])
             return self.send_json({"ok": True})
         if self.path == "/api/install":
             installer.install_service(d["service"], d)

@@ -361,6 +361,7 @@ curl -fsSL "https://githubusercontent.com/dashboard/installer.py" -o /home/${VMU
 curl -fsSL "https://githubusercontent.com/dashboard/printers.py" -o /home/${VMUSER}/companion-dashboard/printers.py
 curl -fsSL "https://githubusercontent.com/dashboard/index.html" -o /home/${VMUSER}/companion-dashboard/index.html
 curl -fsSL "https://githubusercontent.com/dashboard/lang.js" -o /home/${VMUSER}/companion-dashboard/lang.js
+curl -fsSL "https://githubusercontent.com/dashboard/updater.py" -o /home/${VMUSER}/companion-dashboard/updater.py
 cat << EOD > /etc/systemd/system/companion-dashboard.service
 [Unit]
 Description=Klipper Companion Web Dashboard

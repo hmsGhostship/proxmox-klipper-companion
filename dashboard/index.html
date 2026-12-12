@@ -31,7 +31,10 @@ textarea{width:100%;height:160px;background:#141414;color:#a5d6a7;border:1px sol
   <div><small style="color:#aaa;display:block;margin-bottom:4px" id="lbl-pc"></small><input type="number" id="pcam" value="8080" style="width:120px"></div>
   <button class="save" style="height:32px" onclick="addPrn()" id="btn-add"></button>
 </div>
-<h2 id="h-svc"></h2><div class="grid" id="grid"></div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <h2 id="h-svc"></h2>
+  <div><span id="updMsg" style="margin-right:8px;font-size:13px;color:#ffd54f"></span><button id="btn-upd" onclick="chkUpdates()"></button></div>
+</div><div class="grid" id="grid"></div>
 <h2 id="h-inst"></h2><div class="grid" id="inst"></div>
 <h2 id="h-cfg"></h2>
 <div id="tabs"></div><div class="box"><div id="form"></div>
@@ -140,10 +143,29 @@ async function addPrn() {
   await fetch("/api/printers", {method:"POST", body:JSON.stringify(body)});
   pname.value = ""; pip.value = ""; loadPrn(); setTimeout(load, 1000);
 }
+async function chkUpdates() {
+  document.getElementById("updMsg").innerText = t("checking");
+  const r = await fetch("/api/updates/check", {method:"POST", body:"{}"});
+  const d = await r.json();
+  const cnt = Object.values(d.updates || {}).filter(Boolean).length;
+  document.getElementById("updMsg").innerText = cnt ? "" : t("upToDate");
+  load();
+}
+async function doUpd(name) {
+  document.getElementById("updMsg").innerText = t("installing");
+  await fetch("/api/updates/apply", {method:"POST", body:JSON.stringify({name})});
+  setTimeout(() => { document.getElementById("updMsg").innerText = ""; load(); }, 6000);
+}
 async function load() {
   const r = await fetch("/api/status"); const d = await r.json(); const h = location.hostname;
   document.getElementById("links").innerHTML = `<a href="http://${h}:3334" target="_blank">🤖 Obico</a><a href="http://${h}:7912" target="_blank">🧵 Spoolman</a><a href="http://${h}:3214" target="_blank">🗂 Manyfold</a>`;
-  document.getElementById("grid").innerHTML = d.services.map(s => `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span><br><button onclick="act('${s.type}','${s.name}','start')">Start</button><button onclick="act('${s.type}','${s.name}','stop')">Stop</button><button onclick="act('${s.type}','${s.name}','restart')">Restart</button></div>`).join("");
+  const upds = d.updates || {};
+  document.getElementById("grid").innerHTML = d.services.map(s => {
+    const hasU = upds[s.name];
+    const uBadge = hasU ? ` <span class="badge" style="background:#f57f17;color:#fff">${t("updAvail")}</span>` : "";
+    const uBtn = hasU ? `<button class="save" onclick="doUpd('${s.name}')">${t("updBtn")}</button>` : "";
+    return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span>${uBadge}<br><button onclick="act('${s.type}','${s.name}','start')">Start</button><button onclick="act('${s.type}','${s.name}','stop')">Stop</button><button onclick="act('${s.type}','${s.name}','restart')">Restart</button>${uBtn}</div>`;
+  }).join("");
   const running = d.services.map(x => x.name);
   const missing = AVAIL.filter(a => !running.includes(a.cname));
   document.getElementById("inst").innerHTML = missing.length ? missing.map(a => `<div class="card"><b>${a.n}</b><br><small style="color:#aaa">${a.d}</small><br><button class="save" onclick="instSvc('${a.id}',${!!a.ask})">${t("install")}</button></div>`).join("") : "<div class='card'>✅ Alle verfügbaren Dienste sind installiert!</div>";
@@ -165,7 +187,7 @@ async function saveCfg(restart) {
 function setLang(l) { curLang = l; localStorage.setItem("lang", l); applyLang(); renderForm(); load(); loadPrn(); }
 function applyLang() {
   document.getElementById("langSel").value = curLang;
-  const m = {"h-prn":"prn","h-svc":"svc","h-inst":"inst","h-cfg":"cfg","lbl-pn":"pname","lbl-pi":"pip","lbl-pm":"mport","lbl-pc":"cport","btn-add":"add","lbl-raw":"raw","btn-sr":"saveR","btn-so":"saveO"};
+  const m = {"h-prn":"prn","h-svc":"svc","h-inst":"inst","h-cfg":"cfg","lbl-pn":"pname","lbl-pi":"pip","lbl-pm":"mport","lbl-pc":"cport","btn-add":"add","lbl-raw":"raw","btn-sr":"saveR","btn-so":"saveO","btn-upd":"chkUpd"};
   for (let id in m) { let el = document.getElementById(id); if (el) el.innerText = t(m[id]); }
 }
 applyLang();
