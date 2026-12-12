@@ -16,6 +16,14 @@ textarea{width:100%;height:160px;background:#141414;color:#a5d6a7;border:1px sol
 </style></head><body>
 <h1>🚀 Klipper Companion Dashboard</h1>
 <div class="links" id="links"></div>
+<h2>🖨️ Drucker-Verwaltung</h2><div class="grid" id="printers"></div>
+<div class="box" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+  <div><small style="color:#aaa;display:block;margin-bottom:4px">Drucker-Name</small><input type="text" id="pname" placeholder="z.B. Voron" style="width:160px"></div>
+  <div><small style="color:#aaa;display:block;margin-bottom:4px">IP-Adresse</small><input type="text" id="pip" placeholder="192.168.178.xx" style="width:160px"></div>
+  <div><small style="color:#aaa;display:block;margin-bottom:4px">Moonraker Port</small><input type="number" id="pport" value="7125" style="width:120px"></div>
+  <div><small style="color:#aaa;display:block;margin-bottom:4px">Kamera Port</small><input type="number" id="pcam" value="8080" style="width:120px"></div>
+  <button class="save" style="height:32px" onclick="addPrn()">➕ Drucker anbinden</button>
+</div>
 <h2>Dienste & Container</h2><div class="grid" id="grid"></div>
 <h2>Weitere Dienste nachinstallieren</h2><div class="grid" id="inst"></div>
 <h2>Einstellungen & Konfiguration</h2>
@@ -114,6 +122,16 @@ async function instSvc(id, ask) {
   await fetch("/api/install", {method:"POST", body:JSON.stringify(body)});
   setTimeout(load, 8000);
 }
+async function loadPrn() {
+  const r = await fetch("/api/printers"); const d = await r.json();
+  document.getElementById("printers").innerHTML = d.printers.map(x => `<div class="card"><b>🖨️ ${x.name}</b> <span class="badge ${x.online?'on':'off'}">${x.online?'online':'offline'}</span><br><small style="color:#aaa">${x.ip}:${x.port} (Cam :${x.cam})</small><br><a href="http://${x.ip}" target="_blank" style="color:#81d4fa;font-size:13px">🔗 Weboberfläche öffnen</a></div>`).join("");
+}
+async function addPrn() {
+  const body = {name: pname.value.trim(), ip: pip.value.trim(), port: pport.value, cam: pcam.value};
+  if (!body.name || !body.ip) return alert("Bitte Name und IP eingeben!");
+  await fetch("/api/printers", {method:"POST", body:JSON.stringify(body)});
+  pname.value = ""; pip.value = ""; loadPrn(); setTimeout(load, 1000);
+}
 async function load() {
   const r = await fetch("/api/status"); const d = await r.json(); const h = location.hostname;
   document.getElementById("links").innerHTML = `<a href="http://${h}:3334" target="_blank">🤖 Obico</a><a href="http://${h}:7912" target="_blank">🧵 Spoolman</a><a href="http://${h}:3214" target="_blank">🗂 Manyfold</a>`;
@@ -136,5 +154,5 @@ async function saveCfg(restart) {
   document.getElementById("msg").innerText = restart ? " ✅ Gespeichert & neu gestartet!" : " ✅ Gespeichert!";
   setTimeout(load, 1000);
 }
-load(); setInterval(load, 10000);
+load(); loadPrn(); setInterval(() => {load(); loadPrn();}, 10000);
 </script></body></html>

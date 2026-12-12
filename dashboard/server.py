@@ -1,3 +1,4 @@
+import printers
 import installer
 #!/usr/bin/env python3
 import http.server, json, os, subprocess
@@ -35,6 +36,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(data).encode())
     def do_GET(self):
+        if self.path == "/api/printers":
+            lst = printers.load_printers()
+            for x in lst: x["online"] = printers.check_online(x["ip"], x["port"])
+            return self.send_json({"printers": lst})
         if self.path == "/api/status":
             return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}})
         if self.path.startswith("/api/config/"):
@@ -44,6 +49,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
     def do_POST(self):
         d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        if self.path == "/api/printers":
+            printers.add_printer(d["name"], d["ip"], d["port"], d["cam"])
+            return self.send_json({"ok": True})
         if self.path == "/api/install":
             installer.install_service(d["service"], d)
             return self.send_json({"ok": True})

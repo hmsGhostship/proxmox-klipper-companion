@@ -357,6 +357,7 @@ curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-klipper-compa
 mkdir -p /home/${VMUSER}/companion-dashboard
 curl -fsSL "https://githubusercontent.com/dashboard/server.py" -o /home/${VMUSER}/companion-dashboard/server.py
 curl -fsSL "https://githubusercontent.com/dashboard/installer.py" -o /home/${VMUSER}/companion-dashboard/installer.py
+curl -fsSL "https://githubusercontent.com/dashboard/printers.py" -o /home/${VMUSER}/companion-dashboard/printers.py
 curl -fsSL "https://githubusercontent.com/dashboard/index.html" -o /home/${VMUSER}/companion-dashboard/index.html
 cat << EOD > /etc/systemd/system/companion-dashboard.service
 [Unit]
