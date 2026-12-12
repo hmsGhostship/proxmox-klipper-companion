@@ -89,3 +89,10 @@ Object.assign(I18N.fr, {bakBtn:"💾 Télécharger sauvegarde"});
 Object.assign(I18N.es, {bakBtn:"💾 Descargar copia"});
 Object.assign(I18N.it, {bakBtn:"💾 Scarica backup"});
 Object.assign(I18N.pl, {bakBtn:"💾 Pobierz kopię"});
+
+Object.assign(I18N.en, {phName:"e.g. Voron", bStart:"Start", bStop:"Stop", bRest:"Restart"});
+Object.assign(I18N.de, {phName:"z.B. Voron", bStart:"Start", bStop:"Stopp", bRest:"Neustart"});
+Object.assign(I18N.fr, {phName:"ex. Voron", bStart:"Démarrer", bStop:"Arrêter", bRest:"Redémarrer"});
+Object.assign(I18N.es, {phName:"ej. Voron", bStart:"Iniciar", bStop:"Detener", bRest:"Reiniciar"});
+Object.assign(I18N.it, {phName:"es. Voron", bStart:"Avvia", bStop:"Ferma", bRest:"Riavvia"});
+Object.assign(I18N.pl, {phName:"np. Voron", bStart:"Start", bStop:"Stop", bRest:"Restart"});

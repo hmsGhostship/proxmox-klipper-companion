@@ -196,7 +196,7 @@ async function load() {
     const hasU = upds[s.name];
     const uBadge = hasU ? ` <span class="badge" style="background:#f57f17;color:#fff">${t("updAvail")}</span>` : "";
     const uBtn = hasU ? `<button class="save" onclick="doUpd('${s.name}')">${t("updBtn")}</button>` : "";
-    return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span>${uBadge}<br><button onclick="act('${s.type}','${s.name}','start')">Start</button><button onclick="act('${s.type}','${s.name}','stop')">Stop</button><button onclick="act('${s.type}','${s.name}','restart')">Restart</button><button onclick="showLogs('${s.type}','${s.name}')">${t("logs")}</button>${uBtn}</div>`;
+    return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span>${uBadge}<br><button onclick="act('${s.type}','${s.name}','start')">${t("bStart")}</button><button onclick="act('${s.type}','${s.name}','stop')">${t("bStop")}</button><button onclick="act('${s.type}','${s.name}','restart')">${t("bRest")}</button><button onclick="showLogs('${s.type}','${s.name}')">${t("logs")}</button>${uBtn}</div>`;
   }).join("");
   const running = d.services.map(x => x.name);
   const missing = AVAIL.filter(a => !running.includes(a.cname));
@@ -218,7 +218,7 @@ async function saveCfg(restart) {
 }
 function setLang(l) { curLang = l; localStorage.setItem("lang", l); applyLang(); renderForm(); load(); loadPrn(); }
 function applyLang() {
-  document.getElementById("langSel").value = curLang;
+  document.getElementById("langSel").value = curLang; document.getElementById("pname").placeholder = t("phName");
   const m = {"h-prn":"prn","h-svc":"svc","h-inst":"inst","h-cfg":"cfg","lbl-pn":"pname","lbl-pi":"pip","lbl-pm":"mport","lbl-pc":"cport","btn-add":"add","lbl-raw":"raw","btn-sr":"saveR","btn-so":"saveO","btn-upd":"chkUpd","btn-apt":"aptUpd","btn-reb":"reboot","btn-cls":"close","btn-bak":"bakBtn"};
   for (let id in m) { let el = document.getElementById(id); if (el) el.innerText = t(m[id]); }
 }
