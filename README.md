@@ -98,10 +98,12 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
 
 ## 🖥️ Companion Web Dashboard (`http://<VM-IP>:8080`)
 
-If **Companion Web Dashboard** is selected (enabled by default), a lightweight web interface runs automatically on port **`8080`** (`companion-dashboard.service`):
+If **Companion Web Dashboard** is selected (enabled by default), a lightweight multi-language web interface (**EN, DE, FR, ES, IT, PL**) runs automatically on port **`8080`** (`companion-dashboard.service`):
 
+- **System Monitor & VM Controls:** Live CPU load, RAM, and disk usage bars, plus 1-click **OS System Updates**, **VM Reboot**, and **Configuration/Database Backup Download** (`.tar.gz`).
 - **Multi-Printer Management:** View live online/offline status for all configured Klipper printers and bind additional printers to Mobileraker and Obico with one click.
-- **Service & Container Control:** Start, stop, or restart all Docker containers and `systemd` services directly from your browser.
+- **Service Control & Live Logs:** Start, stop, restart, or inspect live logs (`docker logs` / `journalctl`) for every container and `systemd` service directly in your browser.
+- **Built-in Update Manager:** Check all installed Docker containers and Git clients for new releases and apply updates with a single click.
 - **1-Click Service Installer:** Install missing companion services (Spoolman, Manyfold, OctoApp, Mobileraker, Telegram Bot) later without using the terminal.
 - **Visual Settings Editor:** Configure Telegram notifications, Obico camera settings, and Mobileraker options using checkboxes and form fields (plus a raw text editor).
 
