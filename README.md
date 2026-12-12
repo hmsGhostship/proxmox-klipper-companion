@@ -12,6 +12,7 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 
 | Service | Description |
 | :--- | :--- |
+| 🖥️ **Companion Web Dashboard** | Browser-based control center on port `8080` to manage printers, start/stop services, install missing companions, and edit settings |
 | 🤖 **Local Obico Server** | Full, self-hosted AI spaghetti & failure detection in your local network (no cloud limits or hourly restrictions) |
 | 🔗 **Moonraker-Obico Client** | Pre-configured network client (fetches periodic snapshots only, avoiding heavy video transcoding on the printer) |
 | 📱 **Mobileraker Companion** | Reliable push notifications for the Mobileraker mobile app (iOS/Android) |
@@ -95,7 +96,16 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
 
 ---
 
-## 🛠️ Managing Services & Adding Additional Printers
+## 🖥️ Companion Web Dashboard (`http://<VM-IP>:8080`)
+
+If **Companion Web Dashboard** is selected (enabled by default), a lightweight web interface runs automatically on port **`8080`** (`companion-dashboard.service`):
+
+- **Multi-Printer Management:** View live online/offline status for all configured Klipper printers and bind additional printers to Mobileraker and Obico with one click.
+- **Service & Container Control:** Start, stop, or restart all Docker containers and `systemd` services directly from your browser.
+- **1-Click Service Installer:** Install missing companion services (Spoolman, Manyfold, OctoApp, Mobileraker, Telegram Bot) later without using the terminal.
+- **Visual Settings Editor:** Configure Telegram notifications, Obico camera settings, and Mobileraker options using checkboxes and form fields (plus a raw text editor).
+
+## 🛠️ Managing Services & Adding Additional Printers (CLI)
 
 Run this command inside your existing Companion VM (via SSH) for both installing missing core services (including RAM/disk checks) and integrating additional 3D printers:
 
