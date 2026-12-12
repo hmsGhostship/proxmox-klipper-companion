@@ -107,6 +107,9 @@ If **Companion Web Dashboard** is selected (enabled by default), a lightweight m
 - **1-Click Service Installer:** Install missing companion services (Spoolman, Manyfold, OctoApp, Mobileraker, Telegram Bot) later without using the terminal.
 - **Visual Settings Editor:** Configure Telegram notifications, Obico camera settings, and Mobileraker options using checkboxes and form fields (plus a raw text editor).
 
+<img width="749" height="909" alt="grafik" src="https://github.com/user-attachments/assets/c961346f-ae6e-4388-88ae-fa84cd8f4626" />
+<img width="749" height="909" alt="grafik" src="https://github.com/user-attachments/assets/6847d4f6-a45c-4a10-bcb1-55fe5e562a60" />
+
 ## 🛠️ Managing Services & Adding Additional Printers (CLI)
 
 Run this command inside your existing Companion VM (via SSH) for both installing missing core services (including RAM/disk checks) and integrating additional 3D printers:
