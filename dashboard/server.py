@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+import http.server, json, os, subprocess
+
+PORT = 8080
+HOME = os.path.expanduser("~")
+CONFIGS = {
+    "telegram": (f"{HOME}/companions/telegram-bot/config/telegram.conf", "docker", "moonraker-telegram-bot"),
+    "mobileraker": (f"{HOME}/companions/mobileraker/mobileraker.conf", "docker", "mobileraker_companion"),
+    "obico": (f"{HOME}/moonraker-obico.cfg", "systemd", "moonraker-obico")
+}
+SYSTEMD_SVCS = ["moonraker-obico", "octoeverywhere", "oe-remote-agent", "tailscaled"]
+
+def run(cmd):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout.strip()
+
+def get_status():
+    res = []
+    for line in run("sudo docker ps -a --format '{{.Names}}|{{.State}}'").splitlines():
+        if "|" in line:
+            n, st = line.split("|", 1)
+            res.append({"name": n, "type": "docker", "active": st == "running", "state": st})
+    for s in SYSTEMD_SVCS:
+        st = run(f"systemctl is-active {s}")
+        if (st and st != "inactive") or os.path.exists(f"/etc/systemd/system/{s}.service"):
+            res.append({"name": s, "type": "systemd", "active": st == "active", "state": st or "inactive"})
+    return res
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=f"{HOME}/companion-dashboard", **kwargs)
+    def send_json(self, data, code=200):
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(data).encode())
+    def do_GET(self):
+        if self.path == "/api/status":
+            return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}})
+        if self.path.startswith("/api/config/"):
+            k = self.path.split("/")[-1]
+            p = CONFIGS.get(k, ("",))[0]
+            return self.send_json({"key": k, "content": open(p).read() if p and os.path.exists(p) else ""})
+        return super().do_GET()
+    def do_POST(self):
+        d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        if self.path == "/api/action":
+            t, n, a = d["type"], d["name"], d["action"]
+            run(f"sudo docker {a} {n}" if t == "docker" else f"sudo systemctl {a} {n}")
+            return self.send_json({"ok": True})
+        if self.path == "/api/config":
+            p, t, svc = CONFIGS.get(d["key"], ("", "", ""))
+            if p:
+                open(p, "w").write(d["content"])
+                if d.get("restart") and svc:
+                    run(f"sudo docker restart {svc}" if t == "docker" else f"sudo systemctl restart {svc}")
+            return self.send_json({"ok": True})
+
+http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

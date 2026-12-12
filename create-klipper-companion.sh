@@ -353,6 +353,23 @@ EOD
 fi
 
 curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-klipper-companion/main/manage-companions.sh" -o /home/${VMUSER}/manage-companions.sh && chmod +x /home/${VMUSER}/manage-companions.sh || true
+mkdir -p /home/${VMUSER}/companion-dashboard
+curl -fsSL "https://githubusercontent.com/dashboard/server.py" -o /home/${VMUSER}/companion-dashboard/server.py
+curl -fsSL "https://githubusercontent.com/dashboard/index.html" -o /home/${VMUSER}/companion-dashboard/index.html
+cat << EOD > /etc/systemd/system/companion-dashboard.service
+[Unit]
+Description=Klipper Companion Web Dashboard
+After=network.target docker.service
+[Service]
+User=${VMUSER}
+WorkingDirectory=/home/${VMUSER}/companion-dashboard
+ExecStart=/usr/bin/python3 /home/${VMUSER}/companion-dashboard/server.py
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
+EOD
+systemctl daemon-reload && systemctl enable --now companion-dashboard
 chown -R ${VMUSER}:${VMUSER} /home/${VMUSER}
 
 echo "=================================================================="
