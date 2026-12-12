@@ -1,0 +1,70 @@
+const I18N = {
+  en: {
+    prn:"🖨️ Printer Management", svc:"⚙️ Services & Containers", inst:"➕ Install Additional Services", cfg:"🔧 Settings & Configuration",
+    pname:"Printer Name", pip:"IP Address", mport:"Moonraker Port", cport:"Camera Port", add:"➕ Add Printer",
+    open:"🔗 Open WebUI", install:"➕ Install", allinst:"✅ All available services are installed!",
+    raw:"📝 Expert View (Raw Text)", saveR:"💾 Save & Restart Service", saveO:"Save Only",
+    savedR:" ✅ Saved & restarted!", savedO:" ✅ Saved!", installing:"⏳ Installing in background (30–60s)...",
+    f_pct:"Progress alert every (%) [0=Off]", f_time:"Progress alert every (sec) [0=Off]",
+    f_sp:"Silent progress alerts", f_ss:"Silent status alerts", f_lap:"Send timelapse on print end",
+    f_cam:"Camera Snapshot URL", f_ip:"Printer IP Address", f_mp:"Moonraker Port",
+    f_novid:"Disable video streaming (saves CPU)", f_lang:"Language (de / en)", f_muri:"Moonraker WebSocket URI", f_suri:"Camera Snapshot URI"
+  },
+  de: {
+    prn:"🖨️ Drucker-Verwaltung", svc:"⚙️ Dienste & Container", inst:"➕ Weitere Dienste nachinstallieren", cfg:"🔧 Einstellungen & Konfiguration",
+    pname:"Drucker-Name", pip:"IP-Adresse", mport:"Moonraker Port", cport:"Kamera Port", add:"➕ Drucker anbinden",
+    open:"🔗 Weboberfläche öffnen", install:"➕ Installieren", allinst:"✅ Alle verfügbaren Dienste sind installiert!",
+    raw:"📝 Experten-Ansicht (Rohtext)", saveR:"💾 Speichern & Dienst neu starten", saveO:"Nur speichern",
+    savedR:" ✅ Gespeichert & neu gestartet!", savedO:" ✅ Gespeichert!", installing:"⏳ Installation läuft im Hintergrund (30–60 Sek.)...",
+    f_pct:"Fortschritts-Info alle (%) [0=Aus]", f_time:"Fortschritts-Info alle (Sek.) [0=Aus]",
+    f_sp:"Lautlose Fortschrittsmeldungen", f_ss:"Lautlose Statusmeldungen", f_lap:"Zeitraffer nach Druckende senden",
+    f_cam:"Kamera Snapshot URL", f_ip:"Drucker IP-Adresse", f_mp:"Moonraker Port",
+    f_novid:"Video-Streaming deaktivieren (schont CPU)", f_lang:"Sprache (de / en)", f_muri:"Moonraker WebSocket URI", f_suri:"Kamera Snapshot URI"
+  },
+  fr: {
+    prn:"🖨️ Gestion des imprimantes", svc:"⚙️ Services et conteneurs", inst:"➕ Installer d'autres services", cfg:"🔧 Paramètres et configuration",
+    pname:"Nom de l'imprimante", pip:"Adresse IP", mport:"Port Moonraker", cport:"Port Caméra", add:"➕ Ajouter",
+    open:"🔗 Ouvrir l'interface", install:"➕ Installer", allinst:"✅ Tous les services disponibles sont installés !",
+    raw:"📝 Mode expert (texte brut)", saveR:"💾 Enregistrer et redémarrer", saveO:"Enregistrer",
+    savedR:" ✅ Enregistré et redémarré !", savedO:" ✅ Enregistré !", installing:"⏳ Installation en cours (30–60s)...",
+    f_pct:"Alerte progression tous les (%) [0=Off]", f_time:"Alerte progression (sec) [0=Off]",
+    f_sp:"Notifications de progression silencieuses", f_ss:"Notifications d'état silencieuses", f_lap:"Envoyer le timelapse en fin d'impression",
+    f_cam:"URL Snapshot Caméra", f_ip:"Adresse IP imprimante", f_mp:"Port Moonraker",
+    f_novid:"Désactiver le flux vidéo (économise le CPU)", f_lang:"Langue (fr / en / de)", f_muri:"URI WebSocket Moonraker", f_suri:"URI Snapshot Caméra"
+  }
+};
+I18N.es = {
+  prn:"🖨️ Gestión de impresoras", svc:"⚙️ Servicios y contenedores", inst:"➕ Instalar servicios adicionales", cfg:"🔧 Ajustes y configuración",
+  pname:"Nombre de impresora", pip:"Dirección IP", mport:"Puerto Moonraker", cport:"Puerto Cámara", add:"➕ Añadir impresora",
+  open:"🔗 Abrir interfaz web", install:"➕ Instalar", allinst:"✅ ¡Todos los servicios disponibles están instalados!",
+  raw:"📝 Vista experta (texto sin formato)", saveR:"💾 Guardar y reiniciar", saveO:"Solo guardar",
+  savedR:" ✅ ¡Guardado y reiniciado!", savedO:" ✅ ¡Guardado!", installing:"⏳ Instalando en segundo plano (30–60s)...",
+  f_pct:"Aviso de progreso cada (%) [0=Off]", f_time:"Aviso de progreso cada (seg) [0=Off]",
+  f_sp:"Notificaciones de progreso silenciosas", f_ss:"Notificaciones de estado silenciosas", f_lap:"Enviar timelapse al finalizar",
+  f_cam:"URL Snapshot Cámara", f_ip:"IP de la impresora", f_mp:"Puerto Moonraker",
+  f_novid:"Desactivar transmisión de video (ahorra CPU)", f_lang:"Idioma (es / en / de)", f_muri:"URI WebSocket Moonraker", f_suri:"URI Snapshot Cámara"
+};
+I18N.it = {
+  prn:"🖨️ Gestione stampanti", svc:"⚙️ Servizi e container", inst:"➕ Installa servizi aggiuntivi", cfg:"🔧 Impostazioni e configurazione",
+  pname:"Nome stampante", pip:"Indirizzo IP", mport:"Porta Moonraker", cport:"Porta Fotocamera", add:"➕ Aggiungi stampante",
+  open:"🔗 Apri interfaccia web", install:"➕ Installa", allinst:"✅ Tutti i servizi disponibili sono installati!",
+  raw:"📝 Vista esperta (testo grezzo)", saveR:"💾 Salva e riavvia", saveO:"Salva solo",
+  savedR:" ✅ Salvato e riavviato!", savedO:" ✅ Salvato!", installing:"⏳ Installazione in corso (30–60s)...",
+  f_pct:"Avviso avanzamento ogni (%) [0=Off]", f_time:"Avviso avanzamento ogni (sec) [0=Off]",
+  f_sp:"Notifiche di avanzamento silenziose", f_ss:"Notifiche di stato silenziose", f_lap:"Invia timelapse a fine stampa",
+  f_cam:"URL Snapshot Fotocamera", f_ip:"IP Stampante", f_mp:"Porta Moonraker",
+  f_novid:"Disattiva streaming video (risparmia CPU)", f_lang:"Lingua (it / en / de)", f_muri:"URI WebSocket Moonraker", f_suri:"URI Snapshot Fotocamera"
+};
+I18N.pl = {
+  prn:"🖨️ Zarządzanie drukarkami", svc:"⚙️ Usługi i kontenery", inst:"➕ Zainstaluj dodatkowe usługi", cfg:"🔧 Ustawienia i konfiguracja",
+  pname:"Nazwa drukarki", pip:"Adres IP", mport:"Port Moonraker", cport:"Port Kamery", add:"➕ Dodaj drukarkę",
+  open:"🔗 Otwórz interfejs", install:"➕ Zainstaluj", allinst:"✅ Wszystkie dostępne usługi są zainstalowane!",
+  raw:"📝 Widok eksperta (czysty tekst)", saveR:"💾 Zapisz i uruchom ponownie", saveO:"Tylko zapisz",
+  savedR:" ✅ Zapisano i zrestartowano!", savedO:" ✅ Zapisano!", installing:"⏳ Instalacja w tle (30–60s)...",
+  f_pct:"Powiadomienie o postępie co (%) [0=Wył]", f_time:"Powiadomienie co (sek) [0=Wył]",
+  f_sp:"Ciche powiadomienia o postępie", f_ss:"Ciche powiadomienia o statusie", f_lap:"Wyślij timelapse po zakończeniu",
+  f_cam:"URL migawki kamery", f_ip:"Adres IP drukarki", f_mp:"Port Moonraker",
+  f_novid:"Wyłącz strumień wideo (oszczędza CPU)", f_lang:"Język (pl / en / de)", f_muri:"URI WebSocket Moonraker", f_suri:"URI migawki kamery"
+};
+let curLang = localStorage.getItem("lang") || (I18N[navigator.language.slice(0,2)] ? navigator.language.slice(0,2) : "en");
+function t(k) { return (I18N[curLang] && I18N[curLang][k]) || I18N.en[k] || k; }

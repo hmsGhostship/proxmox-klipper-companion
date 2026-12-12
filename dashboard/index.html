@@ -14,24 +14,32 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#4fc3f7}
 textarea{width:100%;height:160px;background:#141414;color:#a5d6a7;border:1px solid #333;padding:8px;font-family:monospace;margin-top:8px}
 .links a{color:#81d4fa;margin-right:16px;text-decoration:none;font-weight:bold}
 </style></head><body>
-<h1>🚀 Klipper Companion Dashboard</h1>
-<div class="links" id="links"></div>
-<h2>🖨️ Drucker-Verwaltung</h2><div class="grid" id="printers"></div>
-<div class="box" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-  <div><small style="color:#aaa;display:block;margin-bottom:4px">Drucker-Name</small><input type="text" id="pname" placeholder="z.B. Voron" style="width:160px"></div>
-  <div><small style="color:#aaa;display:block;margin-bottom:4px">IP-Adresse</small><input type="text" id="pip" placeholder="192.168.178.xx" style="width:160px"></div>
-  <div><small style="color:#aaa;display:block;margin-bottom:4px">Moonraker Port</small><input type="number" id="pport" value="7125" style="width:120px"></div>
-  <div><small style="color:#aaa;display:block;margin-bottom:4px">Kamera Port</small><input type="number" id="pcam" value="8080" style="width:120px"></div>
-  <button class="save" style="height:32px" onclick="addPrn()">➕ Drucker anbinden</button>
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <h1>🚀 Klipper Companion Dashboard</h1>
+  <select id="langSel" style="width:140px" onchange="setLang(this.value)">
+    <option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option>
+    <option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option>
+    <option value="it">🇮🇹 Italiano</option><option value="pl">🇵🇱 Polski</option>
+  </select>
 </div>
-<h2>Dienste & Container</h2><div class="grid" id="grid"></div>
-<h2>Weitere Dienste nachinstallieren</h2><div class="grid" id="inst"></div>
-<h2>Einstellungen & Konfiguration</h2>
+<div class="links" id="links"></div>
+<h2 id="h-prn"></h2><div class="grid" id="printers"></div>
+<div class="box" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+  <div><small style="color:#aaa;display:block;margin-bottom:4px" id="lbl-pn"></small><input type="text" id="pname" placeholder="z.B. Voron" style="width:160px"></div>
+  <div><small style="color:#aaa;display:block;margin-bottom:4px" id="lbl-pi"></small><input type="text" id="pip" placeholder="192.168.178.xx" style="width:160px"></div>
+  <div><small style="color:#aaa;display:block;margin-bottom:4px" id="lbl-pm"></small><input type="number" id="pport" value="7125" style="width:120px"></div>
+  <div><small style="color:#aaa;display:block;margin-bottom:4px" id="lbl-pc"></small><input type="number" id="pcam" value="8080" style="width:120px"></div>
+  <button class="save" style="height:32px" onclick="addPrn()" id="btn-add"></button>
+</div>
+<h2 id="h-svc"></h2><div class="grid" id="grid"></div>
+<h2 id="h-inst"></h2><div class="grid" id="inst"></div>
+<h2 id="h-cfg"></h2>
 <div id="tabs"></div><div class="box"><div id="form"></div>
-<details><summary style="cursor:pointer;color:#90caf9;margin-top:10px">📝 Experten-Ansicht (Rohtext)</summary>
+<details><summary style="cursor:pointer;color:#90caf9;margin-top:10px"><span id="lbl-raw"></span></summary>
 <textarea id="cfg"></textarea></details><br>
-<button class="save" onclick="saveCfg(true)">💾 Speichern & Dienst neu starten</button>
-<button onclick="saveCfg(false)">Nur speichern</button><span id="msg"></span></div>
+<button class="save" onclick="saveCfg(true)"><span id="btn-sr"></span></button>
+<button onclick="saveCfg(false)"><span id="btn-so"></span></button><span id="msg"></span></div>
+<script src="/lang.js"></script>
 <script>
 const LABELS = {
   "moonraker-telegram-bot": "🤖 Telegram Bot",
@@ -51,23 +59,23 @@ function nice(n) { return LABELS[n] || n.replace(/_\d+$/, "").replace(/[_-]+/g, 
 let curKey = "";
 const SCHEMA = {
   telegram: [
-    {k:"percent", l:"Fortschritts-Info alle (%) [0=Aus]", t:"number", sec:"progress_notification"},
-    {k:"time", l:"Fortschritts-Info alle (Sek.) [0=Aus]", t:"number", sec:"progress_notification"},
-    {k:"silent_progress", l:"Lautlose Fortschrittsmeldungen", t:"bool", sec:"telegram_ui"},
-    {k:"silent_status", l:"Lautlose Statusmeldungen", t:"bool", sec:"telegram_ui"},
-    {k:"send_finished_lapse", l:"Zeitraffer nach Druckende senden", t:"bool", sec:"timelapse"},
-    {k:"host", l:"Kamera Snapshot URL", t:"text", sec:"camera"}
+    {k:"percent", l:t("f_pct"), t:"number", sec:"progress_notification"},
+    {k:"time", l:t("f_time"), t:"number", sec:"progress_notification"},
+    {k:"silent_progress", l:t("f_sp"), t:"bool", sec:"telegram_ui"},
+    {k:"silent_status", l:t("f_ss"), t:"bool", sec:"telegram_ui"},
+    {k:"send_finished_lapse", l:t("f_lap"), t:"bool", sec:"timelapse"},
+    {k:"host", l:t("f_cam"), t:"text", sec:"camera"}
   ],
   obico: [
-    {k:"host", l:"Drucker IP-Adresse", t:"text", sec:"moonraker"},
-    {k:"port", l:"Moonraker Port", t:"number", sec:"moonraker"},
-    {k:"disable_video_streaming", l:"Video-Streaming deaktivieren (schont CPU)", t:"bool", sec:"webcam"},
-    {k:"snapshot_url", l:"Kamera Snapshot URL", t:"text", sec:"webcam"}
+    {k:"host", l:t("f_ip"), t:"text", sec:"moonraker"},
+    {k:"port", l:t("f_mp"), t:"number", sec:"moonraker"},
+    {k:"disable_video_streaming", l:t("f_novid"), t:"bool", sec:"webcam"},
+    {k:"snapshot_url", l:t("f_cam"), t:"text", sec:"webcam"}
   ],
   mobileraker: [
-    {k:"language", l:"Sprache (de / en)", t:"text", sec:"general"},
-    {k:"moonraker_uri", l:"Moonraker WebSocket URI", t:"text", sec:"printer"},
-    {k:"snapshot_uri", l:"Kamera Snapshot URI", t:"text", sec:"printer"}
+    {k:"language", l:t("f_lang"), t:"text", sec:"general"},
+    {k:"moonraker_uri", l:t("f_muri"), t:"text", sec:"printer"},
+    {k:"snapshot_uri", l:t("f_suri"), t:"text", sec:"printer"}
   ]
 };
 function getVal(txt, sec, key) {
@@ -118,13 +126,13 @@ async function instSvc(id, ask) {
     body.token = prompt("Telegram Bot Token:"); if (!body.token) return;
     body.chatid = prompt("Telegram Chat ID:"); if (!body.chatid) return;
   }
-  document.getElementById("inst").innerHTML = "<div class='card'>⏳ Installation läuft im Hintergrund (ca. 30–60 Sek.)...</div>";
+  document.getElementById("inst").innerHTML = `<div class='card'>${t('installing')}</div>`;
   await fetch("/api/install", {method:"POST", body:JSON.stringify(body)});
   setTimeout(load, 8000);
 }
 async function loadPrn() {
   const r = await fetch("/api/printers"); const d = await r.json();
-  document.getElementById("printers").innerHTML = d.printers.map(x => `<div class="card"><b>🖨️ ${x.name}</b> <span class="badge ${x.online?'on':'off'}">${x.online?'online':'offline'}</span><br><small style="color:#aaa">${x.ip}:${x.port} (Cam :${x.cam})</small><br><a href="http://${x.ip}" target="_blank" style="color:#81d4fa;font-size:13px">🔗 Weboberfläche öffnen</a></div>`).join("");
+  document.getElementById("printers").innerHTML = d.printers.map(x => `<div class="card"><b>🖨️ ${x.name}</b> <span class="badge ${x.online?'on':'off'}">${x.online?'online':'offline'}</span><br><small style="color:#aaa">${x.ip}:${x.port} (Cam :${x.cam})</small><br><a href="http://${x.ip}" target="_blank" style="color:#81d4fa;font-size:13px">${t("open")}</a></div>`).join("");
 }
 async function addPrn() {
   const body = {name: pname.value.trim(), ip: pip.value.trim(), port: pport.value, cam: pcam.value};
@@ -138,7 +146,7 @@ async function load() {
   document.getElementById("grid").innerHTML = d.services.map(s => `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span><br><button onclick="act('${s.type}','${s.name}','start')">Start</button><button onclick="act('${s.type}','${s.name}','stop')">Stop</button><button onclick="act('${s.type}','${s.name}','restart')">Restart</button></div>`).join("");
   const running = d.services.map(x => x.name);
   const missing = AVAIL.filter(a => !running.includes(a.cname));
-  document.getElementById("inst").innerHTML = missing.length ? missing.map(a => `<div class="card"><b>${a.n}</b><br><small style="color:#aaa">${a.d}</small><br><button class="save" onclick="instSvc('${a.id}',${!!a.ask})">➕ Installieren</button></div>`).join("") : "<div class='card'>✅ Alle verfügbaren Dienste sind installiert!</div>";
+  document.getElementById("inst").innerHTML = missing.length ? missing.map(a => `<div class="card"><b>${a.n}</b><br><small style="color:#aaa">${a.d}</small><br><button class="save" onclick="instSvc('${a.id}',${!!a.ask})">${t("install")}</button></div>`).join("") : "<div class='card'>✅ Alle verfügbaren Dienste sind installiert!</div>";
   const keys = Object.keys(d.configs).filter(k => d.configs[k]);
   document.getElementById("tabs").innerHTML = keys.map(k => `<button class="${k===curKey?'active':''}" onclick="openCfg('${k}')">${k}</button>`).join("");
   if (!curKey && keys.length) openCfg(keys[0]);
@@ -151,8 +159,15 @@ async function openCfg(k) {
 }
 async function saveCfg(restart) {
   await fetch("/api/config", {method:"POST", body:JSON.stringify({key: curKey, content: document.getElementById("cfg").value, restart})});
-  document.getElementById("msg").innerText = restart ? " ✅ Gespeichert & neu gestartet!" : " ✅ Gespeichert!";
+  document.getElementById("msg").innerText = restart ? t("savedR") : t("savedO");
   setTimeout(load, 1000);
 }
+function setLang(l) { curLang = l; localStorage.setItem("lang", l); applyLang(); renderForm(); load(); loadPrn(); }
+function applyLang() {
+  document.getElementById("langSel").value = curLang;
+  const m = {"h-prn":"prn","h-svc":"svc","h-inst":"inst","h-cfg":"cfg","lbl-pn":"pname","lbl-pi":"pip","lbl-pm":"mport","lbl-pc":"cport","btn-add":"add","lbl-raw":"raw","btn-sr":"saveR","btn-so":"saveO"};
+  for (let id in m) { let el = document.getElementById(id); if (el) el.innerText = t(m[id]); }
+}
+applyLang();
 load(); loadPrn(); setInterval(() => {load(); loadPrn();}, 10000);
 </script></body></html>
