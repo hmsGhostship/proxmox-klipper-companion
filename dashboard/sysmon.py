@@ -28,3 +28,24 @@ def sys_action(act):
         subprocess.Popen("sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get upgrade -y", shell=True)
     elif act == "reboot":
         subprocess.Popen("sleep 2 && sudo reboot", shell=True)
+
+import datetime, tarfile, tempfile
+
+def make_backup():
+    home = os.path.expanduser("~")
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".tar.gz").name
+    items = [
+        f"{home}/companion-dashboard/printers.json",
+        f"{home}/companions/telegram-bot/config",
+        f"{home}/companions/mobileraker/mobileraker.conf",
+        f"{home}/companions/spoolman/data",
+        f"{home}/companions/manyfold/config"
+    ]
+    for fn in os.listdir(home):
+        if fn.startswith("moonraker-obico") and fn.endswith(".cfg"):
+            items.append(f"{home}/{fn}")
+    with tarfile.open(tmp, "w:gz") as tar:
+        for p in items:
+            if os.path.exists(p):
+                tar.add(p, arcname=os.path.relpath(p, home))
+    return tmp, f"klipper-companion-backup-{datetime.date.today()}.tar.gz"

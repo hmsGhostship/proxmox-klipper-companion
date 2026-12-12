@@ -45,6 +45,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith("/api/logs/"):
             parts = self.path.split("/")
             return self.send_json({"logs": sysmon.get_logs(parts[-2], parts[-1])})
+        if self.path == "/api/backup":
+            tmp, fname = sysmon.make_backup()
+            data = open(tmp, "rb").read()
+            os.remove(tmp)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/gzip")
+            self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            return self.wfile.write(data)
         if self.path == "/api/status":
             return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}, "updates": updater.get_cached(), "sys": sysmon.get_stats()})
         if self.path.startswith("/api/config/"):

@@ -82,3 +82,10 @@ Object.assign(I18N.fr, {aptUpd:"📦 Mises à jour OS", reboot:"🔁 Redémarrer
 Object.assign(I18N.es, {aptUpd:"📦 Actualizar OS", reboot:"🔁 Reiniciar VM", logs:"📋 Registros", close:"✖ Cerrar", sysRun:"⏳ Ejecutando...", rebConf:"¿Reiniciar la VM?"});
 Object.assign(I18N.it, {aptUpd:"📦 Aggiorna OS", reboot:"🔁 Riavvia VM", logs:"📋 Log", close:"✖ Chiudi", sysRun:"⏳ In esecuzione...", rebConf:"Riavviare la VM?"});
 Object.assign(I18N.pl, {aptUpd:"📦 Aktualizacja OS", reboot:"🔁 Restart VM", logs:"📋 Logi", close:"✖ Zamknij", sysRun:"⏳ Trwa...", rebConf:"Zrestartować VM?"});
+
+Object.assign(I18N.en, {bakBtn:"💾 Download Backup"});
+Object.assign(I18N.de, {bakBtn:"💾 Backup herunterladen"});
+Object.assign(I18N.fr, {bakBtn:"💾 Télécharger sauvegarde"});
+Object.assign(I18N.es, {bakBtn:"💾 Descargar copia"});
+Object.assign(I18N.it, {bakBtn:"💾 Scarica backup"});
+Object.assign(I18N.pl, {bakBtn:"💾 Pobierz kopię"});
