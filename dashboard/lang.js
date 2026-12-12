@@ -75,3 +75,10 @@ Object.assign(I18N.fr, {chkUpd:"🔄 Vérifier les mises à jour", checking:"⏳
 Object.assign(I18N.es, {chkUpd:"🔄 Buscar actualizaciones", checking:"⏳ Comprobando...", updAvail:"⬆️ Actualización disp.", updBtn:"⬆️ Actualizar", upToDate:"✅ Actualizado"});
 Object.assign(I18N.it, {chkUpd:"🔄 Cerca aggiornamenti", checking:"⏳ Controllo...", updAvail:"⬆️ Aggiornamento disp.", updBtn:"⬆️ Aggiorna", upToDate:"✅ Aggiornato"});
 Object.assign(I18N.pl, {chkUpd:"🔄 Sprawdź aktualizacje", checking:"⏳ Sprawdzanie...", updAvail:"⬆️ Dostępna aktualizacja", updBtn:"⬆️ Aktualizuj", upToDate:"✅ Aktualne"});
+
+Object.assign(I18N.en, {aptUpd:"📦 OS Upgrade", reboot:"🔁 Reboot VM", logs:"📋 Logs", close:"✖ Close", sysRun:"⏳ Running in background...", rebConf:"Really reboot the VM?"});
+Object.assign(I18N.de, {aptUpd:"📦 System-Updates", reboot:"🔁 VM Neustart", logs:"📋 Logs", close:"✖ Schließen", sysRun:"⏳ Läuft im Hintergrund...", rebConf:"VM wirklich neu starten?"});
+Object.assign(I18N.fr, {aptUpd:"📦 Mises à jour OS", reboot:"🔁 Redémarrer VM", logs:"📋 Journaux", close:"✖ Fermer", sysRun:"⏳ En cours...", rebConf:"Redémarrer la VM ?"});
+Object.assign(I18N.es, {aptUpd:"📦 Actualizar OS", reboot:"🔁 Reiniciar VM", logs:"📋 Registros", close:"✖ Cerrar", sysRun:"⏳ Ejecutando...", rebConf:"¿Reiniciar la VM?"});
+Object.assign(I18N.it, {aptUpd:"📦 Aggiorna OS", reboot:"🔁 Riavvia VM", logs:"📋 Log", close:"✖ Chiudi", sysRun:"⏳ In esecuzione...", rebConf:"Riavviare la VM?"});
+Object.assign(I18N.pl, {aptUpd:"📦 Aktualizacja OS", reboot:"🔁 Restart VM", logs:"📋 Logi", close:"✖ Zamknij", sysRun:"⏳ Trwa...", rebConf:"Zrestartować VM?"});

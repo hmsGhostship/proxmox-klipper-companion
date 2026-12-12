@@ -23,6 +23,19 @@ textarea{width:100%;height:160px;background:#141414;color:#a5d6a7;border:1px sol
   </select>
 </div>
 <div class="links" id="links"></div>
+<div class="box" style="margin-top:12px">
+  <div id="sysbar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:10px"></div>
+  <button id="btn-apt" onclick="doSys('apt')"></button>
+  <button id="btn-reb" style="background:#5d1818;border-color:#b71c1c" onclick="doSys('reboot')"></button>
+  <span id="sysMsg" style="margin-left:10px;font-size:13px;color:#ffd54f"></span>
+</div>
+<div id="logBox" class="box" style="display:none;border-color:#4fc3f7">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <b id="logTitle" style="color:#4fc3f7">Logs</b>
+    <button id="btn-cls" onclick="document.getElementById('logBox').style.display='none'"></button>
+  </div>
+  <pre id="logOut" style="background:#0d0d0d;color:#cfd8dc;padding:10px;border-radius:5px;max-height:280px;overflow:auto;font-size:12px;margin:0;white-space:pre-wrap"></pre>
+</div>
 <h2 id="h-prn"></h2><div class="grid" id="printers"></div>
 <div class="box" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
   <div><small style="color:#aaa;display:block;margin-bottom:4px" id="lbl-pn"></small><input type="text" id="pname" placeholder="z.B. Voron" style="width:160px"></div>
@@ -143,6 +156,20 @@ async function addPrn() {
   await fetch("/api/printers", {method:"POST", body:JSON.stringify(body)});
   pname.value = ""; pip.value = ""; loadPrn(); setTimeout(load, 1000);
 }
+async function showLogs(type, name) {
+  document.getElementById("logTitle").innerText = "📋 " + nice(name);
+  document.getElementById("logOut").innerText = "...";
+  document.getElementById("logBox").style.display = "block";
+  document.getElementById("logBox").scrollIntoView({behavior:"smooth"});
+  const r = await fetch("/api/logs/" + type + "/" + name);
+  const d = await r.json();
+  document.getElementById("logOut").innerText = d.logs;
+}
+async function doSys(act) {
+  if (act === "reboot" && !confirm(t("rebConf"))) return;
+  document.getElementById("sysMsg").innerText = t("sysRun");
+  await fetch("/api/sys", {method:"POST", body:JSON.stringify({action:act})});
+}
 async function chkUpdates() {
   document.getElementById("updMsg").innerText = t("checking");
   const r = await fetch("/api/updates/check", {method:"POST", body:"{}"});
@@ -159,12 +186,16 @@ async function doUpd(name) {
 async function load() {
   const r = await fetch("/api/status"); const d = await r.json(); const h = location.hostname;
   document.getElementById("links").innerHTML = `<a href="http://${h}:3334" target="_blank">🤖 Obico</a><a href="http://${h}:7912" target="_blank">🧵 Spoolman</a><a href="http://${h}:3214" target="_blank">🗂 Manyfold</a>`;
+  if (d.sys) {
+    const bar = (lbl, val, sub) => `<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${lbl}</span><b>${sub} (${val}%)</b></div><div style="background:#2c2c2c;height:8px;border-radius:4px;overflow:hidden"><div style="width:${val}%;height:100%;background:${val>85?'#ef5350':val>65?'#ffa726':'#66bb6a'}"></div></div></div>`;
+    document.getElementById("sysbar").innerHTML = bar("⚡ CPU", d.sys.cpu, "Load " + d.sys.load) + bar("🧠 RAM", d.sys.ram_pct, d.sys.ram_used + "/" + d.sys.ram_tot + " GB") + bar("💾 Disk", d.sys.disk_pct, d.sys.disk_used + "/" + d.sys.disk_tot + " GB");
+  }
   const upds = d.updates || {};
   document.getElementById("grid").innerHTML = d.services.map(s => {
     const hasU = upds[s.name];
     const uBadge = hasU ? ` <span class="badge" style="background:#f57f17;color:#fff">${t("updAvail")}</span>` : "";
     const uBtn = hasU ? `<button class="save" onclick="doUpd('${s.name}')">${t("updBtn")}</button>` : "";
-    return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span>${uBadge}<br><button onclick="act('${s.type}','${s.name}','start')">Start</button><button onclick="act('${s.type}','${s.name}','stop')">Stop</button><button onclick="act('${s.type}','${s.name}','restart')">Restart</button>${uBtn}</div>`;
+    return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span>${uBadge}<br><button onclick="act('${s.type}','${s.name}','start')">Start</button><button onclick="act('${s.type}','${s.name}','stop')">Stop</button><button onclick="act('${s.type}','${s.name}','restart')">Restart</button><button onclick="showLogs('${s.type}','${s.name}')">${t("logs")}</button>${uBtn}</div>`;
   }).join("");
   const running = d.services.map(x => x.name);
   const missing = AVAIL.filter(a => !running.includes(a.cname));
@@ -187,7 +218,7 @@ async function saveCfg(restart) {
 function setLang(l) { curLang = l; localStorage.setItem("lang", l); applyLang(); renderForm(); load(); loadPrn(); }
 function applyLang() {
   document.getElementById("langSel").value = curLang;
-  const m = {"h-prn":"prn","h-svc":"svc","h-inst":"inst","h-cfg":"cfg","lbl-pn":"pname","lbl-pi":"pip","lbl-pm":"mport","lbl-pc":"cport","btn-add":"add","lbl-raw":"raw","btn-sr":"saveR","btn-so":"saveO","btn-upd":"chkUpd"};
+  const m = {"h-prn":"prn","h-svc":"svc","h-inst":"inst","h-cfg":"cfg","lbl-pn":"pname","lbl-pi":"pip","lbl-pm":"mport","lbl-pc":"cport","btn-add":"add","lbl-raw":"raw","btn-sr":"saveR","btn-so":"saveO","btn-upd":"chkUpd","btn-apt":"aptUpd","btn-reb":"reboot","btn-cls":"close"};
   for (let id in m) { let el = document.getElementById(id); if (el) el.innerText = t(m[id]); }
 }
 applyLang();

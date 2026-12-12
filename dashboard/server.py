@@ -1,3 +1,4 @@
+import sysmon
 import updater
 import printers
 import installer
@@ -41,8 +42,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             lst = printers.load_printers()
             for x in lst: x["online"] = printers.check_online(x["ip"], x["port"])
             return self.send_json({"printers": lst})
+        if self.path.startswith("/api/logs/"):
+            parts = self.path.split("/")
+            return self.send_json({"logs": sysmon.get_logs(parts[-2], parts[-1])})
         if self.path == "/api/status":
-            return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}, "updates": updater.get_cached()})
+            return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}, "updates": updater.get_cached(), "sys": sysmon.get_stats()})
         if self.path.startswith("/api/config/"):
             k = self.path.split("/")[-1]
             p = CONFIGS.get(k, ("",))[0]
@@ -52,6 +56,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
         if self.path == "/api/printers":
             printers.add_printer(d["name"], d["ip"], d["port"], d["cam"])
+            return self.send_json({"ok": True})
+        if self.path == "/api/sys":
+            sysmon.sys_action(d["action"])
             return self.send_json({"ok": True})
         if self.path == "/api/updates/check":
             return self.send_json({"updates": updater.check_all()})
