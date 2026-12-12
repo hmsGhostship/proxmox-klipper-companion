@@ -1,3 +1,4 @@
+import installer
 #!/usr/bin/env python3
 import http.server, json, os, subprocess
 
@@ -43,6 +44,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
     def do_POST(self):
         d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        if self.path == "/api/install":
+            installer.install_service(d["service"], d)
+            return self.send_json({"ok": True})
         if self.path == "/api/action":
             t, n, a = d["type"], d["name"], d["action"]
             run(f"sudo docker {a} {n}" if t == "docker" else f"sudo systemctl {a} {n}")

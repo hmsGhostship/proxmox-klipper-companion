@@ -204,11 +204,12 @@ if [[ "$CHOICES" == *"OCTOAPP"* ]]; then
     cat << EOD > docker-compose.yml
 services:
   octoapp_companion:
-    image: crysxd/octoapp-companion:latest
+    image: ghcr.io/crysxd/octoapp-plugin:latest
     container_name: octoapp_companion
     restart: unless-stopped
     environment:
-      - MOONRAKER_HOST=${PRINTER_IP}
+      - COMPANION_MODE=klipper
+      - PRINTER_IP=${PRINTER_IP}
       - MOONRAKER_PORT=${MOONRAKER_PORT}
     volumes:
       - ./data:/data
@@ -355,6 +356,7 @@ fi
 curl -fsSL "https://raw.githubusercontent.com/hmsGhostship/proxmox-klipper-companion/main/manage-companions.sh" -o /home/${VMUSER}/manage-companions.sh && chmod +x /home/${VMUSER}/manage-companions.sh || true
 mkdir -p /home/${VMUSER}/companion-dashboard
 curl -fsSL "https://githubusercontent.com/dashboard/server.py" -o /home/${VMUSER}/companion-dashboard/server.py
+curl -fsSL "https://githubusercontent.com/dashboard/installer.py" -o /home/${VMUSER}/companion-dashboard/installer.py
 curl -fsSL "https://githubusercontent.com/dashboard/index.html" -o /home/${VMUSER}/companion-dashboard/index.html
 cat << EOD > /etc/systemd/system/companion-dashboard.service
 [Unit]

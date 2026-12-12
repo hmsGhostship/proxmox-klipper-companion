@@ -1,0 +1,51 @@
+import os, re, subprocess
+
+HOME = os.path.expanduser("~")
+BASE = f"{HOME}/companions"
+
+def detect_printer():
+    ip, mport, cport = "192.168.178.58", "7126", "8082"
+    for f in [f"{BASE}/telegram-bot/config/telegram.conf", f"{HOME}/moonraker-obico.cfg"]:
+        if os.path.exists(f):
+            txt = open(f).read()
+            m = re.search(r'(\d+\.\d+\.\d+\.\d+):(\d+)', txt)
+            if m and m.group(2) != "3334": ip, mport = m.group(1), m.group(2)
+            c = re.search(r':(\d+)/\?action=snapshot', txt)
+            if c: cport = c.group(1)
+    return ip, mport, cport
+
+def run_bg(cmd):
+    subprocess.Popen(cmd, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def install_service(svc, extra=None):
+    extra = extra or {}
+    ip, mp, cp = detect_printer()
+    if svc == "spoolman":
+        os.makedirs(f"{BASE}/spoolman/data", exist_ok=True)
+        yml = "services:\n  spoolman:\n    image: ghcr.io/donkie/spoolman:latest\n    container_name: spoolman\n    restart: unless-stopped\n    volumes: [./data:/home/app/.local/share/spoolman]\n    ports: ['7912:8000']\n"
+        open(f"{BASE}/spoolman/docker-compose.yml", "w").write(yml)
+        run_bg(f"cd {BASE}/spoolman && sudo docker-compose up -d")
+    elif svc == "manyfold":
+        os.makedirs(f"{BASE}/manyfold/config", exist_ok=True)
+        os.makedirs(f"{BASE}/manyfold/libraries", exist_ok=True)
+        key = os.urandom(32).hex()
+        yml = f"services:\n  manyfold:\n    image: ghcr.io/manyfold3d/manyfold-solo:latest\n    container_name: manyfold\n    restart: unless-stopped\n    ports: ['3214:3214']\n    environment: [SECRET_KEY_BASE={key}, DATABASE_ADAPTER=sqlite3, MULTIUSER=false]\n    volumes: [./config:/config, ./libraries:/libraries]\n"
+        open(f"{BASE}/manyfold/docker-compose.yml", "w").write(yml)
+        run_bg(f"cd {BASE}/manyfold && sudo docker-compose up -d")
+    elif svc == "octoapp":
+        os.makedirs(f"{BASE}/octoapp/data", exist_ok=True)
+        yml = f"services:\n  octoapp:\n    image: ghcr.io/crysxd/octoapp-plugin:latest\n    container_name: octoapp_companion\n    restart: unless-stopped\n    environment: [COMPANION_MODE=klipper, PRINTER_IP={ip}, MOONRAKER_PORT={mp}]\n    volumes: [./data:/data]\n"
+        open(f"{BASE}/octoapp/docker-compose.yml", "w").write(yml)
+        run_bg(f"cd {BASE}/octoapp && sudo docker-compose up -d")
+    elif svc == "mobileraker":
+        os.makedirs(f"{BASE}/mobileraker", exist_ok=True)
+        open(f"{BASE}/mobileraker/mobileraker.conf", "w").write(f"[general]\nlanguage: de\ntimezone: Europe/Berlin\n[printer Printer]\nmoonraker_uri: ws://{ip}:{mp}/websocket\nsnapshot_uri: http://{ip}:{cp}/?action=snapshot\n")
+        yml = "services:\n  mobileraker:\n    image: ghcr.io/clon1998/mobileraker_companion:latest\n    container_name: mobileraker_companion\n    restart: unless-stopped\n    volumes: [./mobileraker.conf:/opt/mobileraker.conf]\n"
+        open(f"{BASE}/mobileraker/docker-compose.yml", "w").write(yml)
+        run_bg(f"cd {BASE}/mobileraker && sudo docker-compose up -d")
+    elif svc == "telegram":
+        os.makedirs(f"{BASE}/telegram-bot/config", exist_ok=True)
+        open(f"{BASE}/telegram-bot/config/telegram.conf", "w").write(f"[bot]\nserver: {ip}:{mp}\nbot_token: {extra.get('token','')}\nchat_id: {extra.get('chatid','')}\n[camera]\nhost: http://{ip}:{cp}/?action=snapshot\n[progress_notification]\npercent: 10\ntime: 0\n")
+        yml = "services:\n  telegram-bot:\n    image: lefskiy/moonraker-telegram-bot:latest\n    container_name: moonraker-telegram-bot\n    restart: unless-stopped\n    volumes: [./config:/opt/printer_data/config, ./logs:/opt/printer_data/logs, ./timelapse:/opt/printer_data/timelapse]\n"
+        open(f"{BASE}/telegram-bot/docker-compose.yml", "w").write(yml)
+        run_bg(f"cd {BASE}/telegram-bot && sudo docker-compose up -d")

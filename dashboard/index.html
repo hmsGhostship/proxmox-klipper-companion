@@ -17,6 +17,7 @@ textarea{width:100%;height:160px;background:#141414;color:#a5d6a7;border:1px sol
 <h1>🚀 Klipper Companion Dashboard</h1>
 <div class="links" id="links"></div>
 <h2>Dienste & Container</h2><div class="grid" id="grid"></div>
+<h2>Weitere Dienste nachinstallieren</h2><div class="grid" id="inst"></div>
 <h2>Einstellungen & Konfiguration</h2>
 <div id="tabs"></div><div class="box"><div id="form"></div>
 <details><summary style="cursor:pointer;color:#90caf9;margin-top:10px">📝 Experten-Ansicht (Rohtext)</summary>
@@ -96,10 +97,30 @@ function renderForm() {
   }).join("");
 }
 function upd(sec, k, v) { document.getElementById("cfg").value = setVal(document.getElementById("cfg").value, sec, k, v); }
+const AVAIL = [
+  {id:"spoolman", cname:"spoolman", n:"🧵 Spoolman", d:"Filament-Verwaltung (Port 7912)"},
+  {id:"manyfold", cname:"manyfold", n:"🗂️ Manyfold", d:"3D-Modell-Bibliothek (Port 3214)"},
+  {id:"octoapp", cname:"octoapp_companion", n:"🐙 OctoApp Companion", d:"Push-Benachrichtigungen"},
+  {id:"mobileraker", cname:"mobileraker_companion", n:"📱 Mobileraker Companion", d:"Push-Benachrichtigungen"},
+  {id:"telegram", cname:"moonraker-telegram-bot", n:"🤖 Telegram Bot", d:"Druckfotos & Steuerung", ask:true}
+];
+async function instSvc(id, ask) {
+  let body = {service: id};
+  if (ask) {
+    body.token = prompt("Telegram Bot Token:"); if (!body.token) return;
+    body.chatid = prompt("Telegram Chat ID:"); if (!body.chatid) return;
+  }
+  document.getElementById("inst").innerHTML = "<div class='card'>⏳ Installation läuft im Hintergrund (ca. 30–60 Sek.)...</div>";
+  await fetch("/api/install", {method:"POST", body:JSON.stringify(body)});
+  setTimeout(load, 8000);
+}
 async function load() {
   const r = await fetch("/api/status"); const d = await r.json(); const h = location.hostname;
   document.getElementById("links").innerHTML = `<a href="http://${h}:3334" target="_blank">🤖 Obico</a><a href="http://${h}:7912" target="_blank">🧵 Spoolman</a><a href="http://${h}:3214" target="_blank">🗂 Manyfold</a>`;
   document.getElementById("grid").innerHTML = d.services.map(s => `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span><br><button onclick="act('${s.type}','${s.name}','start')">Start</button><button onclick="act('${s.type}','${s.name}','stop')">Stop</button><button onclick="act('${s.type}','${s.name}','restart')">Restart</button></div>`).join("");
+  const running = d.services.map(x => x.name);
+  const missing = AVAIL.filter(a => !running.includes(a.cname));
+  document.getElementById("inst").innerHTML = missing.length ? missing.map(a => `<div class="card"><b>${a.n}</b><br><small style="color:#aaa">${a.d}</small><br><button class="save" onclick="instSvc('${a.id}',${!!a.ask})">➕ Installieren</button></div>`).join("") : "<div class='card'>✅ Alle verfügbaren Dienste sind installiert!</div>";
   const keys = Object.keys(d.configs).filter(k => d.configs[k]);
   document.getElementById("tabs").innerHTML = keys.map(k => `<button class="${k===curKey?'active':''}" onclick="openCfg('${k}')">${k}</button>`).join("");
   if (!curKey && keys.length) openCfg(keys[0]);
