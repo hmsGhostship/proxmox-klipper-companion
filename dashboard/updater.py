@@ -1,8 +1,9 @@
-import json, os, subprocess
+import datetime, json, os, subprocess, threading, time
 
 HOME = os.path.expanduser("~")
 BASE = f"{HOME}/companions"
 CACHE = f"{HOME}/companion-dashboard/updates.json"
+CFG = f"{HOME}/companion-dashboard/update_cfg.json"
 
 COMPOSE_DIRS = {
     "spoolman": f"{BASE}/spoolman",
@@ -16,6 +17,16 @@ COMPOSE_DIRS = {
 
 def sh(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout.strip()
+
+def get_cfg():
+    return json.load(open(CFG)) if os.path.exists(CFG) else {"auto": False, "hours": 24, "last": ""}
+
+def save_cfg(auto, hours):
+    c = get_cfg()
+    c["auto"] = bool(auto)
+    c["hours"] = max(1, int(hours))
+    json.dump(c, open(CFG, "w"))
+    return c
 
 def get_cached():
     return json.load(open(CACHE)) if os.path.exists(CACHE) else {}
@@ -34,6 +45,9 @@ def check_all():
         cnt = sh(f"cd {BASE}/moonraker-obico && git fetch -q && git rev-list HEAD..@{{u}} --count 2>/dev/null")
         res["moonraker-obico"] = cnt.isdigit() and int(cnt) > 0
     json.dump(res, open(CACHE, "w"))
+    c = get_cfg()
+    c["last"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    json.dump(c, open(CFG, "w"))
     return res
 
 def apply_update(cname):
@@ -45,3 +59,15 @@ def apply_update(cname):
     c = get_cached()
     c[cname] = False
     json.dump(c, open(CACHE, "w"))
+
+def _bg_loop():
+    last_ts = 0
+    while True:
+        time.sleep(60)
+        c = get_cfg()
+        if c.get("auto") and (time.time() - last_ts) >= c.get("hours", 24) * 3600:
+            try: check_all()
+            except Exception: pass
+            last_ts = time.time()
+
+threading.Thread(target=_bg_loop, daemon=True).start()

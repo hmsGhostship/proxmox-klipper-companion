@@ -47,7 +47,17 @@ textarea{width:100%;height:160px;background:#141414;color:#a5d6a7;border:1px sol
 </div>
 <div style="display:flex;justify-content:space-between;align-items:center">
   <h2 id="h-svc"></h2>
-  <div><span id="updMsg" style="margin-right:8px;font-size:13px;color:#ffd54f"></span><button id="btn-upd" onclick="chkUpdates()"></button></div>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <span id="lastUpd" style="font-size:12px;color:#888"></span>
+    <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer">
+      <input type="checkbox" id="autoUpdChk" onchange="saveUpdCfg()">
+      <span id="lbl-autoUpd"></span>
+    </label>
+    <input type="number" id="autoUpdHrs" min="1" max="720" value="24" style="width:65px" onchange="saveUpdCfg()">
+    <span id="lbl-hrs" style="font-size:13px"></span>
+    <span id="updMsg" style="font-size:13px;color:#ffd54f"></span>
+    <button id="btn-upd" onclick="chkUpdates()"></button>
+  </div>
 </div><div class="grid" id="grid"></div>
 <h2 id="h-inst"></h2><div class="grid" id="inst"></div>
 <h2 id="h-cfg"></h2>
@@ -171,6 +181,16 @@ async function doSys(act) {
   document.getElementById("sysMsg").innerText = t("sysRun");
   await fetch("/api/sys", {method:"POST", body:JSON.stringify({action:act})});
 }
+async function saveUpdCfg() {
+  const auto = document.getElementById("autoUpdChk").checked;
+  const hours = document.getElementById("autoUpdHrs").value || 24;
+  await fetch("/api/updates/cfg", {method:"POST", body:JSON.stringify({auto, hours})});
+}
+async function saveUpdCfg() {
+  const auto = document.getElementById("autoUpdChk").checked;
+  const hours = document.getElementById("autoUpdHrs").value || 24;
+  await fetch("/api/updates/cfg", {method:"POST", body:JSON.stringify({auto, hours})});
+}
 async function chkUpdates() {
   document.getElementById("updMsg").innerText = t("checking");
   const r = await fetch("/api/updates/check", {method:"POST", body:"{}"});
@@ -190,6 +210,16 @@ async function load() {
   if (d.sys) {
     const bar = (lbl, val, sub) => `<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${lbl}</span><b>${sub} (${val}%)</b></div><div style="background:#2c2c2c;height:8px;border-radius:4px;overflow:hidden"><div style="width:${val}%;height:100%;background:${val>85?'#ef5350':val>65?'#ffa726':'#66bb6a'}"></div></div></div>`;
     document.getElementById("sysbar").innerHTML = bar("⚡ CPU", d.sys.cpu, "Load " + d.sys.load) + bar("🧠 RAM", d.sys.ram_pct, d.sys.ram_used + "/" + d.sys.ram_tot + " GB") + bar("💾 Disk", d.sys.disk_pct, d.sys.disk_used + "/" + d.sys.disk_tot + " GB");
+  }
+  if (d.update_cfg) {
+    document.getElementById("autoUpdChk").checked = !!d.update_cfg.auto;
+    if (document.activeElement !== document.getElementById("autoUpdHrs")) document.getElementById("autoUpdHrs").value = d.update_cfg.hours || 24;
+    document.getElementById("lastUpd").innerText = d.update_cfg.last ? `${t("lastChk")} ${d.update_cfg.last}` : "";
+  }
+  if (d.update_cfg) {
+    document.getElementById("autoUpdChk").checked = !!d.update_cfg.auto;
+    if (document.activeElement !== document.getElementById("autoUpdHrs")) document.getElementById("autoUpdHrs").value = d.update_cfg.hours || 24;
+    document.getElementById("lastUpd").innerText = d.update_cfg.last ? `${t("lastChk")} ${d.update_cfg.last}` : "";
   }
   const upds = d.updates || {};
   document.getElementById("grid").innerHTML = d.services.map(s => {
@@ -219,7 +249,7 @@ async function saveCfg(restart) {
 function setLang(l) { curLang = l; localStorage.setItem("lang", l); applyLang(); renderForm(); load(); loadPrn(); }
 function applyLang() {
   document.getElementById("langSel").value = curLang; document.getElementById("pname").placeholder = t("phName");
-  const m = {"h-prn":"prn","h-svc":"svc","h-inst":"inst","h-cfg":"cfg","lbl-pn":"pname","lbl-pi":"pip","lbl-pm":"mport","lbl-pc":"cport","btn-add":"add","lbl-raw":"raw","btn-sr":"saveR","btn-so":"saveO","btn-upd":"chkUpd","btn-apt":"aptUpd","btn-reb":"reboot","btn-cls":"close","btn-bak":"bakBtn"};
+  const m = {"h-prn":"prn","h-svc":"svc","h-inst":"inst","h-cfg":"cfg","lbl-pn":"pname","lbl-pi":"pip","lbl-pm":"mport","lbl-pc":"cport","btn-add":"add","lbl-raw":"raw","btn-sr":"saveR","btn-so":"saveO","btn-upd":"chkUpd","btn-apt":"aptUpd","btn-reb":"reboot","btn-cls":"close","btn-bak":"bakBtn","lbl-autoUpd":"autoUpd","lbl-hrs":"hrs"};
   for (let id in m) { let el = document.getElementById(id); if (el) el.innerText = t(m[id]); }
 }
 applyLang();

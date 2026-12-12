@@ -96,3 +96,10 @@ Object.assign(I18N.fr, {phName:"ex. Voron", bStart:"Démarrer", bStop:"Arrêter"
 Object.assign(I18N.es, {phName:"ej. Voron", bStart:"Iniciar", bStop:"Detener", bRest:"Reiniciar"});
 Object.assign(I18N.it, {phName:"es. Voron", bStart:"Avvia", bStop:"Ferma", bRest:"Riavvia"});
 Object.assign(I18N.pl, {phName:"np. Voron", bStart:"Start", bStop:"Stop", bRest:"Restart"});
+
+Object.assign(I18N.en, {autoUpd:"Auto-check every", hrs:"hrs", lastChk:"Last check:"});
+Object.assign(I18N.de, {autoUpd:"Auto-Suche alle", hrs:"Std.", lastChk:"Zuletzt geprüft:"});
+Object.assign(I18N.fr, {autoUpd:"Vérif. auto toutes les", hrs:"h", lastChk:"Dernière vérif. :"});
+Object.assign(I18N.es, {autoUpd:"Búsqueda auto cada", hrs:"h", lastChk:"Última rev.:"});
+Object.assign(I18N.it, {autoUpd:"Ricerca auto ogni", hrs:"ore", lastChk:"Ultimo contr.:"});
+Object.assign(I18N.pl, {autoUpd:"Auto-sprawdzanie co", hrs:"godz.", lastChk:"Ostatnio:"});

@@ -56,7 +56,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return self.wfile.write(data)
         if self.path == "/api/status":
-            return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}, "updates": updater.get_cached(), "sys": sysmon.get_stats()})
+            return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}, "updates": updater.get_cached(), "update_cfg": updater.get_cfg(), "update_cfg": updater.get_cfg(), "sys": sysmon.get_stats()})
         if self.path.startswith("/api/config/"):
             k = self.path.split("/")[-1]
             p = CONFIGS.get(k, ("",))[0]
@@ -70,6 +70,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path == "/api/sys":
             sysmon.sys_action(d["action"])
             return self.send_json({"ok": True})
+        if self.path == "/api/updates/cfg":
+            return self.send_json({"update_cfg": updater.save_cfg(d["auto"], d["hours"])})
         if self.path == "/api/updates/check":
             return self.send_json({"updates": updater.check_all()})
         if self.path == "/api/updates/apply":
