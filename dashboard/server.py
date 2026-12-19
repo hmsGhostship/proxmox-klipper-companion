@@ -23,11 +23,13 @@ def get_status():
     for line in run("sudo docker ps -a --format '{{.Names}}|{{.State}}'").splitlines():
         if "|" in line:
             n, st = line.split("|", 1)
-            res.append({"name": n, "type": "docker", "active": st == "running", "state": st})
+            rp = run(f"sudo docker inspect --format='{{{{.HostConfig.RestartPolicy.Name}}}}' {n} 2>/dev/null")
+            res.append({"name": n, "type": "docker", "active": st == "running", "state": st, "enabled": rp != "no"})
     for s in SYSTEMD_SVCS:
         st = run(f"systemctl is-active {s}")
+        en = run(f"systemctl is-enabled {s} 2>/dev/null")
         if (st and st != "inactive") or os.path.exists(f"/etc/systemd/system/{s}.service"):
-            res.append({"name": s, "type": "systemd", "active": st == "active", "state": st or "inactive"})
+            res.append({"name": s, "type": "systemd", "active": st == "active", "state": st or "inactive", "enabled": en == "enabled"})
     return res
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -83,7 +85,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_json({"ok": True})
         if self.path == "/api/action":
             t, n, a = d["type"], d["name"], d["action"]
-            run(f"sudo docker {a} {n}" if t == "docker" else f"sudo systemctl {a} {n}")
+            if a == "disable":
+                run(f"sudo docker update --restart=no {n} && sudo docker stop {n}" if t == "docker" else f"sudo systemctl disable --now {n}")
+            elif a == "enable":
+                run(f"sudo docker update --restart=unless-stopped {n} && sudo docker start {n}" if t == "docker" else f"sudo systemctl enable --now {n}")
+            else:
+                run(f"sudo docker {a} {n}" if t == "docker" else f"sudo systemctl {a} {n}")
             return self.send_json({"ok": True})
         if self.path == "/api/config":
             p, t, svc = CONFIGS.get(d["key"], ("", "", ""))
