@@ -763,7 +763,7 @@ def delete_from_spoolman(brand, name, pid="", body=None):
             deleted += 1
     return {"deleted": deleted}
 
-PENDING_FILE = "/tmp/cfs_editor_pending.json"
+PENDING_FILE = os.path.join(WEB_ROOT, "pending_ids.json")
 
 def get_pending():
     if os.path.exists(PENDING_FILE):
@@ -804,11 +804,45 @@ def _set_auto_restart_queued(flag):
     except Exception:
         pass
 
+SNAPSHOT_FILE = os.path.join(WEB_ROOT, "active_snapshot.json")
+
+def _build_db_snapshot():
+    snap = {}
+    for it in load_db().get("result", {}).get("list", []):
+        pid = str((it.get("base") or {}).get("id", "")).strip()
+        if pid:
+            snap[pid] = json.dumps(it, sort_keys=True, ensure_ascii=False)
+    return snap
+
+def _save_active_snapshot():
+    try:
+        with open(SNAPSHOT_FILE, "w", encoding="utf-8") as f:
+            json.dump(_build_db_snapshot(), f, ensure_ascii=False)
+    except Exception:
+        pass
+
+def _load_active_snapshot():
+    if not os.path.exists(SNAPSHOT_FILE):
+        _save_active_snapshot()
+    try:
+        return json.load(open(SNAPSHOT_FILE, "r", encoding="utf-8"))
+    except Exception:
+        return {}
+
 def _restart_nexusp_now():
-    subprocess.Popen(["/usr/apps/etc/init.d/CS56nexusp_service", "restart"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        req = _ureq.Request(K1C_BRIDGE_URL + "/restart_nexusp", data=b"{}", method="POST")
+        req.add_header("Content-Type", "application/json")
+        _ureq.urlopen(req, timeout=4.0)
+    except Exception:
+        pass
     clear_pending()
+    _save_active_snapshot()
 
 def _handle_material_change_restart():
+    if not get_pending():
+        _set_auto_restart_queued(False)
+        return "unchanged"
     if _is_printer_busy():
         if load_settings().get("auto_restart_cfs", True):
             _set_auto_restart_queued(True)
@@ -821,9 +855,16 @@ def _handle_material_change_restart():
 
 def mark_pending(ids):
     cur = get_pending()
+    snap = _load_active_snapshot()
+    now_snap = _build_db_snapshot()
     for i in ids:
-        if i:
-            cur.add(str(i))
+        pid = str(i or "").strip()
+        if not pid:
+            continue
+        if pid in snap and pid in now_snap and snap[pid] == now_snap[pid]:
+            cur.discard(pid)
+        else:
+            cur.add(pid)
     with open(PENDING_FILE, "w", encoding="utf-8") as f:
         json.dump(sorted(cur), f)
 
