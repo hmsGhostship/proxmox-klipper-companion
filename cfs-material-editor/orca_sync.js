@@ -314,7 +314,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       if (k.id) matchedK1Ids.add(String(k.id));
       k1Map.delete(key);
       const diffs = [];
-      if (Math.abs(o.noz - Number(k.nozzle||0)) >= 1) diffs.push(`Nozzle: Orca ${o.noz}C vs K1C ${k.nozzle}C`);
+      if (Math.abs(o.noz - Number(k.nozzle||0)) >= 1) diffs.push(`Nozzle (Other Layers): Orca ${o.noz}C vs K1C ${k.nozzle}C`);
       if (Math.abs(o.bed - Number(k.bed||0)) >= 1) diffs.push(`Bed (Textured PEI): Orca ${o.bed}C vs K1C ${k.bed}C`);
       if (Math.abs(o.flow - Number(k.flow||0)) >= 0.5) diffs.push(`Flow: Orca ${o.flow} vs K1C ${k.flow} mm3/s`);
       if (diffs.length) {
