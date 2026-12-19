@@ -5,6 +5,14 @@ BASE = f"{HOME}/companions"
 
 def detect_printer():
     ip, mport, cport = "192.168.178.58", "7126", "8082"
+    pj = f"{HOME}/companion-dashboard/printers.json"
+    if os.path.exists(pj):
+        try:
+            import json
+            lst = json.load(open(pj))
+            if lst: return lst[0]["ip"], str(lst[0].get("port", "7126")), str(lst[0].get("cam", "8082"))
+        except Exception: pass
+
     for f in [f"{BASE}/telegram-bot/config/telegram.conf", f"{HOME}/moonraker-obico.cfg"]:
         if os.path.exists(f):
             txt = open(f).read()
