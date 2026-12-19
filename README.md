@@ -105,8 +105,8 @@ If **Companion Web Dashboard** is selected (enabled by default), a lightweight m
 - **Multi-Printer Management:** View live online/offline status for all configured Klipper printers and bind additional printers to Mobileraker and Obico with one click.
 - **Service Control & Live Logs:** Start, stop, restart, or inspect live logs (`docker logs` / `journalctl`) for every container and `systemd` service directly in your browser.
 - **Built-in Update Manager:** Check all installed Docker containers and Git clients for new releases and apply updates with a single click.
-- **1-Click Service Installer:** Install missing companion services (Spoolman, Manyfold, OctoApp, Mobileraker, Telegram Bot) later without using the terminal.
-- **Visual Settings Editor:** Configure Telegram notifications, Obico camera settings, and Mobileraker options using checkboxes and form fields (plus a raw text editor).
+- **1-Click Service Installer:** Install missing companion services (Spoolman, Manyfold, CFS Material Editor, OctoApp, Mobileraker, Telegram Bot) later without using the terminal.
+- **Visual Settings Editor:** Configure Telegram notifications, Obico camera settings, Mobileraker options, and CFS Material Editor printer settings (`printer.json`) using checkboxes and form fields (plus a raw text editor).
 
 <img width="749" height="909" alt="grafik" src="https://github.com/user-attachments/assets/c961346f-ae6e-4388-88ae-fa84cd8f4626" />
 <img width="1006" height="486" alt="grafik" src="https://github.com/user-attachments/assets/74875331-889c-4f53-ba4c-771675608089" />
