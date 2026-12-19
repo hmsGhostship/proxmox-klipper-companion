@@ -194,7 +194,7 @@ async function openOrcaDiffSmart() {
       return;
     }
     try {
-      const savedSnap = null; try { localStorage.removeItem('cfs_orca_diff_snap'); } catch(e) {}
+      const savedSnap = null; try { sessionStorage.setItem('cfs_orca_diff_snap', JSON.stringify({ ts: tsNow, entries: parsedEntries })); } catch(e) {}
       if (savedSnap && Array.isArray(savedSnap.entries) && savedSnap.entries.length) {
         _renderOrcaDiffFromEntries(savedSnap.entries, savedSnap.ts || '');
         return;
@@ -471,7 +471,7 @@ async function checkOrcaDiffOnStartup() {
   }
   if (!entries) {
     try {
-      const snap = null; try { localStorage.removeItem('cfs_orca_diff_snap'); } catch(e) {}
+      const snap = JSON.parse(sessionStorage.getItem('cfs_orca_diff_snap') || 'null'); try { localStorage.removeItem('cfs_orca_diff_snap'); } catch(e) {}
       if (snap && Array.isArray(snap.entries) && snap.entries.length) entries = snap.entries;
     } catch (e) {}
   }
