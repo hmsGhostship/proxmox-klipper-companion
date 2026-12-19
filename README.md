@@ -18,6 +18,7 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 | 📱 **Mobileraker Companion** | Reliable push notifications for the Mobileraker mobile app (iOS/Android) |
 | 📲 **OctoApp Companion** | Background service for live widgets and notifications in OctoApp |
 | 🧵 **Spoolman** | Centralized filament spool and usage tracking |
+| 🎨 **CFS Material Editor** | Offloaded filament database, OrcaSlicer sync, and Spoolman RFID slot matcher for Creality K1C / CFS-C (port `8088`) |
 | 📡 **OctoEverywhere + Remote Power Agent** | Network bridge for OctoEverywhere with pre-configured HTTP webhook agent (`oe-remote-agent.service`, port `8089`) to toggle it on/off natively from Mainsail/Fluidd |
 | 🔔 **Diun (Update Notifier)** | Monitors your installed Docker containers daily and sends Telegram notifications whenever new updates are available |
 | 🔒 **Tailscale VPN** | Optional subnet router for secure remote access to your entire home network |
