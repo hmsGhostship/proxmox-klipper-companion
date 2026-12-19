@@ -289,14 +289,20 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   }
   ORCA_DIFF_ROWS = [];
   let nDiff = 0, nNew = 0, nMissing = 0, nOk = 0;
+  const k1ById = new Map();
   const k1ByName = new Map();
+  const normN = (str) => String(str || '').toLowerCase().replace(/\s*\(\d{5}\)\s*$/g, '').replace(/\s*@.*$/g, '').trim();
   for (const obj of k1Map.values()) {
-    const nk = String(obj.name || '').toLowerCase();
+    if (obj.id) k1ById.set(String(obj.id), obj);
+    const nk = normN(obj.name);
     if (nk && (!k1ByName.has(nk) || obj.custom)) k1ByName.set(nk, obj);
   }
   for (const [key, o] of orcaMap.entries()) {
-    const oNameLow = String(o.fullName || '').toLowerCase();
-    const k = k1Map.get(key) || k1ByName.get(oNameLow) || k1ByName.get(`${String(o.brand||'').toLowerCase()} ${oNameLow}`.trim());
+    const idMatch = String(o.fullName || '').match(/\((\d{5})\)/);
+    const extractedId = idMatch ? idMatch[1] : '';
+    const oClean = normN(o.fullName);
+    const cleanKey = `${String(o.brand||'').toLowerCase()}|${oClean}`;
+    const k = (extractedId && k1ById.get(extractedId)) || k1Map.get(key) || k1Map.get(cleanKey) || k1ByName.get(oClean) || k1ByName.get(`${String(o.brand||'').toLowerCase()} ${oClean}`.trim());
     if (!k) {
       if (o.blocked || (o.brand.toLowerCase()==='generic' && ['bvoh','hips','pet','pva'].includes(o.fullName.toLowerCase()))) continue;
       nNew++;
