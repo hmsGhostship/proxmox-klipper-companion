@@ -120,7 +120,7 @@ document.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagati
     qRow.id = 'orcaDiffQuickRow';
     qRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#111827;border:1px solid #374151;border-radius:8px;padding:7px 12px;margin:8px 0;';
     qRow.innerHTML = '<button type="button" id="btnQuickOrcaDiff" onclick="openOrcaDiffSmart()" style="background:#1e3a8a;border:1px solid #3b82f6;color:#dbeafe;font-weight:600;padding:6px 12px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px">&#128269; <span>' + _tr('Compare with OrcaSlicer (Diff)...') + '</span></button>' +
-      '<div id="orcaDiffQuickStatus" onclick="openOrcaDiffSmart()" style="font-size:12.5px;color:#9ca3af;cursor:pointer">Noch nicht mit OrcaSlicer verglichen</div>';
+      '<div id="orcaDiffQuickStatus" onclick="openOrcaDiffSmart()" style="font-size:14px;color:#9ca3af;cursor:pointer">Noch nicht mit OrcaSlicer verglichen</div>';
     dz.parentNode.insertBefore(qRow, dz.nextSibling);
   }
 })();
@@ -402,13 +402,13 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   const qSt = document.getElementById('orcaDiffQuickStatus');
   if (qSt) {
     if (nDiff + nNew + nMissing === 0) {
-      qSt.innerHTML = '<span style="background:#052e16;border:1px solid #166534;color:#86efac;padding:3px 10px;border-radius:999px;font-weight:600">&#10003; OrcaSlicer: ' + _tr('In Sync') + ' (0 ' + _tr('Differences') + ')</span>';
+      qSt.innerHTML = '<span style="background:#052e16;border:1px solid #166534;color:#86efac;padding:6px 14px;border-radius:999px;font-size:14.5px;font-weight:700;border-width:1.5px;display:inline-flex;align-items:center;gap:6px">&#10003; OrcaSlicer: ' + _tr('In Sync') + ' (0 ' + _tr('Differences') + ')</span>';
     } else {
       const pList = [];
       if (nDiff) pList.push(nDiff + ' ' + _tr('Differences'));
       if (nNew) pList.push(nNew + ' ' + _tr('Only in Orca'));
       if (nMissing) pList.push(nMissing + ' ' + _tr('Only on K1C'));
-      qSt.innerHTML = '<span style="background:#451a03;border:1px solid #d97706;color:#fde68a;padding:3px 10px;border-radius:999px;font-weight:600">&#9888; OrcaSlicer: ' + pList.join(' &middot; ') + '</span>';
+      qSt.innerHTML = '<span style="background:#451a03;border:1px solid #d97706;color:#fde68a;padding:6px 14px;border-radius:999px;font-size:14.5px;font-weight:700;border-width:1.5px;display:inline-flex;align-items:center;gap:6px">&#9888; OrcaSlicer: ' + pList.join(' &middot; ') + '</span>';
     }
   }
   const _ex = document.getElementById('orcaDiffMainAlert'); if (_ex) _ex.remove(); return; let alertBar = document.getElementById('orcaDiffMainAlert');
@@ -519,13 +519,13 @@ async function checkOrcaDiffOnStartup() {
   const qSt = document.getElementById('orcaDiffQuickStatus');
   if (qSt) {
     if (nDiff + nNew + nMissing === 0) {
-      qSt.innerHTML = '<span style="background:#052e16;border:1px solid #166534;color:#86efac;padding:3px 10px;border-radius:999px;font-weight:600">&#10003; OrcaSlicer: ' + _tr('In Sync') + ' (0 ' + _tr('Differences') + ')</span>';
+      qSt.innerHTML = '<span style="background:#052e16;border:1px solid #166534;color:#86efac;padding:6px 14px;border-radius:999px;font-size:14.5px;font-weight:700;border-width:1.5px;display:inline-flex;align-items:center;gap:6px">&#10003; OrcaSlicer: ' + _tr('In Sync') + ' (0 ' + _tr('Differences') + ')</span>';
     } else {
       const pList = [];
       if (nDiff) pList.push(nDiff + ' ' + _tr('Differences'));
       if (nNew) pList.push(nNew + ' ' + _tr('Only in Orca'));
       if (nMissing) pList.push(nMissing + ' ' + _tr('Only on K1C'));
-      qSt.innerHTML = '<span style="background:#451a03;border:1px solid #d97706;color:#fde68a;padding:3px 10px;border-radius:999px;font-weight:600">&#9888; OrcaSlicer: ' + pList.join(' &middot; ') + '</span>';
+      qSt.innerHTML = '<span style="background:#451a03;border:1px solid #d97706;color:#fde68a;padding:6px 14px;border-radius:999px;font-size:14.5px;font-weight:700;border-width:1.5px;display:inline-flex;align-items:center;gap:6px">&#9888; OrcaSlicer: ' + pList.join(' &middot; ') + '</span>';
     }
   }
   const _ex = document.getElementById('orcaDiffMainAlert'); if (_ex) _ex.remove(); return; let alertBar = document.getElementById('orcaDiffMainAlert');
