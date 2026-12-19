@@ -228,7 +228,14 @@ async function load() {
     const hasU = upds[s.name];
     const uBadge = hasU ? ` <span class="badge" style="background:#f57f17;color:#fff">${t("updAvail")}</span>` : "";
     const uBtn = hasU ? `<button class="save" onclick="doUpd('${s.name}')">${t("updBtn")}</button>` : "";
-    const oBtn = s.name === "cfs-material-editor" ? `<a href="http://${h}:8088" target="_blank" style="display:inline-block;margin-left:6px;padding:6px 10px;background:#2e7d32;color:#fff;border-radius:6px;text-decoration:none;font-size:13px">🌐 ${t("open")}</a><a href="http://${h}:8088/?settings=1" target="_blank" style="display:inline-block;margin-left:6px;padding:6px 10px;background:#1565c0;color:#fff;border-radius:6px;text-decoration:none;font-size:13px">⚙️ Setup</a>` : "";
+    const WEB_UIS = {
+      "cfs-material-editor": {u: ":8088", s: ":8088/?settings=1"},
+      "spoolman": {u: ":7912", s: ":7912/settings"},
+      "manyfold": {u: ":3214", s: ":3214/settings"},
+      "obico-server_web_1": {u: ":3334", s: ":3334/accounts/profile/"}
+    };
+    const wu = WEB_UIS[s.name];
+    const oBtn = (wu && s.active) ? `<a href="http://${h}${wu.u}" target="_blank" style="display:inline-block;margin-left:6px;padding:6px 10px;background:#2e7d32;color:#fff;border-radius:6px;text-decoration:none;font-size:13px">🌐 ${t("open")}</a>` + (wu.s ? `<a href="http://${h}${wu.s}" target="_blank" style="display:inline-block;margin-left:6px;padding:6px 10px;background:#1565c0;color:#fff;border-radius:6px;text-decoration:none;font-size:13px">⚙️ Setup</a>` : "") : "";
     return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span>${uBadge}<br><button onclick="act(this,'${s.type}','${s.name}','start')">${t("bStart")}</button><button onclick="act(this,'${s.type}','${s.name}','stop')">${t("bStop")}</button><button onclick="act(this,'${s.type}','${s.name}','restart')">${t("bRest")}</button><button onclick="showLogs('${s.type}','${s.name}')">${t("logs")}</button><button onclick="act(this,'${s.type}','${s.name}','${s.enabled===false?'enable':'disable'}')" style="background:${s.enabled===false?'#2e7d32':'#455a64'}">${s.enabled===false?'✅ Aktivieren':'🚫 Deaktivieren'}</button>${oBtn}${uBtn}</div>`;
   }).join("");
   const running = d.services.map(x => x.name);

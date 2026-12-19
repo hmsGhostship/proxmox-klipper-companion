@@ -13,7 +13,7 @@ CONFIGS = {
     "obico": (f"{HOME}/moonraker-obico.cfg", "systemd", "moonraker-obico"),
     "cfs-editor": (f"{HOME}/cfs-material-editor/printer.json", "systemd", "cfs-material-editor")
 }
-SYSTEMD_SVCS = ["moonraker-obico", "octoeverywhere", "oe-remote-agent", "tailscaled", "cfs-material-editor"]
+SYSTEMD_SVCS = ["moonraker-obico", "octoeverywhere-companion", "oe-remote-agent", "tailscaled", "cfs-material-editor"]
 
 def run(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout.strip()
