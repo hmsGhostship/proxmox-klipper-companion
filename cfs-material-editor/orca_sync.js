@@ -194,7 +194,7 @@ async function openOrcaDiffSmart() {
       return;
     }
     try {
-      const savedSnap = JSON.parse(localStorage.getItem('cfs_orca_diff_snap') || 'null');
+      const savedSnap = null; try { localStorage.removeItem('cfs_orca_diff_snap'); } catch(e) {}
       if (savedSnap && Array.isArray(savedSnap.entries) && savedSnap.entries.length) {
         _renderOrcaDiffFromEntries(savedSnap.entries, savedSnap.ts || '');
         return;
