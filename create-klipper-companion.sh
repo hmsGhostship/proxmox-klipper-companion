@@ -29,12 +29,13 @@ MOONRAKER_PORT=$(whiptail --inputbox "Moonraker Port (7126 for Creality dual-set
 CAM_PORT=$(whiptail --inputbox "Webcam Snapshot Port (e.g. 8080 or 8082):" 8 60 "8082" 3>&1 1>&2 2>&3) || exit 0
 
 CHOICES=$(whiptail --title "Klipper Companion Selection" --checklist \
-"Select services with SPACEBAR (press ENTER to continue):" 21 82 10 \
+"Select services with SPACEBAR (press ENTER to continue):" 22 82 11 \
 "OBICO_SERVER" "Local Obico Server (AI Failure Detection)" ON \
 "OBICO_CLIENT" "Moonraker-Obico Client (links printer to Obico)" ON \
 "MOBILERAKER"  "Mobileraker Companion (Push Notifications)" OFF \
 "OCTOAPP"      "OctoApp Companion (Push Notifications)" OFF \
 "SPOOLMAN"     "Spoolman (Filament Spool Management)" OFF \
+"CFS_EDITOR"   "CFS Material Editor (Creality K1C / CFS-C)" OFF \
 "MANYFOLD"     "Manyfold (Self-Hosted 3D Model Library)" OFF \
 "OE_COMP"      "OctoEverywhere Companion (requires interactive link)" OFF \
 "TAILSCALE"    "Tailscale VPN (Home Network Subnet Router)" OFF \
@@ -378,6 +379,32 @@ WantedBy=multi-user.target
 EOD
 systemctl daemon-reload && systemctl enable --now companion-dashboard
 fi
+if [[ "$CHOICES" == *"CFS_EDITOR"* ]]; then
+    mkdir -p /home/${VMUSER}/cfs-material-editor/material_database
+    BASE_URL="https://githubusercontent.com"
+    for fn in server.py index.html i18n.js orca_sync.js Get_Orca_Filaments.bat Send_Filament_to_K1C.bat material_database/K1C_CFS-C.json; do
+        curl -fsSL "$BASE_URL/$fn" -o "/home/${VMUSER}/cfs-material-editor/$fn"
+    done
+    cat << EOP > /home/${VMUSER}/cfs-material-editor/printer.json
+{"printer_ip": "${PRINTER_IP}", "moonraker_port": ${MOONRAKER_PORT}, "bridge_port": 8089}
+EOP
+    python3 -c "import urllib.request,json; r=urllib.request.urlopen('http://${PRINTER_IP}:8089/pull_db',timeout=4); d=json.loads(r.read()); open('/home/${VMUSER}/cfs-material-editor/material_database.json','w').write(json.dumps(d['db']))" 2>/dev/null || cp /home/${VMUSER}/cfs-material-editor/material_database/K1C_CFS-C.json /home/${VMUSER}/cfs-material-editor/material_database.json
+    cat << EOS > /etc/systemd/system/cfs-material-editor.service
+[Unit]
+Description=CFS Material Database Editor (VM)
+After=network.target
+[Service]
+Type=simple
+User=${VMUSER}
+WorkingDirectory=/home/${VMUSER}/cfs-material-editor
+ExecStart=/usr/bin/python3 /home/${VMUSER}/cfs-material-editor/server.py
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
+EOS
+    systemctl daemon-reload && systemctl enable --now cfs-material-editor
+fi
 chown -R ${VMUSER}:${VMUSER} /home/${VMUSER}
 
 echo "=================================================================="
@@ -414,6 +441,7 @@ echo "------------------------------------------------------------------"
 echo " Web Interfaces & Setup Commands after completion:"
 echo " - Obico WebUI:      http://${VM_IP}:3334"
 echo " - Spoolman:         http://${VM_IP}:7912"
+echo " - CFS Material DB:  http://${VM_IP}:8088"
 echo " - Manyfold 3D:      http://${VM_IP}:3214"
 echo " - OctoEverywhere:   ~/octoeverywhere/install.sh -companion"
 if [ -n "$OE_AGENT_TOKEN" ]; then

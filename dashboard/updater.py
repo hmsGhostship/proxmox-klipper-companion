@@ -44,6 +44,14 @@ def check_all():
     if os.path.isdir(f"{BASE}/moonraker-obico/.git"):
         cnt = sh(f"cd {BASE}/moonraker-obico && git fetch -q && git rev-list HEAD..@{{u}} --count 2>/dev/null")
         res["moonraker-obico"] = cnt.isdigit() and int(cnt) > 0
+    if os.path.isfile(f"{HOME}/cfs-material-editor/server.py"):
+        import hashlib, urllib.request
+        try:
+            loc = hashlib.sha256(open(f"{HOME}/cfs-material-editor/server.py", "rb").read()).hexdigest()
+            rem = hashlib.sha256(urllib.request.urlopen("https://githubusercontent.com/server.py", timeout=5).read()).hexdigest()
+            res["cfs-material-editor"] = (loc != rem)
+        except Exception:
+            res["cfs-material-editor"] = False
     json.dump(res, open(CACHE, "w"))
     c = get_cfg()
     c["last"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -56,6 +64,12 @@ def apply_update(cname):
         subprocess.Popen(f"cd {d} && sudo docker-compose up -d && sudo docker image prune -f", shell=True)
     elif cname == "moonraker-obico":
         subprocess.Popen(f"cd {BASE}/moonraker-obico && git pull && sudo systemctl restart moonraker-obico", shell=True)
+    elif cname == "cfs-material-editor":
+        d = f"{HOME}/cfs-material-editor"
+        base = "https://githubusercontent.com/server.py"
+        files = ["server.py", "index.html", "i18n.js", "orca_sync.js", "Get_Orca_Filaments.bat", "Send_Filament_to_K1C.bat", "material_database/K1C_CFS-C.json"]
+        cmd = " && ".join([f"curl -fsSL {base}/{fn} -o {d}/{fn}" for fn in files]) + " && sudo systemctl restart cfs-material-editor"
+        subprocess.Popen(cmd, shell=True)
     c = get_cached()
     c[cname] = False
     json.dump(c, open(CACHE, "w"))

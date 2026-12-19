@@ -13,9 +13,10 @@ if [ "$ACTION" == "1" ]; then
     FREE_DISK=$(df -BG "$HOME" | awk 'NR==2 {print $4}' | tr -d 'G')
     
     SERVICES=$(whiptail --title "Central Services" --checklist \
-    "Detected: ${FREE_RAM}MB Total RAM | ${FREE_DISK}GB Free Disk" 16 76 5 \
+    "Detected: ${FREE_RAM}MB Total RAM | ${FREE_DISK}GB Free Disk" 17 76 6 \
     "OBICO_SERVER" "Local Obico Server (needs >= 4GB RAM)" OFF \
     "SPOOLMAN"     "Spoolman (Filament Tracking)" OFF \
+    "CFS_EDITOR"   "CFS Material Editor (Creality K1C / CFS-C)" OFF \
     "MANYFOLD"     "Manyfold (3D Model Library, needs >= 20GB Disk)" OFF \
     "DIUN"         "Diun (Docker Update Alerts via Telegram)" OFF \
     "TAILSCALE"    "Tailscale VPN (Subnet Router)" OFF 3>&1 1>&2 2>&3) || exit 0
@@ -121,6 +122,32 @@ if [[ "$SERVICES" == *"TAILSCALE"* ]]; then
     curl -fsSL "https://tailscale.com/install.sh" | sudo sh
     echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-tailscale.conf >/dev/null
     sudo /usr/sbin/sysctl -p /etc/sysctl.d/99-tailscale.conf
+fi
+if [[ "$SERVICES" == *"CFS_EDITOR"* ]]; then
+    K1C_IP=$(whiptail --inputbox "Creality K1C IP Address:" 8 55 "192.168.178.58" 3>&1 1>&2 2>&3) || exit 0
+    K1C_MP=$(whiptail --inputbox "K1C Moonraker Port:" 8 50 "7126" 3>&1 1>&2 2>&3) || exit 0
+    mkdir -p "$HOME/cfs-material-editor/material_database"
+    BASE_URL="https://githubusercontent.com"
+    for fn in server.py index.html i18n.js orca_sync.js Get_Orca_Filaments.bat Send_Filament_to_K1C.bat material_database/K1C_CFS-C.json; do
+        curl -fsSL "$BASE_URL/$fn" -o "$HOME/cfs-material-editor/$fn"
+    done
+    printf '{"printer_ip": "%s", "moonraker_port": %s, "bridge_port": 8089}\n' "$K1C_IP" "$K1C_MP" > "$HOME/cfs-material-editor/printer.json"
+    python3 -c "import urllib.request,json; r=urllib.request.urlopen('http://$K1C_IP:8089/pull_db',timeout=4); d=json.loads(r.read()); open('$HOME/cfs-material-editor/material_database.json','w').write(json.dumps(d['db']))" 2>/dev/null || cp "$HOME/cfs-material-editor/material_database/K1C_CFS-C.json" "$HOME/cfs-material-editor/material_database.json"
+    sudo tee /etc/systemd/system/cfs-material-editor.service >/dev/null << EOS
+[Unit]
+Description=CFS Material Database Editor (VM)
+After=network.target
+[Service]
+Type=simple
+User=$USER
+WorkingDirectory=$HOME/cfs-material-editor
+ExecStart=/usr/bin/python3 $HOME/cfs-material-editor/server.py
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
+EOS
+    sudo systemctl daemon-reload && sudo systemctl enable --now cfs-material-editor
 fi
 elif [ "$ACTION" == "2" ]; then
 PRINTER_NAME=$(whiptail --inputbox "Printer Name (no spaces, e.g. ender3):" 8 55 "printer2" 3>&1 1>&2 2>&3) || exit 0

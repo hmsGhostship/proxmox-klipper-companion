@@ -39,7 +39,9 @@ def make_backup():
         f"{home}/companions/telegram-bot/config",
         f"{home}/companions/mobileraker/mobileraker.conf",
         f"{home}/companions/spoolman/data",
-        f"{home}/companions/manyfold/config"
+        f"{home}/companions/manyfold/config",
+        f"{home}/cfs-material-editor/material_database.json",
+        f"{home}/cfs-material-editor/settings.json"
     ]
     for fn in os.listdir(home):
         if fn.startswith("moonraker-obico") and fn.endswith(".cfg"):

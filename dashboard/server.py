@@ -10,9 +10,10 @@ HOME = os.path.expanduser("~")
 CONFIGS = {
     "telegram": (f"{HOME}/companions/telegram-bot/config/telegram.conf", "docker", "moonraker-telegram-bot"),
     "mobileraker": (f"{HOME}/companions/mobileraker/mobileraker.conf", "docker", "mobileraker_companion"),
-    "obico": (f"{HOME}/moonraker-obico.cfg", "systemd", "moonraker-obico")
+    "obico": (f"{HOME}/moonraker-obico.cfg", "systemd", "moonraker-obico"),
+    "cfs-editor": (f"{HOME}/cfs-material-editor/printer.json", "systemd", "cfs-material-editor")
 }
-SYSTEMD_SVCS = ["moonraker-obico", "octoeverywhere", "oe-remote-agent", "tailscaled"]
+SYSTEMD_SVCS = ["moonraker-obico", "octoeverywhere", "oe-remote-agent", "tailscaled", "cfs-material-editor"]
 
 def run(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout.strip()
