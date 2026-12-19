@@ -47,11 +47,8 @@ def check_all():
     if os.path.isfile(f"{HOME}/cfs-material-editor/server.py"):
         import hashlib, urllib.request
         try:
-            loc = hashlib.sha256(open(f"{HOME}/cfs-material-editor/server.py", "rb").read()).hexdigest()
-            rem = hashlib.sha256(urllib.request.urlopen("https://githubusercontent.com/server.py", timeout=5).read()).hexdigest()
-            res["cfs-material-editor"] = (loc != rem)
-        except Exception:
-            res["cfs-material-editor"] = False
+            res["cfs-material-editor"] = any(hashlib.sha256(open(f"{HOME}/cfs-material-editor/{fn}", "rb").read()).hexdigest() != hashlib.sha256(urllib.request.urlopen(f"https://githubusercontent.com/{fn}", timeout=5).read()).hexdigest() for fn in ["server.py", "index.html", "i18n.js", "orca_sync.js"] if os.path.exists(f"{HOME}/cfs-material-editor/{fn}"))
+        except Exception: res["cfs-material-editor"] = False
     json.dump(res, open(CACHE, "w"))
     c = get_cfg()
     c["last"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
