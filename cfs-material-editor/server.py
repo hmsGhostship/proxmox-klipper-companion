@@ -304,8 +304,8 @@ def _forward_upload_no_autoprint(handler, target_path="/server/files/upload"):
     uploaded_name = ""
     should_intercept = _PENDING_ORCA_PRINT.get("enabled", True)
 
-    tmp_in = tempfile.NamedTemporaryFile(dir="/usr/data", prefix=".cfs_up_in_", delete=False)
-    tmp_out = tempfile.NamedTemporaryFile(dir="/usr/data", prefix=".cfs_up_out_", delete=False)
+    tmp_in = tempfile.NamedTemporaryFile(dir=WEB_ROOT, prefix=".cfs_up_in_", delete=False)
+    tmp_out = tempfile.NamedTemporaryFile(dir=WEB_ROOT, prefix=".cfs_up_out_", delete=False)
     in_path, out_path = tmp_in.name, tmp_out.name
     tmp_out.close()
     try:
