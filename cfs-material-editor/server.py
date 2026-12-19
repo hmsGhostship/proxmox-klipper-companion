@@ -989,7 +989,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw = _k1c_get_box_info()
                 id_to_mat = {str(it.get("base", {}).get("id", "")).strip(): str(it.get("base", {}).get("meterialType", "")).strip() for it in load_db().get("result", {}).get("list", [])}
                 out = []
-                for bid in sorted(raw.keys()):
+                for bid in sorted(k for k, v in raw.items() if isinstance(v, dict)):
                     bnum = bid.lstrip("T") or "1"
                     for idx, sl in enumerate(raw.get(bid, {}).get("list", [])):
                         mtype = str(sl.get("type", "")).strip() or id_to_mat.get(str(sl.get("material_id", "")).strip().lstrip("0"), "") or id_to_mat.get(str(sl.get("material_id", "")).strip(), "")
