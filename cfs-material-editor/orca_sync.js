@@ -289,8 +289,14 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   }
   ORCA_DIFF_ROWS = [];
   let nDiff = 0, nNew = 0, nMissing = 0, nOk = 0;
+  const k1ByName = new Map();
+  for (const obj of k1Map.values()) {
+    const nk = String(obj.name || '').toLowerCase();
+    if (nk && (!k1ByName.has(nk) || obj.custom)) k1ByName.set(nk, obj);
+  }
   for (const [key, o] of orcaMap.entries()) {
-    const k = k1Map.get(key);
+    const oNameLow = String(o.fullName || '').toLowerCase();
+    const k = k1Map.get(key) || k1ByName.get(oNameLow) || k1ByName.get(`${String(o.brand||'').toLowerCase()} ${oNameLow}`.trim());
     if (!k) {
       if (o.blocked || (o.brand.toLowerCase()==='generic' && ['bvoh','hips','pet','pva'].includes(o.fullName.toLowerCase()))) continue;
       nNew++;
@@ -329,7 +335,8 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   ORCA_DIFF_ROWS.sort((a, b) => order[a.status] - order[b.status]);
   listEl.innerHTML = ORCA_DIFF_ROWS.map((r, idx) => {
     const canSync = (r.status === 'diff' || r.status === 'new') && !r.o.blocked;
-    const title = r.o ? `<b>${r.o.brand}</b> ${r.o.fullName} <span style="color:#9ca3af">(${r.o.mtype})</span>` : `<b>${r.k.brand}</b> ${r.k.name} <span style="color:#9ca3af">(${r.k.type} &middot; ID ${r.k.id})</span>`;
+    const idTxt = r.k && r.k.id ? ` &middot; <code>ID ${r.k.id}</code>` : ' &middot; <span style="color:#93c5fd">Neu</span>';
+    const title = r.o ? `<b>${r.o.brand}</b> ${r.o.fullName} <span style="color:#9ca3af">(${r.o.mtype}${idTxt})</span>` : `<b>${r.k.brand}</b> ${r.k.name} <span style="color:#9ca3af">(${r.k.type} &middot; <code>ID ${r.k.id}</code>)</span>`;
     const badge = r.status === 'diff' ? '<span style="background:#78350f;color:#fde68a;padding:2px 7px;border-radius:999px;font-size:11px">DIFF</span>'
       : r.status === 'new' ? '<span style="background:#1e3a8a;color:#93c5fd;padding:2px 7px;border-radius:999px;font-size:11px">ORCA ONLY</span>'
       : r.status === 'k1only' ? '<span style="background:#422006;color:#fbbf24;border:1px solid #b45309;padding:2px 7px;border-radius:999px;font-size:11px">K1C ONLY</span>'
