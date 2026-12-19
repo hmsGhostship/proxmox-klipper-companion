@@ -552,6 +552,8 @@ def sync_all_targets(data):
     if isinstance(cfs_payload.get("result"), dict):
         cfs_payload["result"] = dict(cfs_payload["result"], list=cfs_list)
     def _push_k1c(payload_obj):
+        if _is_printer_busy():
+            return
         try:
             req = _ureq.Request(K1C_BRIDGE_URL + "/sync_targets", data=json.dumps(payload_obj, separators=(",", ":")).encode("utf-8"), method="POST")
             req.add_header("Content-Type", "application/json")
