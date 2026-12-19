@@ -987,13 +987,15 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
                 raw = _k1c_get_box_info()
+                id_to_mat = {str(it.get("base", {}).get("id", "")).strip(): str(it.get("base", {}).get("meterialType", "")).strip() for it in load_db().get("result", {}).get("list", [])}
                 out = []
                 for bid in sorted(raw.keys()):
                     bnum = bid.lstrip("T") or "1"
                     for idx, sl in enumerate(raw.get(bid, {}).get("list", [])):
-                        if sl.get("enable") == 1 and str(sl.get("type", "")).strip():
+                        mtype = str(sl.get("type", "")).strip() or id_to_mat.get(str(sl.get("material_id", "")).strip().lstrip("0"), "") or id_to_mat.get(str(sl.get("material_id", "")).strip(), "")
+                        if sl.get("enable") == 1 and mtype:
                             col = _cfs_color_to_hex(sl.get("color", "")) or "9CA3AF"
-                            out.append({"id": f"{bnum}{chr(65+idx)}", "mat": str(sl.get("type", "")).strip(), "col": f"#{col}", "nc": col})
+                            out.append({"id": f"{bnum}{chr(65+idx)}", "mat": mtype, "col": f"#{col}", "nc": col})
                 self._send_json(200, {"slots": out})
             except Exception as e:
                 self._send_json(200, {"slots": []})
