@@ -1909,7 +1909,24 @@ def _ensure_presets_on_boot():
 
 
 
+def _register_vm_url_on_k1c():
+    try:
+        import socket
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.connect((K1C_IP, 80))
+        my_ip = sock.getsockname()[0]
+        sock.close()
+        if not my_ip or my_ip.startswith("127."):
+            return
+        eurl = f"http://{my_ip}:{PORT}"
+        req = _ureq.Request(K1C_BRIDGE_URL + "/set_editor_url", data=json.dumps({"editor_url": eurl}).encode("utf-8"), method="POST")
+        req.add_header("Content-Type", "application/json")
+        _ureq.urlopen(req, timeout=3.0)
+    except Exception:
+        pass
+
 if __name__ == "__main__":
+    threading.Thread(target=_register_vm_url_on_k1c, daemon=True).start()
     _ensure_presets_on_boot()
     _sync_spoolman_nav(load_settings())
     ensure_moonraker_spoolman()
