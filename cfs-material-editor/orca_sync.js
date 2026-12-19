@@ -262,6 +262,27 @@ async function runOrcaDiffFromFiles(fileArr) {
   }
   _renderOrcaDiffFromEntries(parsedEntries, tsNow);
 }
+function openOrcaDiffDetail(idx) {
+  const r = ORCA_DIFF_ROWS[idx];
+  if (!r || !r.rowsDetail) return;
+  let m = document.getElementById('orcaDiffDetailModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'orcaDiffDetailModal';
+    m.className = 'modal';
+    m.style.zIndex = '950';
+    m.onclick = (e) => { if (e.target === m) m.classList.remove('open'); };
+    m.innerHTML = `<div class="box" style="max-width:540px"><h3 id="oddTitle" style="margin:0 0 6px"></h3><div id="oddSub" style="font-size:12px;color:#9ca3af;margin-bottom:10px"></div><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="border-bottom:1px solid #374151;color:#9ca3af;text-align:left"><th style="padding:6px">Parameter</th><th style="padding:6px">OrcaSlicer</th><th style="padding:6px">K1C Drucker</th></tr></thead><tbody id="oddBody"></tbody></table><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" class="ok" onclick="document.getElementById('orcaDiffDetailModal').classList.remove('open')">Schließen</button></div></div>`;
+    document.body.appendChild(m);
+  }
+  document.getElementById('oddTitle').innerHTML = `${r.o.brand} ${r.o.fullName} <code style="font-size:12px">ID ${r.k.id}</code>`;
+  document.getElementById('oddSub').textContent = r.diffs.length ? `${r.diffs.length} Abweichung(en) gefunden` : 'Alle verglichenen Werte stimmen überein';
+  document.getElementById('oddBody').innerHTML = r.rowsDetail.map(d => {
+    const bg = d.diff ? 'background:rgba(245,158,11,0.14);color:#fde68a;font-weight:600;' : 'color:#cbd5e1;';
+    return `<tr style="border-bottom:1px solid #1f2937;${bg}"><td style="padding:7px 6px">${d.param}</td><td style="padding:7px 6px">${d.orca}</td><td style="padding:7px 6px">${d.k1c}</td></tr>`;
+  }).join('');
+  m.classList.add('open');
+}
 function _renderOrcaDiffFromEntries(entries, tsLabel) {
   _renderOrcaDiffBanner();
   const listEl = document.getElementById('orcaDiffList');
@@ -280,7 +301,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   for (const it of allItems) {
     if (!it) continue;
     const key = `${String(it.brand||'').toLowerCase()}|${String(it.name||'').toLowerCase()}`;
-    const obj = { id: it.id, custom: !!it.custom, brand: it.brand || '', name: it.name || '', type: it.type || '', nozzle: Number(it.nozzle_temp ?? 0), bed: Number(it.bed_temp ?? 0), flow: Number(it.max_vol ?? 0) };
+    const obj = { id: it.id, custom: !!it.custom, brand: it.brand || '', name: it.name || '', type: it.type || '', nozzle: Number(it.nozzle_temp ?? 0), bed: Number(it.bed_temp ?? 0), flow: Number(it.max_vol ?? 0), dens: Number(it.density ?? 1.24) };
     if (!k1Map.has(key) || it.custom) k1Map.set(key, obj);
     const bLow = String(it.brand||'').toLowerCase(), nLow = String(it.name||'').toLowerCase();
     if (bLow && nLow.startsWith(bLow + ' ')) {
@@ -314,15 +335,20 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       if (k.id) matchedK1Ids.add(String(k.id));
       k1Map.delete(key);
       const diffs = [];
-      if (Math.abs(o.noz - Number(k.nozzle||0)) >= 1) diffs.push(`Nozzle (Other Layers): Orca ${o.noz}C vs K1C ${k.nozzle}C`);
-      if (Math.abs(o.bed - Number(k.bed||0)) >= 1) diffs.push(`Bed (Textured PEI): Orca ${o.bed}C vs K1C ${k.bed}C`);
-      if (Math.abs(o.flow - Number(k.flow||0)) >= 0.5) diffs.push(`Flow: Orca ${o.flow} vs K1C ${k.flow} mm3/s`);
-      if (diffs.length) {
+      const rowsDetail = [
+        { param: 'Materialtyp', orca: o.mtype, k1c: k.type || '-', diff: String(o.mtype||'').toUpperCase() !== String(k.type||'').toUpperCase() },
+        { param: 'Düse (Other Layers)', orca: o.noz + ' °C', k1c: k.nozzle + ' °C', diff: Math.abs(o.noz - Number(k.nozzle||0)) >= 1 },
+        { param: 'Bett (Textured PEI)', orca: o.bed + ' °C', k1c: k.bed + ' °C', diff: Math.abs(o.bed - Number(k.bed||0)) >= 1 },
+        { param: 'Max. Fluss (Volumetric)', orca: o.flow + ' mm³/s', k1c: k.flow + ' mm³/s', diff: Math.abs(o.flow - Number(k.flow||0)) >= 0.5 },
+        { param: 'Dichte', orca: Number(o.dens||1.24).toFixed(2) + ' g/cm³', k1c: Number(k.dens||1.24).toFixed(2) + ' g/cm³', diff: Math.abs(Number(o.dens||1.24) - Number(k.dens||1.24)) >= 0.03 }
+      ];
+      rowsDetail.forEach(d => { if (d.diff) diffs.push(`${d.param}: ${d.orca} vs ${d.k1c}`); });
+      if (diffs.length && k.custom) {
         nDiff++;
-        ORCA_DIFF_ROWS.push({ status: 'diff', o, k, diffs });
+        ORCA_DIFF_ROWS.push({ status: 'diff', o, k, diffs, rowsDetail });
       } else {
         nOk++;
-        ORCA_DIFF_ROWS.push({ status: 'ok', o, k, diffs: [] });
+        ORCA_DIFF_ROWS.push({ status: 'ok', o, k, diffs: [], rowsDetail });
       }
     }
   }
@@ -353,10 +379,14 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       : r.status === 'new' ? '<span style="background:#1e3a8a;color:#93c5fd;padding:2px 7px;border-radius:999px;font-size:11px">ORCA ONLY</span>'
       : r.status === 'k1only' ? '<span style="background:#422006;color:#fbbf24;border:1px solid #b45309;padding:2px 7px;border-radius:999px;font-size:11px">K1C ONLY</span>'
       : '<span style="background:#14532d;color:#86efac;padding:2px 7px;border-radius:999px;font-size:11px">OK</span>';
-    const sub = r.diffs.length ? `<div style="font-size:11.5px;color:#fbbf24;margin-top:2px">${r.diffs.join(' &middot; ')}</div>` : '';
-    const cb = canSync ? `<input type="checkbox" class="orcaDiffCb" data-idx="${idx}" checked>` : `<span style="width:14px;display:inline-block"></span>`;
-    return `<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111827;padding:8px 10px;border-radius:6px;border:1px solid #374151">` +
-      `<span style="display:flex;align-items:center;gap:8px">${cb}<span>${title}${sub}</span></span>${badge}</label>`;
+    const hasDetails = Array.isArray(r.rowsDetail) && r.rowsDetail.length > 0;
+    const sub = r.diffs.length
+      ? `<div style="font-size:11.5px;color:#fbbf24;margin-top:2px">${r.diffs.length} Unterschied${r.diffs.length>1?'e':''} &middot; <span style="text-decoration:underline;cursor:pointer">Details anzeigen &#9656;</span></div>`
+      : (hasDetails ? `<div style="font-size:11px;color:#9ca3af;margin-top:2px;cursor:pointer">Alle Werte vergleichen &#9656;</div>` : '');
+    const cb = canSync ? `<input type="checkbox" class="orcaDiffCb" data-idx="${idx}" onclick="event.stopPropagation()" checked>` : `<span style="width:14px;display:inline-block"></span>`;
+    const clickAttr = hasDetails ? ` onclick="openOrcaDiffDetail(${idx})"` : '';
+    return `<div${clickAttr} style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111827;padding:8px 10px;border-radius:6px;border:1px solid #374151;${hasDetails?'cursor:pointer;':''}">` +
+      `<span style="display:flex;align-items:center;gap:8px">${cb}<span>${title}${sub}</span></span>${badge}</div>`;
   }).join('');
   document.getElementById('btnApplyOrcaDiff').style.display = (nDiff + nNew > 0) ? 'inline-block' : 'none';
 }
