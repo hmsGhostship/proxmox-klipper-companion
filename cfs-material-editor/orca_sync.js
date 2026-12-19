@@ -288,6 +288,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
     }
   }
   ORCA_DIFF_ROWS = [];
+  const matchedK1Ids = new Set();
   let nDiff = 0, nNew = 0, nMissing = 0, nOk = 0;
   const k1ById = new Map();
   const k1ByName = new Map();
@@ -296,6 +297,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
     if (obj.id) k1ById.set(String(obj.id), obj);
     const nk = normN(obj.name);
     if (nk && (!k1ByName.has(nk) || obj.custom)) k1ByName.set(nk, obj);
+    if (nk === 'cr-hyper pla' || nk === 'hyper pla') { k1ByName.set('hyper pla', obj); k1ByName.set('creality hyper pla', obj); }
   }
   for (const [key, o] of orcaMap.entries()) {
     const idMatch = String(o.fullName || '').match(/\((\d{5})\)/);
@@ -308,10 +310,11 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       nNew++;
       ORCA_DIFF_ROWS.push({ status: 'new', o, k: null, diffs: [_tr('Missing on K1C')] });
     } else {
+      if (k.id) matchedK1Ids.add(String(k.id));
       k1Map.delete(key);
       const diffs = [];
       if (Math.abs(o.noz - Number(k.nozzle||0)) >= 1) diffs.push(`Nozzle: Orca ${o.noz}C vs K1C ${k.nozzle}C`);
-      if (Math.abs(o.bed - Number(k.bed||0)) >= 1) diffs.push(`Bed: Orca ${o.bed}C vs K1C ${k.bed}C`);
+      if (Math.abs(o.bed - Number(k.bed||0)) >= 1) diffs.push(`Bed (Textured PEI): Orca ${o.bed}C vs K1C ${k.bed}C`);
       if (Math.abs(o.flow - Number(k.flow||0)) >= 0.5) diffs.push(`Flow: Orca ${o.flow} vs K1C ${k.flow} mm3/s`);
       if (diffs.length) {
         nDiff++;
@@ -322,8 +325,10 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       }
     }
   }
+  const seenK1Only = new Set();
   for (const k of k1Map.values()) {
-    if (!k.custom) continue;
+    if (!k.custom || matchedK1Ids.has(String(k.id)) || seenK1Only.has(String(k.id))) continue;
+    seenK1Only.add(String(k.id));
     nMissing++;
     ORCA_DIFF_ROWS.push({ status: 'k1only', o: null, k, diffs: [_tr('Not found in OrcaSlicer')] });
   }
