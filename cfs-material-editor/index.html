@@ -381,6 +381,12 @@ async function load(){
   $('fType').innerHTML='<option value="">All Types</option>'+types.map(t=>`<option>${t}</option>`).join('');
   render();
 }
+async function revertItem(id){
+  const r = await (await fetch('api/revert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})).json();
+  if(!r.ok) return alert(r.error||'Revert failed');
+  if(typeof msg==='function') msg('Änderung für ID '+id+' zurückgesetzt');
+  load();
+}
 function render(){
   const q=$('q').value.toLowerCase(),fb=$('fBrand').value,ft=$('fType').value,fs=$('fScope').value;
   const custCnt=ITEMS.filter(x=>x.custom).length;const st=$('dbStats');if(st)st.textContent=`${ITEMS.length} profiles in database (${custCnt} custom)`;const rows=sortRows(ITEMS.filter(x=>(!fb||x.brand===fb)&&(!ft||x.type===ft)&&(!fs||(fs==='custom'?x.custom:!x.custom))&&(!q||`${x.id} ${x.brand} ${x.name} ${x.type}`.toLowerCase().includes(q))));
@@ -390,6 +396,7 @@ function render(){
     <td><b>${x.brand}</b></td><td>${x.name}</td><td>${x.type}</td>
     <td>${x.nozzle_temp}°C</td><td>${x.bed_temp}°C</td><td>${x.max_vol} mm³/s</td>
     <td style="display:flex;gap:6px">
+      ${x.pending?`<button style="background:#78350f;border-color:#d97706;color:#fde68a" onclick="revertItem('${x.id}')" title="Änderung vor Neustart verwerfen">↩️ Revert</button>`:""}
       ${(x.custom||SETTINGS.allow_edit_stock)?`<button onclick="openEditById('${x.id}',false)">Edit</button>`:""}
       <button onclick="openEditById('${x.id}',true)">Clone</button>
       ${x.custom?`<button class="del" onclick="delItem('${x.id}')">Delete</button>`:''}

@@ -1379,6 +1379,27 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception as _sme:
                         sm_res = {"error": str(_sme)}
                 self._send_json(200, {"ok": True, "spoolman": sm_res})
+            elif p == "/api/revert":
+                pid = str(body.get("id", "")).strip()
+                snap = _load_active_snapshot()
+                if pid in snap:
+                    orig_item = json.loads(snap[pid])
+                    replaced = False
+                    for idx, it in enumerate(items):
+                        if str((it.get("base") or {}).get("id", "")).strip() == pid:
+                            items[idx] = orig_item
+                            replaced = True
+                            break
+                    if not replaced:
+                        items.append(orig_item)
+                else:
+                    data["result"]["list"] = [i for i in items if str((i.get("base") or {}).get("id", "")).strip() != pid]
+                save_db(data)
+                cur = get_pending()
+                cur.discard(pid)
+                with open(PENDING_FILE, "w", encoding="utf-8") as f:
+                    json.dump(sorted(cur), f)
+                self._send_json(200, {"ok": True})
             elif p == "/api/import_pack7":
                 sel_ids = [str(x) for x in (body.get("ids") or [r[0] for r in PRESET_PACK_7])]
                 existing = {str(i.get("base", {}).get("id", "")) for i in items}
