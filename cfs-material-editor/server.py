@@ -558,7 +558,6 @@ def sync_all_targets(data):
             _ureq.urlopen(req, timeout=3.0)
         except Exception:
             pass
-    _push_k1c({"full_db": data, "cfs_payload": cfs_payload, "brand_opts": brand_opts, "mat_ids": mat_ids})
     for ap in APP_DB_PATHS:
         if os.path.exists(ap):
             if not os.path.exists(ap + ".bak"):
@@ -584,6 +583,7 @@ def sync_all_targets(data):
         brand_opts[brand][mtype][name] = info
         brand_opts[brand][mtype]["options"] += name + "\n"
     brand_opts["options"] = "\n".join(brands) + ("\n" if brands else "")
+    _push_k1c({"full_db": data, "cfs_payload": cfs_payload, "brand_opts": brand_opts, "mat_ids": mat_ids})
     for sdb in SQL_DBS:
         if os.path.exists(sdb):
             con = sqlite3.connect(sdb)
