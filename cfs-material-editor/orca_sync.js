@@ -249,7 +249,8 @@ async function runOrcaDiffFromFiles(fileArr) {
       let fullName = rawName || mtype;
       if (fullName.toLowerCase().startsWith(brand.toLowerCase() + ' ')) fullName = fullName.slice(brand.length + 1).trim();
       const noz = Number(_orcaPick(cfg, 'nozzle_temperature', 220)) || 220;
-      const bed = Number(_orcaPick(cfg, 'textured_plate_temp', _orcaPick(cfg, 'hot_plate_temp', 60))) || 60;
+      const defBed = /ABS|ASA|PC/i.test(mtype) ? 100 : (/PETG|PCTG/i.test(mtype) ? 75 : (/TPU/i.test(mtype) ? 45 : 60));
+      const bed = Number(_orcaPick(cfg, 'textured_plate_temp', defBed)) || defBed;
       const flow = Number(_orcaPick(cfg, 'filament_max_volumetric_speed', 15)) || 15;
       const dens = Number(_orcaPick(cfg, 'filament_density', 1.24)) || 1.24;
       parsedEntries.push({ raw, brand, fullName, mtype, noz, bed, flow, dens, blocked: _checkCfsAllowed(probe) });
@@ -297,7 +298,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
     if (obj.id) k1ById.set(String(obj.id), obj);
     const nk = normN(obj.name);
     if (nk && (!k1ByName.has(nk) || obj.custom)) k1ByName.set(nk, obj);
-    if (nk === 'cr-hyper pla' || nk === 'hyper pla') { k1ByName.set('hyper pla', obj); k1ByName.set('creality hyper pla', obj); }
+    if (nk === 'cr-hyper pla' || nk === 'hyper pla' || String(obj.id) === '01001') { k1ByName.set('hyper pla', obj); k1ByName.set('creality hyper pla', obj); }
   }
   for (const [key, o] of orcaMap.entries()) {
     const idMatch = String(o.fullName || '').match(/\((\d{5})\)/);
