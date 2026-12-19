@@ -1,5 +1,5 @@
 const I18N = {
-  en: {
+  en: {bDis:"Disable",bEn:"Enable",bPend:"⏳ Pending...",bSetup:"Setup",
     prn:"🖨️ Printer Management", svc:"⚙️ Services & Containers", inst:"➕ Install Additional Services", cfg:"🔧 Settings & Configuration",
     pname:"Printer Name", pip:"IP Address", mport:"Moonraker Port", cport:"Camera Port", add:"➕ Add Printer",
     open:"🔗 Open WebUI", install:"➕ Install", allinst:"✅ All available services are installed!",
@@ -10,7 +10,7 @@ const I18N = {
     f_cam:"Camera Snapshot URL", f_ip:"Printer IP Address", f_mp:"Moonraker Port",
     f_novid:"Disable video streaming (saves CPU)", f_lang:"Language (de / en)", f_muri:"Moonraker WebSocket URI", f_suri:"Camera Snapshot URI"
   },
-  de: {
+  de: {bDis:"Deaktivieren",bEn:"Aktivieren",bPend:"⏳ Läuft...",bSetup:"Setup",
     prn:"🖨️ Drucker-Verwaltung", svc:"⚙️ Dienste & Container", inst:"➕ Weitere Dienste nachinstallieren", cfg:"🔧 Einstellungen & Konfiguration",
     pname:"Drucker-Name", pip:"IP-Adresse", mport:"Moonraker Port", cport:"Kamera Port", add:"➕ Drucker anbinden",
     open:"🔗 Weboberfläche öffnen", install:"➕ Installieren", allinst:"✅ Alle verfügbaren Dienste sind installiert!",
@@ -21,7 +21,7 @@ const I18N = {
     f_cam:"Kamera Snapshot URL", f_ip:"Drucker IP-Adresse", f_mp:"Moonraker Port",
     f_novid:"Video-Streaming deaktivieren (schont CPU)", f_lang:"Sprache (de / en)", f_muri:"Moonraker WebSocket URI", f_suri:"Kamera Snapshot URI"
   },
-  fr: {
+  fr: {bDis:"Désactiver",bEn:"Activer",bPend:"⏳ En cours...",bSetup:"Config",
     prn:"🖨️ Gestion des imprimantes", svc:"⚙️ Services et conteneurs", inst:"➕ Installer d'autres services", cfg:"🔧 Paramètres et configuration",
     pname:"Nom de l'imprimante", pip:"Adresse IP", mport:"Port Moonraker", cport:"Port Caméra", add:"➕ Ajouter",
     open:"🔗 Ouvrir l'interface", install:"➕ Installer", allinst:"✅ Tous les services disponibles sont installés !",
