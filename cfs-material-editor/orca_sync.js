@@ -115,6 +115,14 @@ document.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagati
   dz.innerHTML = '📂 <b>OrcaSlicer Drag &amp; Drop:</b> Ordner (z.B. <code>user</code> / <code>filament</code>) oder <code>.json</code>-Dateien einfach hier auf die Seite ziehen';
   dz.onclick = () => document.getElementById('orcaDir').click();
   bar.parentNode.insertBefore(dz, bar.nextSibling);
+  if (!document.getElementById('orcaDiffQuickRow')) {
+    const qRow = document.createElement('div');
+    qRow.id = 'orcaDiffQuickRow';
+    qRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#111827;border:1px solid #374151;border-radius:8px;padding:7px 12px;margin:8px 0;';
+    qRow.innerHTML = '<button type="button" id="btnQuickOrcaDiff" onclick="openOrcaDiffSmart()" style="background:#1e3a8a;border:1px solid #3b82f6;color:#dbeafe;font-weight:600;padding:6px 12px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px">&#128269; <span>' + _tr('Compare with OrcaSlicer (Diff)...') + '</span></button>' +
+      '<div id="orcaDiffQuickStatus" onclick="openOrcaDiffSmart()" style="font-size:12.5px;color:#9ca3af;cursor:pointer">Noch nicht mit OrcaSlicer verglichen</div>';
+    dz.parentNode.insertBefore(qRow, dz.nextSibling);
+  }
 })();
 
 
@@ -391,6 +399,19 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       `<span style="display:flex;align-items:center;gap:8px">${cb}<span>${title}${sub}</span></span>${badge}</div>`;
   }).join('');
   document.getElementById('btnApplyOrcaDiff').style.display = (nDiff + nNew > 0) ? 'inline-block' : 'none';
+  const qSt = document.getElementById('orcaDiffQuickStatus');
+  if (qSt) {
+    if (nDiff + nNew + nMissing === 0) {
+      qSt.innerHTML = '<span style="background:#052e16;border:1px solid #166534;color:#86efac;padding:3px 10px;border-radius:999px;font-weight:600">&#10003; OrcaSlicer: ' + _tr('In Sync') + ' (0 ' + _tr('Differences') + ')</span>';
+    } else {
+      const pList = [];
+      if (nDiff) pList.push(nDiff + ' ' + _tr('Differences'));
+      if (nNew) pList.push(nNew + ' ' + _tr('Only in Orca'));
+      if (nMissing) pList.push(nMissing + ' ' + _tr('Only on K1C'));
+      qSt.innerHTML = '<span style="background:#451a03;border:1px solid #d97706;color:#fde68a;padding:3px 10px;border-radius:999px;font-weight:600">&#9888; OrcaSlicer: ' + pList.join(' &middot; ') + '</span>';
+    }
+  }
+  if (document.getElementById('orcaDiffQuickRow')) { const oldB = document.getElementById('orcaDiffMainAlert'); if (oldB) oldB.remove(); } else {
   let alertBar = document.getElementById('orcaDiffMainAlert');
   if (!alertBar) {
     alertBar = document.createElement('div');
@@ -496,6 +517,19 @@ async function checkOrcaDiffOnStartup() {
   }
   if (!entries || !entries.length) return;
   const { nDiff, nNew, nMissing } = _computeOrcaDiffCounts(entries);
+  const qSt = document.getElementById('orcaDiffQuickStatus');
+  if (qSt) {
+    if (nDiff + nNew + nMissing === 0) {
+      qSt.innerHTML = '<span style="background:#052e16;border:1px solid #166534;color:#86efac;padding:3px 10px;border-radius:999px;font-weight:600">&#10003; OrcaSlicer: ' + _tr('In Sync') + ' (0 ' + _tr('Differences') + ')</span>';
+    } else {
+      const pList = [];
+      if (nDiff) pList.push(nDiff + ' ' + _tr('Differences'));
+      if (nNew) pList.push(nNew + ' ' + _tr('Only in Orca'));
+      if (nMissing) pList.push(nMissing + ' ' + _tr('Only on K1C'));
+      qSt.innerHTML = '<span style="background:#451a03;border:1px solid #d97706;color:#fde68a;padding:3px 10px;border-radius:999px;font-weight:600">&#9888; OrcaSlicer: ' + pList.join(' &middot; ') + '</span>';
+    }
+  }
+  if (document.getElementById('orcaDiffQuickRow')) { const oldB = document.getElementById('orcaDiffMainAlert'); if (oldB) oldB.remove(); } else {
   let alertBar = document.getElementById('orcaDiffMainAlert');
   if (!alertBar) {
     alertBar = document.createElement('div');
@@ -515,6 +549,7 @@ async function checkOrcaDiffOnStartup() {
   if (nNew) parts.push(`${nNew} ${_tr('Only in Orca')}`);
   if (nMissing) parts.push(`${nMissing} ${_tr('Only on K1C')}`);
   alertBar.innerHTML = `<span><b>OrcaSlicer:</b> ${parts.join(' &middot; ')}</span><span style="text-decoration:underline;font-weight:600">${_tr('Compare with OrcaSlicer (Diff)...')}</span>`;
+  }
 }
 setTimeout(checkOrcaDiffOnStartup, 1400);
 
