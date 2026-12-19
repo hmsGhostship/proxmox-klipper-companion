@@ -108,8 +108,13 @@ If **Companion Web Dashboard** is selected (enabled by default), a lightweight m
 - **1-Click Service Installer:** Install missing companion services (Spoolman, Manyfold, CFS Material Editor, OctoApp, Mobileraker, Telegram Bot) later without using the terminal.
 - **Visual Settings Editor:** Configure Telegram notifications, Obico camera settings, Mobileraker options, and CFS Material Editor printer settings (`printer.json`) using checkboxes and form fields (plus a raw text editor).
 
-<img width="749" height="909" alt="grafik" src="https://github.com/user-attachments/assets/c961346f-ae6e-4388-88ae-fa84cd8f4626" />
-<img width="1006" height="486" alt="grafik" src="https://github.com/user-attachments/assets/74875331-889c-4f53-ba4c-771675608089" />
+<img width="1000" height="490" alt="grafik" src="https://github.com/user-attachments/assets/a59a899c-f3ee-4171-8c6b-5d88a50277db" />
+
+<img width="1000" height="860" alt="grafik" src="https://github.com/user-attachments/assets/8f34ae99-117e-4f9c-9654-b33c413edc00" />
+
+<img width="984" height="187" alt="grafik" src="https://github.com/user-attachments/assets/79535101-19ab-45b0-9390-e2725c6eb35a" />
+
+<img width="491" height="236" alt="grafik" src="https://github.com/user-attachments/assets/dd6c6ca6-7895-4c31-9ffd-e8bd165513ed" />
 
 ## 🛠️ Managing Services & Adding Additional Printers (CLI)
 
