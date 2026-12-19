@@ -249,11 +249,12 @@ async function runOrcaDiffFromFiles(fileArr) {
       let fullName = rawName || mtype;
       if (fullName.toLowerCase().startsWith(brand.toLowerCase() + ' ')) fullName = fullName.slice(brand.length + 1).trim();
       const noz = Number(_orcaPick(cfg, 'nozzle_temperature', 220)) || 220;
+      const noz1 = Number(_orcaPick(cfg, 'nozzle_temperature_initial_layer', noz)) || noz;
       const defBed = /ABS|ASA|PC/i.test(mtype) ? 100 : (/PETG|PCTG/i.test(mtype) ? 75 : (/TPU/i.test(mtype) ? 45 : 60));
       const bed = Number(_orcaPick(cfg, 'textured_plate_temp', defBed)) || defBed;
       const flow = Number(_orcaPick(cfg, 'filament_max_volumetric_speed', 15)) || 15;
       const dens = Number(_orcaPick(cfg, 'filament_density', 1.24)) || 1.24;
-      parsedEntries.push({ raw, brand, fullName, mtype, noz, bed, flow, dens, blocked: _checkCfsAllowed(probe) });
+      parsedEntries.push({ raw, brand, fullName, mtype, noz, noz1, bed, flow, dens, blocked: _checkCfsAllowed(probe) });
     } catch (e) {}
   }
   const tsNow = new Date().toLocaleString();
@@ -301,7 +302,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   for (const it of allItems) {
     if (!it) continue;
     const key = `${String(it.brand||'').toLowerCase()}|${String(it.name||'').toLowerCase()}`;
-    const obj = { id: it.id, custom: !!it.custom, brand: it.brand || '', name: it.name || '', type: it.type || '', nozzle: Number(it.nozzle_temp ?? 0), bed: Number(it.bed_temp ?? 0), flow: Number(it.max_vol ?? 0), dens: Number(it.density ?? 1.24) };
+    const obj = { id: it.id, custom: !!it.custom, brand: it.brand || '', name: it.name || '', type: it.type || '', nozzle: Number(it.nozzle_temp ?? 0), nozzle1: Number(it.nozzle_temp_initial ?? it.nozzle_temp ?? 0), bed: Number(it.bed_temp ?? 0), flow: Number(it.max_vol ?? 0), dens: Number(it.density ?? 1.24) };
     if (!k1Map.has(key) || it.custom) k1Map.set(key, obj);
     const bLow = String(it.brand||'').toLowerCase(), nLow = String(it.name||'').toLowerCase();
     if (bLow && nLow.startsWith(bLow + ' ')) {
@@ -337,6 +338,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       const diffs = [];
       const rowsDetail = [
         { param: 'Materialtyp', orca: o.mtype, k1c: k.type || '-', diff: String(o.mtype||'').toUpperCase() !== String(k.type||'').toUpperCase() },
+        { param: 'Düse (1st Layer)', orca: (o.noz1 || o.noz) + ' °C', k1c: (k.nozzle1 || k.nozzle) + ' °C', diff: Math.abs((o.noz1 || o.noz) - Number(k.nozzle1 || k.nozzle || 0)) >= 1 },
         { param: 'Düse (Other Layers)', orca: o.noz + ' °C', k1c: k.nozzle + ' °C', diff: Math.abs(o.noz - Number(k.nozzle||0)) >= 1 },
         { param: 'Bett (Textured PEI)', orca: o.bed + ' °C', k1c: k.bed + ' °C', diff: Math.abs(o.bed - Number(k.bed||0)) >= 1 },
         { param: 'Max. Fluss (Volumetric)', orca: o.flow + ' mm³/s', k1c: k.flow + ' mm³/s', diff: Math.abs(o.flow - Number(k.flow||0)) >= 0.5 },
