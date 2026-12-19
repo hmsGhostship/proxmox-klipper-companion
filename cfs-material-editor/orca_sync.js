@@ -411,7 +411,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       qSt.innerHTML = '<span style="background:#451a03;border:1px solid #d97706;color:#fde68a;padding:3px 10px;border-radius:999px;font-weight:600">&#9888; OrcaSlicer: ' + pList.join(' &middot; ') + '</span>';
     }
   }
-  let alertBar = document.getElementById('orcaDiffMainAlert');
+  const _ex = document.getElementById('orcaDiffMainAlert'); if (_ex) _ex.remove(); return; let alertBar = document.getElementById('orcaDiffMainAlert');
   if (!alertBar) {
     alertBar = document.createElement('div');
     alertBar.id = 'orcaDiffMainAlert';
@@ -528,7 +528,7 @@ async function checkOrcaDiffOnStartup() {
       qSt.innerHTML = '<span style="background:#451a03;border:1px solid #d97706;color:#fde68a;padding:3px 10px;border-radius:999px;font-weight:600">&#9888; OrcaSlicer: ' + pList.join(' &middot; ') + '</span>';
     }
   }
-  let alertBar = document.getElementById('orcaDiffMainAlert');
+  const _ex = document.getElementById('orcaDiffMainAlert'); if (_ex) _ex.remove(); return; let alertBar = document.getElementById('orcaDiffMainAlert');
   if (!alertBar) {
     alertBar = document.createElement('div');
     alertBar.id = 'orcaDiffMainAlert';
