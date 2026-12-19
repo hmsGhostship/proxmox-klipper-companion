@@ -391,6 +391,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       `<span style="display:flex;align-items:center;gap:8px">${cb}<span>${title}${sub}</span></span>${badge}</div>`;
   }).join('');
   document.getElementById('btnApplyOrcaDiff').style.display = (nDiff + nNew > 0) ? 'inline-block' : 'none';
+  if (typeof _refreshOrcaDiffAlert === 'function') _refreshOrcaDiffAlert();
 }
 async function applySelectedOrcaDiffs() {
   const files = Array.from(document.querySelectorAll('.orcaDiffCb:checked')).map(cb => ORCA_DIFF_ROWS[Number(cb.dataset.idx)].o.raw);
