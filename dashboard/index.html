@@ -235,8 +235,8 @@ async function load() {
       "obico-server_web_1": {u: ":3334", s: ":3334/accounts/profile/"}
     };
     const wu = WEB_UIS[s.name];
-    const oBtn = (wu && s.active) ? `<a href="http://${h}${wu.u}" target="_blank" style="display:inline-block;margin-left:6px;padding:6px 10px;background:#2e7d32;color:#fff;border-radius:6px;text-decoration:none;font-size:13px">🌐 ${t("open")}</a>` + (wu.s ? `<a href="http://${h}${wu.s}" target="_blank" style="display:inline-block;margin-left:6px;padding:6px 10px;background:#1565c0;color:#fff;border-radius:6px;text-decoration:none;font-size:13px">⚙️ Setup</a>` : "") : "";
-    return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span>${uBadge}<br><button onclick="act(this,'${s.type}','${s.name}','start')">${t("bStart")}</button><button onclick="act(this,'${s.type}','${s.name}','stop')">${t("bStop")}</button><button onclick="act(this,'${s.type}','${s.name}','restart')">${t("bRest")}</button><button onclick="showLogs('${s.type}','${s.name}')">${t("logs")}</button><button onclick="act(this,'${s.type}','${s.name}','${s.enabled===false?'enable':'disable'}')" style="background:${s.enabled===false?'#2e7d32':'#455a64'}">${s.enabled===false?'✅ Aktivieren':'🚫 Deaktivieren'}</button>${oBtn}${uBtn}</div>`;
+    const oBtn = (wu && s.active) ? `<a href="http://${h}${wu.u}" target="_blank" style="display:inline-block;margin-left:6px;padding:6px 10px;background:#2e7d32;color:#fff;border-radius:6px;text-decoration:none;font-size:13px">🌐 ${t("open")}</a>` + (wu.s ? `<a href="http://${h}${wu.s}" target="_blank" style="display:inline-block;margin-left:6px;padding:6px 10px;background:#1565c0;color:#fff;border-radius:6px;text-decoration:none;font-size:13px">⚙️ ${t("bSetup")}</a>` : "") : "";
+    return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span>${uBadge}<br><button onclick="act(this,'${s.type}','${s.name}','start')">${t("bStart")}</button><button onclick="act(this,'${s.type}','${s.name}','stop')">${t("bStop")}</button><button onclick="act(this,'${s.type}','${s.name}','restart')">${t("bRest")}</button><button onclick="showLogs('${s.type}','${s.name}')">${t("logs")}</button><button onclick="act(this,'${s.type}','${s.name}','${s.enabled===false?'enable':'disable'}')" style="background:${s.enabled===false?'#2e7d32':'#455a64'}">${s.enabled===false?'✅ '+t('bEn'):'🚫 '+t('bDis')}</button>${oBtn}${uBtn}</div>`;
   }).join("");
   const running = d.services.map(x => x.name);
   const missing = AVAIL.filter(a => !running.includes(a.cname));
@@ -245,7 +245,7 @@ async function load() {
   document.getElementById("tabs").innerHTML = keys.map(k => `<button class="${k===curKey?'active':''}" onclick="openCfg('${k}')">${k}</button>`).join("");
   if (!curKey && keys.length) openCfg(keys[0]);
 }
-async function act(btn, type, name, action) { if (btn) { btn.disabled = true; btn.style.opacity = "0.6"; btn.innerText = "⏳ Pending..."; } await fetch("/api/action", {method:"POST", body:JSON.stringify({type, name, action})}); await load(); }
+async function act(btn, type, name, action) { if (btn) { btn.disabled = true; btn.style.opacity = "0.6"; btn.innerText = t("bPend"); } await fetch("/api/action", {method:"POST", body:JSON.stringify({type, name, action})}); await load(); }
 async function openCfg(k) {
   curKey = k; const r = await fetch("/api/config/" + k); const d = await r.json();
   document.getElementById("cfg").value = d.content; document.getElementById("msg").innerText = "";
