@@ -367,7 +367,7 @@ async function confirmOrcaDiffDetail() {
   r.status = r.diffs.length ? 'diff' : 'same';
   r.selected = r.diffs.length > 0;
   renderOrcaDiffRows();
-  closeOrcaDiffDetail();
+  const dm = document.getElementById('orcaDiffDetailModal'); if (dm) dm.classList.remove('open');
 }
 function closeOrcaDiffDetail() {
   const idx = window.__ODD_ACTIVE_IDX;
