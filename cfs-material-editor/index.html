@@ -70,7 +70,11 @@
     <select id="fType" onchange="render()"><option value="">All Types</option></select>
     <select id="fScope" onchange="render()"><option value="">All Entries</option><option value="custom">Custom Only (04301+ / 05301+)</option><option value="stock">Stock Only</option></select>
   </div>
-  <table>
+  <div id="rebootBanner" style="display:none;margin:10px 0;padding:10px 14px;border-radius:8px;background:#422006;border:1px solid #d97706;color:#fde68a;font-size:13px;align-items:center;justify-content:space-between;gap:12px">
+  <span id="rebootBannerText">CFS service reload required to activate new profiles.</span>
+  <button id="btnReloadCfs" class="warn" onclick="reloadCfsService()">Reload CFS Service</button>
+</div>
+<table>
     <thead><tr>
   <th style="cursor:pointer;user-select:none" onclick="setSort('id')">ID <span id="srt_id"></span></th>
   <th style="cursor:pointer;user-select:none" onclick="setSort('status')">Status <span id="srt_status"></span></th>
@@ -108,10 +112,6 @@
     <button id="btnSmPush" class="ok" onclick="pushSelectedSpoolman()">Push Selected to Spoolman</button>
   </div>
 </div></div>
-<div id="rebootBanner" style="display:none;margin:10px 0;padding:10px 14px;border-radius:8px;background:#422006;border:1px solid #d97706;color:#fde68a;font-size:13px;align-items:center;justify-content:space-between;gap:12px">
-  <span id="rebootBannerText">CFS service reload required to activate new profiles.</span>
-  <button id="btnReloadCfs" class="warn" onclick="reloadCfsService()">Reload CFS Service</button>
-</div>
 <div id="setModal" class="modal"><div class="box">
   <h3>Editor Settings</h3>
           <div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
