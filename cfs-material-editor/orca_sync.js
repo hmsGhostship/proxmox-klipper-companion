@@ -184,6 +184,7 @@ async function openOrcaDiffSmart() {
   _renderOrcaDiffBanner();
   document.getElementById('orcaDiffSummary').innerHTML = '';
   document.getElementById('btnApplyOrcaDiff').style.display = 'none';
+  if (typeof _updateOrcaDiffMainBtn === 'function') _updateOrcaDiffMainBtn();
   document.getElementById('orcaDiffModal').classList.add('open');
   if (_orcaShouldRemember()) {
     const savedDh = await _idbOrcaHandle('get');
@@ -276,6 +277,7 @@ async function runOrcaDiffFromFiles(fileArr) {
     try { localStorage.removeItem('cfs_orca_diff_snap'); } catch (e) {}
   }
   _renderOrcaDiffFromEntries(parsedEntries, tsNow);
+  if (typeof _updateOrcaDiffMainBtn === 'function') _updateOrcaDiffMainBtn();
 }
 function stageSingleDiffParam(idx, rIdx, dir) {
   const r = ORCA_DIFF_ROWS[idx];
