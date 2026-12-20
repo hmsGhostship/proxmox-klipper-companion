@@ -106,10 +106,10 @@ nl:{"Import from OrcaSlicer":"Importeren uit OrcaSlicer","Export to OrcaSlicer (
 (function(){const M=window.__CFS_I18N_MAP||{};const D={
 de:{
   "Compare with OrcaSlicer (Diff)...":"Mit OrcaSlicer vergleichen (Diff)...",
-  "OrcaSlicer ↔ K1C Profile Comparison":"OrcaSlicer ↔ K1C Profilvergleich",
+  "OrcaSlicer ↔ Printer Profile Comparison":"OrcaSlicer ↔ Drucker Profilvergleich",
   "Choose Orca Folder...":"Orca-Ordner wählen...",
   "Close":"Schließen",
-  "Sync Selected to K1C":"Ausgewählte auf K1C übernehmen",
+  "Sync Selected to Printer":"Ausgewählte auf Drucker übernehmen",
   "Remember OrcaSlicer folder for Diff comparison (skip folder dialog after first selection)":"Orca-Ordner für Diff-Vergleich merken (nach 1. Auswahl nicht erneut fragen)",
   "Note:":"Hinweis:",
   "No OrcaSlicer path set in Settings yet":"In den Einstellungen ist noch kein OrcaSlicer-Pfad hinterlegt",
@@ -126,7 +126,7 @@ de:{
   "Not found in OrcaSlicer":"Nicht in OrcaSlicer gefunden",
   "Differences":"Abweichungen",
   "Only in Orca":"Nur in Orca",
-  "Only on K1C":"Nur auf K1C",
+  "Only on Printer":"Nur auf Drucker",
   "In Sync":"Identisch",
   "No user filament profiles found in selected folder.":"Keine Benutzer-Filamentprofile im ausgewählten Ordner gefunden.",
   "Please select at least one profile.":"Bitte mindestens ein Profil auswählen.",
@@ -135,14 +135,14 @@ de:{
 },
 fr:{
   "Compare with OrcaSlicer (Diff)...":"Comparer avec OrcaSlicer (Diff)...",
-  "OrcaSlicer ↔ K1C Profile Comparison":"Comparaison des profils OrcaSlicer ↔ K1C",
+  "OrcaSlicer ↔ Printer Profile Comparison":"Comparaison des profils OrcaSlicer ↔ K1C",
   "Choose Orca Folder...":"Choisir le dossier Orca...",
   "Close":"Fermer",
-  "Sync Selected to K1C":"Synchroniser vers le K1C",
+  "Sync Selected to Printer":"Synchroniser vers le K1C",
   "Remember OrcaSlicer folder for Diff comparison (skip folder dialog after first selection)":"Mémoriser le dossier OrcaSlicer pour la comparaison",
   "Differences":"Différences",
   "Only in Orca":"Uniquement dans Orca",
-  "Only on K1C":"Uniquement sur K1C",
+  "Only on Printer":"Uniquement sur K1C",
   "In Sync":"Identiques",
   "Missing on K1C":"Absent du K1C",
   "Not found in OrcaSlicer":"Introuvable dans OrcaSlicer",
@@ -151,14 +151,14 @@ fr:{
 },
 es:{
   "Compare with OrcaSlicer (Diff)...":"Comparar con OrcaSlicer (Diff)...",
-  "OrcaSlicer ↔ K1C Profile Comparison":"Comparación de perfiles OrcaSlicer ↔ K1C",
+  "OrcaSlicer ↔ Printer Profile Comparison":"Comparación de perfiles OrcaSlicer ↔ K1C",
   "Choose Orca Folder...":"Elegir carpeta de Orca...",
   "Close":"Cerrar",
-  "Sync Selected to K1C":"Sincronizar con K1C",
+  "Sync Selected to Printer":"Sincronizar con K1C",
   "Remember OrcaSlicer folder for Diff comparison (skip folder dialog after first selection)":"Recordar carpeta de OrcaSlicer para comparar",
   "Differences":"Diferencias",
   "Only in Orca":"Solo en Orca",
-  "Only on K1C":"Solo en K1C",
+  "Only on Printer":"Solo en K1C",
   "In Sync":"Idénticos",
   "Missing on K1C":"Falta en K1C",
   "Not found in OrcaSlicer":"No encontrado en OrcaSlicer",
@@ -167,14 +167,14 @@ es:{
 },
 it:{
   "Compare with OrcaSlicer (Diff)...":"Confronta con OrcaSlicer (Diff)...",
-  "OrcaSlicer ↔ K1C Profile Comparison":"Confronto profili OrcaSlicer ↔ K1C",
+  "OrcaSlicer ↔ Printer Profile Comparison":"Confronto profili OrcaSlicer ↔ K1C",
   "Choose Orca Folder...":"Scegli cartella Orca...",
   "Close":"Chiudi",
-  "Sync Selected to K1C":"Sincronizza su K1C",
+  "Sync Selected to Printer":"Sincronizza su K1C",
   "Remember OrcaSlicer folder for Diff comparison (skip folder dialog after first selection)":"Ricorda cartella OrcaSlicer per il confronto",
   "Differences":"Differenze",
   "Only in Orca":"Solo in Orca",
-  "Only on K1C":"Solo su K1C",
+  "Only on Printer":"Solo su K1C",
   "In Sync":"Identici",
   "Missing on K1C":"Mancante su K1C",
   "Not found in OrcaSlicer":"Non trovato in OrcaSlicer",
@@ -183,14 +183,14 @@ it:{
 },
 nl:{
   "Compare with OrcaSlicer (Diff)...":"Vergelijken met OrcaSlicer (Diff)...",
-  "OrcaSlicer ↔ K1C Profile Comparison":"OrcaSlicer ↔ K1C Profielvergelijking",
+  "OrcaSlicer ↔ Printer Profile Comparison":"OrcaSlicer ↔ K1C Profielvergelijking",
   "Choose Orca Folder...":"Orca-map kiezen...",
   "Close":"Sluiten",
-  "Sync Selected to K1C":"Synchroniseren naar K1C",
+  "Sync Selected to Printer":"Synchroniseren naar K1C",
   "Remember OrcaSlicer folder for Diff comparison (skip folder dialog after first selection)":"OrcaSlicer-map onthouden voor vergelijking",
   "Differences":"Verschillen",
   "Only in Orca":"Alleen in Orca",
-  "Only on K1C":"Alleen op K1C",
+  "Only on Printer":"Alleen op K1C",
   "In Sync":"Gelijk",
   "Missing on K1C":"Ontbreekt op K1C",
   "Not found in OrcaSlicer":"Niet gevonden in OrcaSlicer",
@@ -200,7 +200,7 @@ nl:{
 };Object.keys(D).forEach(k=>{M[k]=Object.assign(M[k]||{},D[k]);});})();
 (function(){const M=window.__CFS_I18N_MAP||{};const E={
 de:{
-  "K1C Printer":"K1C Drucker","difference(s) found":"Abweichung(en) gefunden","All compared values match":"Alle verglichenen Werte stimmen überein",
+  "Printer":"Drucker","difference(s) found":"Abweichung(en) gefunden","All compared values match":"Alle verglichenen Werte stimmen überein",
   "Show details":"Details anzeigen","Compare all values":"Alle Werte vergleichen","Not compared with OrcaSlicer yet":"Noch nicht mit OrcaSlicer verglichen",
   "Nozzle (1st Layer)":"Düse (1st Layer)","Nozzle (Other Layers)":"Düse (Other Layers)","Bed (Textured PEI)":"Bett (Textured PEI)",
   "Max Flow (Volumetric)":"Max. Fluss (Volumetric)","Density":"Dichte",
@@ -223,46 +223,46 @@ de:{
   "Z-Hop Height (mm / nil)":"Z-Hop Höhe (mm / nil)","Z-Hop Type":"Z-Hop Typ","Filament Start G-code":"Filament Start-G-Code","Filament End G-code":"Filament End-G-Code"
 },
 fr:{
-  "K1C Printer":"Imprimante K1C","difference(s) found":"différence(s) trouvée(s)","All compared values match":"Toutes les valeurs correspondent",
+  "Printer":"Imprimante K1C","difference(s) found":"différence(s) trouvée(s)","All compared values match":"Toutes les valeurs correspondent",
   "Show details":"Afficher les détails","Compare all values":"Comparer toutes les valeurs","Not compared with OrcaSlicer yet":"Pas encore comparé avec OrcaSlicer",
   "Nozzle (1st Layer)":"Buse (1re couche)","Nozzle (Other Layers)":"Buse (autres couches)","Bed (Textured PEI)":"Plateau (PEI texturé)",
   "Max Flow (Volumetric)":"Débit max. (volumétrique)","Density":"Densité","Base & Temps":"Base & Temp.","Flow & PA":"Débit & PA","Cooling":"Refroidissement","Retraction":"Rétraction"
 },
 es:{
-  "K1C Printer":"Impresora K1C","difference(s) found":"diferencia(s) encontrada(s)","All compared values match":"Todos los valores coinciden",
+  "Printer":"Impresora K1C","difference(s) found":"diferencia(s) encontrada(s)","All compared values match":"Todos los valores coinciden",
   "Show details":"Ver detalles","Compare all values":"Comparar todos los valores","Not compared with OrcaSlicer yet":"Aún no comparado con OrcaSlicer",
   "Nozzle (1st Layer)":"Boquilla (1.ª capa)","Nozzle (Other Layers)":"Boquilla (otras capas)","Bed (Textured PEI)":"Cama (PEI texturizado)",
   "Max Flow (Volumetric)":"Flujo máx. (volumétrico)","Density":"Densidad","Base & Temps":"Base y Temp.","Flow & PA":"Flujo y PA","Cooling":"Enfriamiento","Retraction":"Retracción"
 },
 it:{
-  "K1C Printer":"Stampante K1C","difference(s) found":"differenza/e trovata/e","All compared values match":"Tutti i valori corrispondono",
+  "Printer":"Stampante K1C","difference(s) found":"differenza/e trovata/e","All compared values match":"Tutti i valori corrispondono",
   "Show details":"Mostra dettagli","Compare all values":"Confronta tutti i valori","Not compared with OrcaSlicer yet":"Non ancora confrontato con OrcaSlicer",
   "Nozzle (1st Layer)":"Ugello (1° strato)","Nozzle (Other Layers)":"Ugello (altri strati)","Bed (Textured PEI)":"Piatto (PEI testurizzato)",
   "Max Flow (Volumetric)":"Flusso max (volumetrico)","Density":"Densità","Base & Temps":"Base e Temp.","Flow & PA":"Flusso e PA","Cooling":"Raffreddamento","Retraction":"Ritrazione"
 },
 nl:{
-  "K1C Printer":"K1C Printer","difference(s) found":"verschil(len) gevonden","All compared values match":"Alle waarden komen overeen",
+  "Printer":"Printer","difference(s) found":"verschil(len) gevonden","All compared values match":"Alle waarden komen overeen",
   "Show details":"Details tonen","Compare all values":"Alle waarden vergelijken","Not compared with OrcaSlicer yet":"Nog niet vergeleken met OrcaSlicer",
   "Nozzle (1st Layer)":"Mondstuk (1e laag)","Nozzle (Other Layers)":"Mondstuk (overige lagen)","Bed (Textured PEI)":"Bed (Textured PEI)",
   "Max Flow (Volumetric)":"Max. flow (volumetrisch)","Density":"Dichtheid","Base & Temps":"Basis & Temp.","Flow & PA":"Flow & PA","Cooling":"Koeling","Retraction":"Retractie"
 }
 };Object.keys(E).forEach(k=>{M[k]=Object.assign(M[k]||{},E[k]);});})();
 (function(){const M=window.__CFS_I18N_MAP||{};const F={
-pl:{"K1C Printer":"Drukarka K1C","difference(s) found":"znaleziono różnic","All compared values match":"Wszystkie wartości są zgodne","Show details":"Pokaż szczegóły","Compare all values":"Porównaj wszystkie wartości","Not compared with OrcaSlicer yet":"Jeszcze nie porównano z OrcaSlicer","Cooling":"Chłodzenie","Density":"Gęstość"},
-cs:{"K1C Printer":"Tiskárna K1C","difference(s) found":"nalezeno rozdílů","All compared values match":"Všechny hodnoty se shodují","Show details":"Zobrazit podrobnosti","Compare all values":"Porovnat všechny hodnoty","Not compared with OrcaSlicer yet":"Zatím neporovnáno s OrcaSlicer","Cooling":"Chlazení","Density":"Hustota"},
-sk:{"K1C Printer":"Tlačiareň K1C","difference(s) found":"nájdených rozdielov","All compared values match":"Všetky hodnoty sa zhodujú","Show details":"Zobraziť podrobnosti","Compare all values":"Porovnať všetky hodnoty","Not compared with OrcaSlicer yet":"Zatiaľ neporovnané s OrcaSlicer","Cooling":"Chladenie","Density":"Hustota"},
-sl:{"K1C Printer":"Tiskalnik K1C","difference(s) found":"najdenih razlik","All compared values match":"Vse vrednosti se ujemajo","Show details":"Prikaži podrobnosti","Compare all values":"Primerjaj vse vrednosti","Not compared with OrcaSlicer yet":"Še ni primerjano z OrcaSlicer","Cooling":"Hlajenje","Density":"Gostota"},
-hu:{"K1C Printer":"K1C nyomtató","difference(s) found":"eltérés található","All compared values match":"Minden érték megegyezik","Show details":"Részletek","Compare all values":"Összes érték összehasonlítása","Not compared with OrcaSlicer yet":"Még nincs összehasonlítva","Cooling":"Hűtés","Density":"Sűrűség"},
-pt:{"K1C Printer":"Impressora K1C","difference(s) found":"diferença(s) encontrada(s)","All compared values match":"Todos os valores coincidem","Show details":"Mostrar detalhes","Compare all values":"Comparar todos os valores","Not compared with OrcaSlicer yet":"Ainda não comparado com OrcaSlicer","Cooling":"Arrefecimento","Density":"Densidade"},
-ca:{"K1C Printer":"Impressora K1C","difference(s) found":"diferència/es trobada/es","All compared values match":"Tots els valors coincideixen","Show details":"Mostra detalls","Compare all values":"Compara tots els valors","Not compared with OrcaSlicer yet":"Encara no comparat amb OrcaSlicer","Cooling":"Refrigeració","Density":"Densitat"},
-da:{"K1C Printer":"K1C-printer","difference(s) found":"forskel(le) fundet","All compared values match":"Alle værdier stemmer overens","Show details":"Vis detaljer","Compare all values":"Sammenlign alle værdier","Not compared with OrcaSlicer yet":"Endnu ikke sammenlignet med OrcaSlicer","Cooling":"Køling","Density":"Massefylde"},
-sv:{"K1C Printer":"K1C-skrivare","difference(s) found":"skillnad(er) hittades","All compared values match":"Alla värden stämmer överens","Show details":"Visa detaljer","Compare all values":"Jämför alla värden","Not compared with OrcaSlicer yet":"Inte jämförd med OrcaSlicer ännu","Cooling":"Kylning","Density":"Densitet"},
-tr:{"K1C Printer":"K1C Yazıcı","difference(s) found":"fark bulundu","All compared values match":"Tüm değerler eşleşiyor","Show details":"Ayrıntıları göster","Compare all values":"Tüm değerleri karşılaştır","Not compared with OrcaSlicer yet":"Henüz OrcaSlicer ile karşılaştırılmadı","Cooling":"Soğutma","Density":"Yoğunluk"},
-ru:{"K1C Printer":"Принтер K1C","difference(s) found":"найдено отличий","All compared values match":"Все значения совпадают","Show details":"Показать детали","Compare all values":"Сравнить все значения","Not compared with OrcaSlicer yet":"Ещё не сравнивалось с OrcaSlicer","Cooling":"Охлаждение","Density":"Плотность"},
-uk:{"K1C Printer":"Принтер K1C","difference(s) found":"знайдено відмінностей","All compared values match":"Усі значення збігаються","Show details":"Показати деталі","Compare all values":"Порівняти всі значення","Not compared with OrcaSlicer yet":"Ще не порівнювалося з OrcaSlicer","Cooling":"Охолодження","Density":"Щільність"},
-zh:{"K1C Printer":"K1C 打印机","difference(s) found":"处差异","All compared values match":"所有参数一致","Show details":"显示详情","Compare all values":"比较所有参数","Not compared with OrcaSlicer yet":"尚未与 OrcaSlicer 比较","Cooling":"冷却","Density":"密度"},
-ja:{"K1C Printer":"K1C プリンター","difference(s) found":"件の差異","All compared values match":"すべての値が一致しています","Show details":"詳細を表示","Compare all values":"すべての値を比較","Not compared with OrcaSlicer yet":"OrcaSlicer と未比較","Cooling":"冷却","Density":"密度"},
-ko:{"K1C Printer":"K1C 프린터","difference(s) found":"개 차이 발견","All compared values match":"모든 값이 일치합니다","Show details":"세부 정보 보기","Compare all values":"모든 값 비교","Not compared with OrcaSlicer yet":"아직 OrcaSlicer와 비교되지 않음","Cooling":"냉각","Density":"밀도"}
+pl:{"Printer":"Drukarka K1C","difference(s) found":"znaleziono różnic","All compared values match":"Wszystkie wartości są zgodne","Show details":"Pokaż szczegóły","Compare all values":"Porównaj wszystkie wartości","Not compared with OrcaSlicer yet":"Jeszcze nie porównano z OrcaSlicer","Cooling":"Chłodzenie","Density":"Gęstość"},
+cs:{"Printer":"Tiskárna K1C","difference(s) found":"nalezeno rozdílů","All compared values match":"Všechny hodnoty se shodují","Show details":"Zobrazit podrobnosti","Compare all values":"Porovnat všechny hodnoty","Not compared with OrcaSlicer yet":"Zatím neporovnáno s OrcaSlicer","Cooling":"Chlazení","Density":"Hustota"},
+sk:{"Printer":"Tlačiareň K1C","difference(s) found":"nájdených rozdielov","All compared values match":"Všetky hodnoty sa zhodujú","Show details":"Zobraziť podrobnosti","Compare all values":"Porovnať všetky hodnoty","Not compared with OrcaSlicer yet":"Zatiaľ neporovnané s OrcaSlicer","Cooling":"Chladenie","Density":"Hustota"},
+sl:{"Printer":"Tiskalnik K1C","difference(s) found":"najdenih razlik","All compared values match":"Vse vrednosti se ujemajo","Show details":"Prikaži podrobnosti","Compare all values":"Primerjaj vse vrednosti","Not compared with OrcaSlicer yet":"Še ni primerjano z OrcaSlicer","Cooling":"Hlajenje","Density":"Gostota"},
+hu:{"Printer":"K1C nyomtató","difference(s) found":"eltérés található","All compared values match":"Minden érték megegyezik","Show details":"Részletek","Compare all values":"Összes érték összehasonlítása","Not compared with OrcaSlicer yet":"Még nincs összehasonlítva","Cooling":"Hűtés","Density":"Sűrűség"},
+pt:{"Printer":"Impressora K1C","difference(s) found":"diferença(s) encontrada(s)","All compared values match":"Todos os valores coincidem","Show details":"Mostrar detalhes","Compare all values":"Comparar todos os valores","Not compared with OrcaSlicer yet":"Ainda não comparado com OrcaSlicer","Cooling":"Arrefecimento","Density":"Densidade"},
+ca:{"Printer":"Impressora K1C","difference(s) found":"diferència/es trobada/es","All compared values match":"Tots els valors coincideixen","Show details":"Mostra detalls","Compare all values":"Compara tots els valors","Not compared with OrcaSlicer yet":"Encara no comparat amb OrcaSlicer","Cooling":"Refrigeració","Density":"Densitat"},
+da:{"Printer":"K1C-printer","difference(s) found":"forskel(le) fundet","All compared values match":"Alle værdier stemmer overens","Show details":"Vis detaljer","Compare all values":"Sammenlign alle værdier","Not compared with OrcaSlicer yet":"Endnu ikke sammenlignet med OrcaSlicer","Cooling":"Køling","Density":"Massefylde"},
+sv:{"Printer":"K1C-skrivare","difference(s) found":"skillnad(er) hittades","All compared values match":"Alla värden stämmer överens","Show details":"Visa detaljer","Compare all values":"Jämför alla värden","Not compared with OrcaSlicer yet":"Inte jämförd med OrcaSlicer ännu","Cooling":"Kylning","Density":"Densitet"},
+tr:{"Printer":"K1C Yazıcı","difference(s) found":"fark bulundu","All compared values match":"Tüm değerler eşleşiyor","Show details":"Ayrıntıları göster","Compare all values":"Tüm değerleri karşılaştır","Not compared with OrcaSlicer yet":"Henüz OrcaSlicer ile karşılaştırılmadı","Cooling":"Soğutma","Density":"Yoğunluk"},
+ru:{"Printer":"Принтер K1C","difference(s) found":"найдено отличий","All compared values match":"Все значения совпадают","Show details":"Показать детали","Compare all values":"Сравнить все значения","Not compared with OrcaSlicer yet":"Ещё не сравнивалось с OrcaSlicer","Cooling":"Охлаждение","Density":"Плотность"},
+uk:{"Printer":"Принтер K1C","difference(s) found":"знайдено відмінностей","All compared values match":"Усі значення збігаються","Show details":"Показати деталі","Compare all values":"Порівняти всі значення","Not compared with OrcaSlicer yet":"Ще не порівнювалося з OrcaSlicer","Cooling":"Охолодження","Density":"Щільність"},
+zh:{"Printer":"K1C 打印机","difference(s) found":"处差异","All compared values match":"所有参数一致","Show details":"显示详情","Compare all values":"比较所有参数","Not compared with OrcaSlicer yet":"尚未与 OrcaSlicer 比较","Cooling":"冷却","Density":"密度"},
+ja:{"Printer":"K1C プリンター","difference(s) found":"件の差異","All compared values match":"すべての値が一致しています","Show details":"詳細を表示","Compare all values":"すべての値を比較","Not compared with OrcaSlicer yet":"OrcaSlicer と未比較","Cooling":"冷却","Density":"密度"},
+ko:{"Printer":"K1C 프린터","difference(s) found":"개 차이 발견","All compared values match":"모든 값이 일치합니다","Show details":"세부 정보 보기","Compare all values":"모든 값 비교","Not compared with OrcaSlicer yet":"아직 OrcaSlicer와 비교되지 않음","Cooling":"냉각","Density":"밀도"}
 };Object.keys(F).forEach(k=>{M[k]=Object.assign(M[k]||{},F[k]);});})();
 (function(){const M=window.__CFS_I18N_MAP||{};const G={
 de:{
@@ -306,4 +306,11 @@ de:{"Default (Printer)":"Standard (Drucker)"},fr:{"Default (Printer)":"Défaut (
 };Object.keys(K).forEach(k=>{M[k]=Object.assign(M[k]||{},K[k]);});})();
 (function(){const M=window.__CFS_I18N_MAP||{};const L={
 de:{"Apply":"Übernehmen"},fr:{"Apply":"Appliquer"},es:{"Apply":"Aplicar"},it:{"Apply":"Applica"},nl:{"Apply":"Toepassen"}
+};Object.keys(L).forEach(k=>{M[k]=Object.assign(M[k]||{},L[k]);});})();
+(function(){const M=window.__CFS_I18N_MAP||{};const L={
+de:{"Printer":"Drucker","Only on Printer":"Nur auf Drucker","Sync Selected to Printer":"Ausgewählte auf Drucker übernehmen","OrcaSlicer ↔ Printer Profile Comparison":"OrcaSlicer ↔ Drucker Profilvergleich"},
+fr:{"Printer":"Imprimante","Only on Printer":"Uniquement sur l'imprimante","Sync Selected to Printer":"Synchroniser la sélection vers l'imprimante","OrcaSlicer ↔ Printer Profile Comparison":"Comparaison de profils OrcaSlicer ↔ Imprimante"},
+es:{"Printer":"Impresora","Only on Printer":"Solo en la impresora","Sync Selected to Printer":"Sincronizar selección con la impresora","OrcaSlicer ↔ Printer Profile Comparison":"Comparación de perfiles OrcaSlicer ↔ Impresora"},
+it:{"Printer":"Stampante","Only on Printer":"Solo sulla stampante","Sync Selected to Printer":"Sincronizza selezionati sulla stampante","OrcaSlicer ↔ Printer Profile Comparison":"Confronto profili OrcaSlicer ↔ Stampante"},
+nl:{"Printer":"Printer","Only on Printer":"Alleen op printer","Sync Selected to Printer":"Geselecteerde naar printer synchroniseren","OrcaSlicer ↔ Printer Profile Comparison":"OrcaSlicer ↔ Printer profielvergelijking"}
 };Object.keys(L).forEach(k=>{M[k]=Object.assign(M[k]||{},L[k]);});})();

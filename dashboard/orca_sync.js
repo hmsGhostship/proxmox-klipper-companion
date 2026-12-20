@@ -392,7 +392,7 @@ function openOrcaDiffDetail(idx) {
       '<tr style="border-bottom:1px solid #374151;color:#9ca3af;text-align:left">' +
       '<th style="padding:7px">Parameter</th><th style="padding:7px">OrcaSlicer</th>' +
       '<th style="padding:7px;text-align:center">Sync</th>' +
-      `<th style="padding:7px">${_tr('K1C Printer')}</th>` +
+      `<th style="padding:7px">${_tr('Printer')}</th>` +
       '<th style="padding:7px">Status</th></tr></thead>' +
       '<tbody id="oddBody"></tbody></table></div>' +
       '<div style="display:flex;justify-content:flex-end;margin-top:12px">' +
@@ -426,7 +426,7 @@ function openOrcaDiffDetail(idx) {
     const bStyle = 'padding:2px 6px;font-size:11px;color:#fff;';
     if (d.staged === 'to_k1c') {
       bg = 'background:rgba(29,78,216,0.18);color:#bfdbfe;font-weight:600;';
-      st = `<span style="color:#60a5fa">✓ → K1C (${d.k1c})</span>`;
+      st = `<span style="color:#60a5fa">✓ → ${_tr('Printer')} (${d.k1c})</span>`;
       btns = `<button type="button" title="Undo" style="${bStyle}background:#475569" ` +
         `onclick="stageSingleDiffParam(${idx},${rIdx},'undo')">↩️</button>`;
     } else if (d.staged === 'to_orca') {
@@ -438,7 +438,7 @@ function openOrcaDiffDetail(idx) {
       bg = 'background:rgba(245,158,11,0.14);color:#fde68a;font-weight:600;';
       btns = '<div style="display:inline-flex;gap:4px">' +
         `<button type="button" style="${bStyle}background:#1d4ed8" ` +
-        `onclick="stageSingleDiffParam(${idx},${rIdx},'to_k1c')">→ K1C</button>` +
+        `onclick="stageSingleDiffParam(${idx},${rIdx},'to_k1c')">→ ${_tr('Printer')}</button>` +
         `<button type="button" style="${bStyle}background:#047857" ` +
         `onclick="stageSingleDiffParam(${idx},${rIdx},'to_orca')">← Orca</button></div>`;
     }
@@ -560,7 +560,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   sumEl.innerHTML =
     `<span style="background:#78350f;color:#fde68a;padding:3px 9px;border-radius:999px">${_tr('Differences')}: <b>${nDiff}</b></span>` +
     `<span style="background:#1e3a8a;color:#93c5fd;padding:3px 9px;border-radius:999px">${_tr('Only in Orca')}: <b>${nNew}</b></span>` +
-    `<span style="background:#422006;color:#fbbf24;border:1px solid #b45309;padding:3px 9px;border-radius:999px">${_tr('Only on K1C')}: <b>${nMissing}</b></span>` +
+    `<span style="background:#422006;color:#fbbf24;border:1px solid #b45309;padding:3px 9px;border-radius:999px">${_tr('Only on Printer')}: <b>${nMissing}</b></span>` +
     `<span style="background:#14532d;color:#86efac;padding:3px 9px;border-radius:999px">${_tr('In Sync')}: <b>${nOk}</b></span>`;
   if (!ORCA_DIFF_ROWS.length) {
     listEl.innerHTML = '<div style="color:#9ca3af;padding:10px">Keine Benutzer-Filamentprofile im ausgewaehlten Ordner gefunden.</div>';
@@ -575,7 +575,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
     const title = r.o ? `<b>${r.o.brand}</b> ${r.o.fullName} <span style="color:#9ca3af">(${r.o.mtype}${idTxt})</span>` : `<b>${r.k.brand}</b> ${r.k.name} <span style="color:#9ca3af">(${r.k.type} &middot; <code>ID ${r.k.id}</code>)</span>`;
     const badge = r.status === 'diff' ? '<span style="background:#78350f;color:#fde68a;padding:2px 7px;border-radius:999px;font-size:11px">DIFF</span>'
       : r.status === 'new' ? '<span style="background:#1e3a8a;color:#93c5fd;padding:2px 7px;border-radius:999px;font-size:11px">ORCA ONLY</span>'
-      : r.status === 'k1only' ? '<span style="background:#422006;color:#fbbf24;border:1px solid #b45309;padding:2px 7px;border-radius:999px;font-size:11px">K1C ONLY</span>'
+      : r.status === 'k1only' ? '<span style="background:#422006;color:#fbbf24;border:1px solid #b45309;padding:2px 7px;border-radius:999px;font-size:11px">PRINTER ONLY</span>'
       : '<span style="background:#14532d;color:#86efac;padding:2px 7px;border-radius:999px;font-size:11px">OK</span>';
     const hasDetails = Array.isArray(r.rowsDetail) && r.rowsDetail.length > 0;
     const sub = r.diffs.length
@@ -595,7 +595,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       const pList = [];
       if (nDiff) pList.push(nDiff + ' ' + _tr('Differences'));
       if (nNew) pList.push(nNew + ' ' + _tr('Only in Orca'));
-      if (nMissing) pList.push(nMissing + ' ' + _tr('Only on K1C'));
+      if (nMissing) pList.push(nMissing + ' ' + _tr('Only on Printer'));
       qSt.innerHTML = '<span style="background:#451a03;border:1px solid #d97706;color:#fde68a;padding:6px 14px;border-radius:999px;font-size:14.5px;font-weight:700;border-width:1.5px;display:inline-flex;align-items:center;gap:6px">&#9888; OrcaSlicer: ' + pList.join(' &middot; ') + '</span>';
     }
   }
@@ -615,7 +615,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
     const parts = [];
     if (nDiff) parts.push(`${nDiff} ${_tr('Differences')}`);
     if (nNew) parts.push(`${nNew} ${_tr('Only in Orca')}`);
-    if (nMissing) parts.push(`${nMissing} ${_tr('Only on K1C')}`);
+    if (nMissing) parts.push(`${nMissing} ${_tr('Only on Printer')}`);
     alertBar.innerHTML = `<span><b>OrcaSlicer:</b> ${parts.join(' &middot; ')}</span><span style="text-decoration:underline;font-weight:600">${_tr('Compare with OrcaSlicer (Diff)...')}</span>`;
   }
 }
@@ -712,7 +712,7 @@ async function checkOrcaDiffOnStartup() {
       const pList = [];
       if (nDiff) pList.push(nDiff + ' ' + _tr('Differences'));
       if (nNew) pList.push(nNew + ' ' + _tr('Only in Orca'));
-      if (nMissing) pList.push(nMissing + ' ' + _tr('Only on K1C'));
+      if (nMissing) pList.push(nMissing + ' ' + _tr('Only on Printer'));
       qSt.innerHTML = '<span style="background:#451a03;border:1px solid #d97706;color:#fde68a;padding:6px 14px;border-radius:999px;font-size:14.5px;font-weight:700;border-width:1.5px;display:inline-flex;align-items:center;gap:6px">&#9888; OrcaSlicer: ' + pList.join(' &middot; ') + '</span>';
     }
   }
@@ -733,7 +733,7 @@ async function checkOrcaDiffOnStartup() {
   const parts = [];
   if (nDiff) parts.push(`${nDiff} ${_tr('Differences')}`);
   if (nNew) parts.push(`${nNew} ${_tr('Only in Orca')}`);
-  if (nMissing) parts.push(`${nMissing} ${_tr('Only on K1C')}`);
+  if (nMissing) parts.push(`${nMissing} ${_tr('Only on Printer')}`);
   alertBar.innerHTML = `<span><b>OrcaSlicer:</b> ${parts.join(' &middot; ')}</span><span style="text-decoration:underline;font-weight:600">${_tr('Compare with OrcaSlicer (Diff)...')}</span>`;
 }
 setTimeout(checkOrcaDiffOnStartup, 1400);
