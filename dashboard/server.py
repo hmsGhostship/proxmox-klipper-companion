@@ -1135,6 +1135,34 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if p == "/api/orca_net_check":
+            from urllib.parse import parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            nd = (q.get("dir", [""])[0] or load_settings().get("orca_net_dir") or "").strip()
+            ok = bool(nd and os.path.isdir(nd) and os.access(nd, os.R_OK | os.W_OK))
+            cnt = len([f for f in os.listdir(nd) if f.lower().endswith(".json")]) if ok else 0
+            self._send_json(200, {"ok": ok, "dir": nd, "count": cnt})
+            return
+        if p == "/api/orca_net_files":
+            st = load_settings()
+            nd = (st.get("orca_net_dir") or "").strip()
+            if not nd or not os.path.isdir(nd):
+                self._send_json(200, {"ok": False, "error": "Network folder not found", "files": []})
+                return
+            out = []
+            for fn in sorted(os.listdir(nd)):
+                if not fn.lower().endswith(".json"):
+                    continue
+                if re.search(r"_\d{14}\.json$", fn, re.I) or re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-", fn, re.I):
+                    continue
+                fp = os.path.join(nd, fn)
+                if os.path.isfile(fp):
+                    try:
+                        out.append({"filename": fn, "content": open(fp, "r", encoding="utf-8-sig").read()})
+                    except Exception:
+                        pass
+            self._send_json(200, {"ok": True, "dir": nd, "files": out})
+            return
         if p == "/api/export_orca_json":
             import re
             from urllib.parse import parse_qs
@@ -1451,6 +1479,27 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception as _sme:
                         sm_res = {"error": str(_sme)}
                 self._send_json(200, {"ok": True, "added": added, "spoolman": sm_res})
+            elif p == "/api/orca_net_write":
+                st = load_settings()
+                nd = (st.get("orca_net_dir") or "").strip()
+                if not nd or not os.path.isdir(nd):
+                    self._send_json(400, {"ok": False, "error": "Network directory not available"})
+                    return
+                written = 0
+                for item in (body.get("files") or []):
+                    fn = os.path.basename(str(item.get("filename") or "").strip())
+                    if not fn.endswith(".json"):
+                        continue
+                    fp = os.path.join(nd, fn)
+                    with open(fp, "w", encoding="utf-8", newline="\n") as f:
+                        f.write(str(item.get("content") or ""))
+                    inf = fp[:-5] + ".info"
+                    if not os.path.exists(inf):
+                        with open(inf, "w", encoding="utf-8", newline="\n") as f:
+                            f.write("sync_info = \nuser_id = \nsetting_id = \nbase_id = \nupdated_time = 0\n")
+                    written += 1
+                self._send_json(200, {"ok": True, "written": written})
+                return
             elif p == "/api/import_orca":
                 files = body.get("files", [])
                 cfg_s = load_settings()
