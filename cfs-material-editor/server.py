@@ -1485,13 +1485,16 @@ class Handler(BaseHTTPRequestHandler):
                     full_name = raw_name or mtype
                     if full_name.lower().startswith(brand.lower() + " "):
                         full_name = full_name[len(brand)+1:].strip()
+                    m_id = re.search(r"\s*\((\d{5})\)\s*$", full_name)
+                    hint_id = m_id.group(1) if m_id else str(val(cfg, "filament_id", "")).strip()
+                    full_name = re.sub(r"\s*\(\d{5}\)\s*$", "", full_name).strip()
                     t_noz = val(cfg, "nozzle_temperature", "220")
                     t_ini = val(cfg, "nozzle_temperature_initial_layer", t_noz)
                     t_bed = val(cfg, "textured_plate_temp", val(cfg, "hot_plate_temp", "60"))
                     mvol = val(cfg, "filament_max_volumetric_speed", "15")
                     dens = val(cfg, "filament_density", "1.24")
                     dry_t = 80 if "ABS" in mtype.upper() or "ASA" in mtype.upper() else (65 if "PETG" in mtype.upper() else 50)
-                    match = next((it for it in items if _is_custom_id(it.get("base", {}).get("id", "")) and it["base"].get("brand","").lower() == brand.lower() and it["base"].get("name","").lower() == full_name.lower()), None)
+                    match = next((it for it in items if hint_id and str(it.get("base",{}).get("id","")) == hint_id), None) or next((it for it in items if _is_custom_id(it.get("base", {}).get("id", "")) and it["base"].get("brand","").lower() == brand.lower() and it["base"].get("name","").lower() == full_name.lower()), None)
                     odb = load_orca_db()
                     if match:
                         pid = str(match["base"]["id"])
