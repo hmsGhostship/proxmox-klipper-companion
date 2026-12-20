@@ -154,16 +154,19 @@ function _renderOrcaDiffBanner() {
       topBtn.textContent = _tr('Reload');
       topBtn.onclick = () => openOrcaDiffSmart();
       let pushAllBtn = document.getElementById('btnPushAllOrcaNet');
-      if (!pushAllBtn) {
+      const applyBtn = document.getElementById('btnApplyOrcaDiff');
+      if (!pushAllBtn && applyBtn && applyBtn.parentNode) {
         pushAllBtn = document.createElement('button');
         pushAllBtn.id = 'btnPushAllOrcaNet';
         pushAllBtn.type = 'button';
-        pushAllBtn.style.cssText = 'background:#1e3a8a;border:1px solid #3b82f6;color:#dbeafe;margin-right:6px';
-        topBtn.parentNode.insertBefore(pushAllBtn, topBtn);
+        pushAllBtn.style.cssText = 'background:#1e3a8a;border:1px solid #3b82f6;color:#dbeafe';
+        applyBtn.parentNode.insertBefore(pushAllBtn, applyBtn);
       }
-      pushAllBtn.style.display = 'inline-block';
-      pushAllBtn.textContent = _tr('Write All to Orca');
-      pushAllBtn.onclick = () => syncAllToOrcaNetwork();
+      if (pushAllBtn) {
+        pushAllBtn.style.display = 'inline-block';
+        pushAllBtn.textContent = _tr('Write All to Orca');
+        pushAllBtn.onclick = () => syncAllToOrcaNetwork();
+      }
     }
     const b = document.getElementById('orcaDiffPathBanner');
     const ts = new Date().toLocaleString();
