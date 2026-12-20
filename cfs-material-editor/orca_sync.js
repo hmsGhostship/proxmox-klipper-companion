@@ -121,7 +121,7 @@ document.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagati
     qRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#111827;border:1px solid #374151;border-radius:8px;padding:7px 12px;margin:8px 0;';
     qRow.innerHTML = '<button type="button" id="btnQuickOrcaDiff" onclick="openOrcaDiffSmart()" style="background:#1e3a8a;border:1px solid #3b82f6;color:#dbeafe;font-weight:600;padding:6px 12px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px">&#128269; <span>' + _tr('Compare with OrcaSlicer (Diff)...') + '</span></button>' +
       '<div id="orcaDiffQuickStatus" onclick="openOrcaDiffSmart()" style="font-size:14px;color:#9ca3af;cursor:pointer">' + _tr('Not compared with OrcaSlicer yet') + '</div>';
-    dz.parentNode.insertBefore(qRow, dz.nextSibling);
+    const barEl = document.querySelector('.bar') || dz; if (barEl && barEl.parentNode) barEl.parentNode.insertBefore(qRow, barEl.nextSibling);
   }
 })();
 
