@@ -373,7 +373,37 @@ function stageSingleDiffParam(idx, rIdx, dir) {
   r.dirty = r.rowsDetail.some(x => !!x.staged);
   openOrcaDiffDetail(idx);
 }
+function toggleRowDir(idx, dir, checked) {
+  const r = ORCA_DIFF_ROWS[idx];
+  if (!r) return;
+  if (dir === 'k1c') {
+    r.selToK1c = checked;
+    if (checked && !r.hasMixedDetail) r.selToOrca = false;
+  } else if (dir === 'orca') {
+    r.selToOrca = checked;
+    if (checked && !r.hasMixedDetail) r.selToK1c = false;
+  }
+  r.selected = !!r.selToK1c;
+  _refreshOrcaDiffListOnly();
+}
 function _updateOrcaDiffMainBtn() {
+  const rows = Array.isArray(ORCA_DIFF_ROWS) ? ORCA_DIFF_ROWS : [];
+  const hasAct = rows.some(r => (r.status==='diff'||r.status==='new'||r.status==='k1only') && !(r.o&&r.o.blocked));
+  const sw = document.getElementById('orcaDiffSelectAllWrap');
+  if (sw) sw.style.display = hasAct ? 'inline-flex' : 'none';
+  const btn = document.getElementById('btnApplyOrcaDiff');
+  const nK1 = rows.filter(r => r.selToK1c).length;
+  const nOr = rows.filter(r => r.selToOrca).length;
+  if (btn) {
+    btn.style.display = hasAct ? 'inline-block' : 'none';
+    btn.disabled = (nK1 + nOr) === 0;
+    btn.style.opacity = (nK1 + nOr) > 0 ? '1' : '0.4';
+    const pts = [];
+    if (nK1) pts.push(nK1 + ' → ' + _tr('Printer'));
+    if (nOr) pts.push(nOr + ' ← Orca');
+    btn.textContent = _tr('Sync Selected') + (pts.length ? ' (' + pts.join(', ') + ')' : '');
+  }
+  return;
   const allCbs = Array.from(document.querySelectorAll('.orcaDiffCb')).filter(c => c.style.display !== 'none');
   const selWrap = document.getElementById('orcaDiffSelectAllWrap');
   if (selWrap) selWrap.style.display = allCbs.length > 0 ? 'inline-flex' : 'none';

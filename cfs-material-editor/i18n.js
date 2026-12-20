@@ -323,3 +323,12 @@ it:{"Reload":"Ricarica","Network share mode active":"Modalità cartella di rete 
 nl:{"Reload":"Opnieuw laden","Network share mode active":"Netwerkmapmodus actief","Write All to Orca":"Alles naar Orca schrijven"},
 pl:{"Reload":"Odśwież","Network share mode active":"Tryb udziału sieciowego aktywny","Write All to Orca":"Zapisz wszystko do Orca"}
 };Object.keys(L).forEach(k=>{M[k]=Object.assign(M[k]||{},L[k]);});})();
+
+(function(){const M=window.__CFS_I18N_MAP||{};const L={
+de:{"Sync Selected":"Ausgewählte übertragen","Printer":"Drucker"},
+fr:{"Sync Selected":"Transférer la sélection","Printer":"Imprimante"},
+es:{"Sync Selected":"Transferir selección","Printer":"Impresora"},
+it:{"Sync Selected":"Trasferisci selezionati","Printer":"Stampante"},
+nl:{"Sync Selected":"Geselecteerde overzetten","Printer":"Printer"},
+pl:{"Sync Selected":"Prześlij zaznaczone","Printer":"Drukarka"}
+};Object.keys(L).forEach(k=>{M[k]=Object.assign(M[k]||{},L[k]);});})();
