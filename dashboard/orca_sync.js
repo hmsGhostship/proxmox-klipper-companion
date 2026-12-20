@@ -135,10 +135,20 @@ function _tr(s) {
   return s;
 }
 function _renderOrcaDiffBanner() {
+  const topBtn = document.getElementById('btnPickOrcaDiff');
   if (typeof SETTINGS !== 'undefined' && SETTINGS.orca_sync_mode === 'network') {
+    if (topBtn) {
+      topBtn.textContent = _tr('Reload');
+      topBtn.onclick = () => openOrcaDiffSmart();
+    }
     const b = document.getElementById('orcaDiffPathBanner');
-    if (b) b.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="color:#4ade80;font-size:12px"><b>Netzlaufwerk-Modus aktiv:</b> ${SETTINGS.orca_net_dir || '/mnt/omv_media/OrcaSlicer_Filaments'}</span><button type="button" onclick="openOrcaDiffSmart()" style="padding:4px 10px;font-size:12px">Neu einlesen</button></div>`;
+    const ts = new Date().toLocaleString();
+    if (b) b.innerHTML = `<span style="color:#4ade80;font-size:12px"><b>Netzlaufwerk-Modus aktiv:</b> ${SETTINGS.orca_net_dir || '/mnt/omv_media/OrcaSlicer_Filaments'}</span> <span style="color:#9ca3af;font-size:12px">(${ts})</span>`;
     return;
+  }
+  if (topBtn) {
+    topBtn.textContent = _tr('Choose Orca Folder...');
+    topBtn.onclick = () => pickOrcaDiffDir();
   }
   const b = document.getElementById('orcaDiffPathBanner');
   if (!b) return;
