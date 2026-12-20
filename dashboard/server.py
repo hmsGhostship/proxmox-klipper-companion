@@ -1144,6 +1144,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": ok, "dir": nd, "count": cnt})
             return
         if p == "/api/orca_net_files":
+            import re
             st = load_settings()
             nd = (st.get("orca_net_dir") or "").strip()
             if not nd or not os.path.isdir(nd):
