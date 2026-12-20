@@ -715,12 +715,10 @@ async function applySelectedOrcaDiffs() {
       if (typeof SETTINGS !== 'undefined' && SETTINGS.orca_sync_mode === 'network') {
         await fetch('api/orca_net_write', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({files: outFiles}) });
       } else {
-        outFiles.forEach(f => {
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob([f.content], {type: 'application/json'}));
-          a.download = f.filename;
-          a.click();
-        });
+        const a = document.createElement('a');
+        a.href = 'api/download_bat';
+        a.download = 'Get_Orca_Filaments.bat';
+        a.click();
       }
     }
   }
