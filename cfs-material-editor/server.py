@@ -892,15 +892,7 @@ def mark_pending(ids):
             cur.add(pid)
     with open(PENDING_FILE, "w", encoding="utf-8") as f:
         json.dump(sorted(cur), f)
-_s0, _s1 = _load_active_snapshot(), _build_db_snapshot()
-if not _s0:
-    _save_active_snapshot()
-else:
-    _p0 = get_pending()
-    _p1 = {x for x in _p0 if _s0.get(x) != _s1.get(x)}
-    if _p1 != _p0:
-        with open(PENDING_FILE, "w", encoding="utf-8") as _f:
-            json.dump(sorted(_p1), _f)
+
 
 
 def load_settings():
