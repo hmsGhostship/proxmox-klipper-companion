@@ -652,6 +652,9 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   }
   const order = { diff: 0, new: 1, k1only: 2, ok: 3 };
   ORCA_DIFF_ROWS.sort((a, b) => order[a.status] - order[b.status]);
+  window._refreshOrcaDiffListOnly = function() {
+    const listEl = document.getElementById('orcaDiffList');
+    if (!listEl) return;
   listEl.innerHTML = ORCA_DIFF_ROWS.map((r, idx) => {
     const canSync = (r.status === 'diff' || r.status === 'new') && !r.o.blocked;
     const idTxt = r.k && r.k.id ? ` &middot; <code>ID ${r.k.id}</code>` : ' &middot; <span style="color:#93c5fd">Neu</span>';
@@ -675,6 +678,9 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
     return `<div${clickAttr} style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111827;padding:8px 10px;border-radius:6px;border:1px solid #374151;${hasDetails?'cursor:pointer;':''}">` +
       `<span style="display:flex;align-items:center;gap:8px">${cb}<span>${title}${sub}</span></span>${badge}</div>`;
   }).join('');
+    _updateOrcaDiffMainBtn();
+  };
+  window._refreshOrcaDiffListOnly();
   document.getElementById('btnApplyOrcaDiff').style.display = (nDiff + nNew > 0) ? 'inline-block' : 'none';
   const qSt = document.getElementById('orcaDiffQuickStatus');
   if (qSt) {
