@@ -305,71 +305,31 @@ async function confirmOrcaDiffDetail() {
   const idx = window.__ODD_ACTIVE_IDX;
   const r = idx !== undefined ? ORCA_DIFF_ROWS[idx] : null;
   if (!r) return;
-  const toK1c = r.rowsDetail.filter(x => x.staged === 'to_k1c');
-  const toOrca = r.rowsDetail.filter(x => x.staged === 'to_orca');
-  if (toK1c.length && r.k) {
-    const it = (typeof ITEMS !== 'undefined'
-      ? ITEMS.find(x => String(x.id) === String(r.k.id)) : null) || r.k;
-    const orcaMerge = Object.assign({}, it.orca || {});
-    let noz = it.nozzle_temp || 220, nozi = it.nozzle_init || noz;
-    let bed = it.bed_temp || 60, vol = it.max_vol || 18, dens = it.density || 1.24;
-    toK1c.forEach(d => {
-      orcaMerge[d.key] = d.rawK1c;
-      if (d.key === 'nozzle_temperature') noz = d.rawK1c;
-      if (d.key === 'nozzle_temperature_initial_layer') nozi = d.rawK1c;
-      if (d.key === 'textured_plate_temp') bed = d.rawK1c;
-      if (d.key === 'filament_max_volumetric_speed') vol = d.rawK1c;
-      if (d.key === 'filament_density') dens = d.rawK1c;
-    });
-    const payload = {
-      id: it.id, brand: it.brand, name: it.name, type: it.type,
-      nozzle_temp: noz, nozzle_init: nozi, bed_temp: bed,
-      max_vol: vol, density: dens,
-      dry_temp: it.dry_temp || 55, dry_time: it.dry_time || 6, orca: orcaMerge
-    };
-    const res = await fetch('api/save', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify(payload)
-    });
-    const jr = await res.json();
-    if (!jr.ok) { alert(jr.error || 'Error'); return; }
-    if (typeof load === 'function') await load();
-  }
-  if (toOrca.length && r.o && r.o.raw) {
+  if (r.o && r.o.raw) {
     const cfg = typeof r.o.raw === 'string'
       ? JSON.parse(String(r.o.raw).replace(/^\uFEFF/, ''))
       : (r.o.raw.cfg || r.o.raw);
-    toOrca.forEach(d => {
-      cfg[d.key] = Array.isArray(cfg[d.key])
-        ? [String(d.rawOrca)] : String(d.rawOrca);
-      if (r.o.orca) r.o.orca[d.key] = String(d.rawOrca);
+    r.rowsDetail.forEach(d => {
+      if (d.staged === 'to_orca') {
+        cfg[d.key] = Array.isArray(cfg[d.key])
+          ? [String(d.rawOrca)] : String(d.rawOrca);
+        if (r.o.orca) r.o.orca[d.key] = String(d.rawOrca);
+      }
+      d.staged = null;
+      d.origOrca = null;
     });
-    const fn = r.o.fileName || `${r.o.brand} ${r.o.fullName}.json`;
-    const fh = window.__ORCA_FILE_HANDLES && window.__ORCA_FILE_HANDLES[fn];
-    let saved = false;
-    if (fh && fh.createWritable) {
-      try {
-        if ((await fh.requestPermission({ mode: 'readwrite' })) === 'granted') {
-          const w = await fh.createWritable();
-          await w.write(JSON.stringify(cfg, null, 4));
-          await w.close(); saved = true;
-        }
-      } catch (_) {}
-    }
-    if (!saved) {
-      const b = new Blob([JSON.stringify(cfg, null, 4)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = fn; a.click();
-    }
+    r.o.raw = JSON.stringify(cfg, null, 2);
+  } else {
+    r.rowsDetail.forEach(d => { d.staged = null; d.origOrca = null; });
   }
-  r.rowsDetail.forEach(d => { d.staged = null; d.origOrca = null; });
   r.dirty = false;
   r.diffs = r.rowsDetail.filter(x => x.diff)
     .map(x => `${x.param}: ${x.orca} vs ${x.k1c}`);
   r.status = r.diffs.length ? 'diff' : 'same';
   r.selected = true;
   renderOrcaDiffRows();
-  const dm = document.getElementById('orcaDiffDetailModal'); if (dm) dm.classList.remove('open');
+  const dm = document.getElementById('orcaDiffDetailModal');
+  if (dm) dm.classList.remove('open');
 }
 function closeOrcaDiffDetail() {
   const idx = window.__ODD_ACTIVE_IDX;
