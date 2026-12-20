@@ -414,7 +414,7 @@ function toggleRowDir(idx, dir, checked) {
 }
 function _updateOrcaDiffMainBtn() {
   const rows = Array.isArray(ORCA_DIFF_ROWS) ? ORCA_DIFF_ROWS : [];
-  const hasAct = rows.some(r => (r.status==='diff'||r.status==='new'||r.status==='k1only') && !(r.o&&r.o.blocked));
+  const hasAct = rows.some(r => (r.status==='diff'||r.status==='new'||r.status==='k1only'||r.detailLock) && !(r.o&&r.o.blocked));
   const sw = document.getElementById('orcaDiffSelectAllWrap');
   if (sw) sw.style.display = hasAct ? 'inline-flex' : 'none';
   const btn = document.getElementById('btnApplyOrcaDiff');
@@ -439,6 +439,7 @@ async function confirmOrcaDiffDetail() {
   r.selToK1c = nK > 0;
   r.selToOrca = nO > 0;
   r.hasMixedDetail = (nK > 0 && nO > 0);
+  r.detailLock = (nK > 0 || nO > 0) ? { k1c: nK > 0, orca: nO > 0 } : null;
   r.stagedSummary = [nK ? nK + ' → ' + _tr('Printer') : '', nO ? nO + ' ← Orca' : ''].filter(Boolean).join(' · ');
   r.selected = r.selToK1c;
   const m = document.getElementById('orcaDiffDetailModal');
@@ -664,8 +665,9 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       ? `<div style="font-size:11.5px;color:#fbbf24;margin-top:2px">${r.diffs.length} Unterschied${r.diffs.length>1?'e':''} &middot; <span style="text-decoration:underline;cursor:pointer">${_tr('Show details')} &#9656;</span></div>`
       : (hasDetails ? `<div style="font-size:11px;color:#9ca3af;margin-top:2px;cursor:pointer">${_tr('Compare all values')} &#9656;</div>` : '');
     const blk = r.o && r.o.blocked;
-    const cK = (r.status === 'diff' || r.status === 'new') && !blk;
-    const cO = (r.status === 'diff' || r.status === 'k1only') && !blk;
+    const dl = r.detailLock;
+    const cK = !blk && (dl ? dl.k1c : (r.status === 'diff' || r.status === 'new'));
+    const cO = !blk && (dl ? dl.orca : (r.status === 'diff' || r.status === 'k1only'));
     const pK = cK ? `<label onclick="event.stopPropagation()" style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer;border:1px solid ${r.selToK1c?'#22c55e':'#374151'};background:${r.selToK1c?'#14532d':'#1f2937'};color:${r.selToK1c?'#86efac':'#cbd5e1'}"><input type="checkbox" ${r.selToK1c?'checked':''} onchange="toggleRowDir(${idx},'k1c',this.checked)">→ ${_tr('Printer')}</label>` : '';
     const pO = cO ? `<label onclick="event.stopPropagation()" style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer;border:1px solid ${r.selToOrca?'#38bdf8':'#374151'};background:${r.selToOrca?'#0c4a6e':'#1f2937'};color:${r.selToOrca?'#7dd3fc':'#cbd5e1'}"><input type="checkbox" ${r.selToOrca?'checked':''} onchange="toggleRowDir(${idx},'orca',this.checked)">← Orca</label>` : '';
     const cb = (pK || pO) ? `<span style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0">${pK}${pO}</span>` : '';
