@@ -329,7 +329,7 @@ async function applySingleDiffParam(idx, rIdx, dir) {
   r.diffs = r.rowsDetail.filter(x => x.diff)
     .map(x => `${x.param}: ${x.orca} vs ${x.k1c}`);
   if (!r.diffs.length) r.status = 'same';
-  renderOrcaDiffRows(); openOrcaDiffDetail(idx);
+  r.selected = true; r.dirty = true; renderOrcaDiffRows(); openOrcaDiffDetail(idx);
 }
 function openOrcaDiffDetail(idx) {
   const r = ORCA_DIFF_ROWS[idx];
@@ -355,7 +355,10 @@ function openOrcaDiffDetail(idx) {
       '<div style="display:flex;justify-content:flex-end;margin-top:12px">' +
       '<button type="button" class="ok" ' +
       'onclick="document.getElementById(\'orcaDiffDetailModal\').classList.remove(\'open\')">' +
-      `${_tr('Close')}</button></div></div>`;
+      `${_tr('Close')}</button>` +
+      '<button type="button" id="oddApplyBtn" class="ok" disabled ' +
+      'style="margin-left:8px;opacity:0.45" onclick="confirmOrcaDiffDetail()">' +
+      `${_tr('Apply')}</button></div></div>`;
     document.body.appendChild(m);
   }
   const t0 = r.o ? `${r.o.brand} ${r.o.fullName}` : `${r.k.brand} ${r.k.name}`;
@@ -389,6 +392,9 @@ function openOrcaDiffDetail(idx) {
       `<td style="padding:4px 6px;text-align:center;white-space:nowrap">${btns}</td>` +
       `<td style="padding:6px 8px">${d.k1c}</td></tr>`;
   }).join('');
+  window.__ODD_ACTIVE_IDX = idx;
+  const ab = document.getElementById('oddApplyBtn');
+  if (ab) { ab.disabled = !r.dirty; ab.style.opacity = r.dirty ? '1' : '0.45'; }
   m.classList.add('open');
 }
 

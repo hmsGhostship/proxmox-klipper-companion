@@ -304,3 +304,6 @@ nl:{"Setting Overrides":"Instellingen overschrijven","Advanced":"Geavanceerd"}
 (function(){const M=window.__CFS_I18N_MAP||{};const K={
 de:{"Default (Printer)":"Standard (Drucker)"},fr:{"Default (Printer)":"Défaut (imprimante)"},es:{"Default (Printer)":"Predeterminado (impresora)"},it:{"Default (Printer)":"Predefinito (stampante)"},nl:{"Default (Printer)":"Standaard (printer)"}
 };Object.keys(K).forEach(k=>{M[k]=Object.assign(M[k]||{},K[k]);});})();
+(function(){const M=window.__CFS_I18N_MAP||{};const L={
+de:{"Apply":"Übernehmen"},fr:{"Apply":"Appliquer"},es:{"Apply":"Aplicar"},it:{"Apply":"Applica"},nl:{"Apply":"Toepassen"}
+};Object.keys(L).forEach(k=>{M[k]=Object.assign(M[k]||{},L[k]);});})();
