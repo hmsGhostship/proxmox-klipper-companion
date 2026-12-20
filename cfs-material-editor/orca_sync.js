@@ -13,7 +13,7 @@ async function openOrcaPreviewFromFiles(fileArr){
   ORCA_CANDIDATES = [];
   for(const f of jsonFiles){
     try{
-      const raw = await f.text(), cfg = JSON.parse(raw);
+      const raw = await f.text(), cfg = JSON.parse(String(raw).replace(/^\uFEFF/, ''));
       if(cfg.type && cfg.type !== 'filament') continue;
       const rawName = String(_orcaPick(cfg, 'name', f.name.replace(/\.json$/i,''))).split('@')[0].trim(), inh = String(_orcaPick(cfg, 'inherits', '')).split('@')[0].trim();
       let mtype = String(_orcaPick(cfg, 'filament_type', '')).trim(), probe = `${mtype} ${rawName} ${inh}`;
@@ -245,7 +245,7 @@ async function runOrcaDiffFromFiles(fileArr) {
   const parsedEntries = [];
   for (const f of jsonFiles) {
     try {
-      const raw = await f.text(), cfg = JSON.parse(raw);
+      const raw = await f.text(), cfg = JSON.parse(String(raw).replace(/^\uFEFF/, ''));
       if (cfg.type && cfg.type !== 'filament') continue;
       const rawName = String(_orcaPick(cfg, 'name', f.name.replace(/\.json$/i, ''))).split('@')[0].trim();
       const inh = String(_orcaPick(cfg, 'inherits', '')).split('@')[0].trim();
