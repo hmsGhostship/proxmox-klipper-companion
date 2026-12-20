@@ -184,22 +184,36 @@
   </div>
 </div></div>
 <div id="modal" class="modal" onclick="if(event.target===this)closeM()">
-  <div class="box">
-    <h2 id="mTitle" style="margin:0">Edit Filament</h2>
-    <div id="f_cfs_warn" style="display:none;padding:8px 10px;border:1px solid #b45309;border-radius:6px;font-size:12px;line-height:1.4"></div>
-    <div class="grid">
+  <div class="box" style="max-width:740px;height:78vh;max-height:740px;display:flex;flex-direction:column;overflow:hidden">
+    <div style="flex-shrink:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <h2 id="mTitle" style="margin:0">Edit Filament</h2>
+        <button type="button" style="font-size:12px;padding:5px 10px" onclick="_applyOrcaDefaultsToModal(true)">↻ Load Orca defaults for material type</button>
+      </div>
+      <div id="f_cfs_warn" style="display:none;padding:8px 10px;border:1px solid #b45309;border-radius:6px;font-size:12px;line-height:1.4;margin-bottom:8px"></div>
+      <div id="f_orca_tabs" style="display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px">
+        <button type="button" class="pri" data-otab="filament" onclick="_switchOrcaTab('filament')">Filament</button>
+        <button type="button" data-otab="cooling" onclick="_switchOrcaTab('cooling')">Cooling</button>
+        <button type="button" data-otab="overrides" onclick="_switchOrcaTab('overrides')">Setting Overrides</button>
+        <button type="button" data-otab="advanced" onclick="_switchOrcaTab('advanced')">Advanced</button>
+      </div>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding-right:4px;align-content:start">
+    <div id="otab_filament" class="grid otab-pane">
       <label>ID (Auto)<input id="f_id" placeholder="04303" readonly style="opacity:0.75;cursor:not-allowed"></label>
-      <label>Material Type<select id="f_type" onchange="if(!document.getElementById('f_id').disabled){const nid=_calcNextTypeId(this.value);document.getElementById('f_id').value=nid;document.getElementById('f_id').placeholder=nid;}_updateCfsWarn(this.value);"><option>PLA</option><option>PLA+</option><option>PLA Pro</option><option>PLA Matte</option><option>PLA-Silk</option><option>PLA HighSpeed</option><option>PLA Tough</option><option>PLA Wood</option><option>PLA Marble</option><option>PLA Glow</option><option>PLA Transparent</option><option>PLA Aero</option><option>PLA-CF</option><option>PLA-GF</option><option>PETG</option><option>PETG+</option><option>PETG Pro</option><option>PETG Matte</option><option>PETG HighSpeed</option><option>PETG Transparent</option><option>PCTG</option><option>PETG-CF</option><option>PETG-GF</option><option>ABS</option><option>ABS+</option><option>ABS Pro</option><option>ABS HighSpeed</option><option>ABS-CF</option><option>ABS-GF</option><option>ASA</option><option>ASA HighSpeed</option><option>ASA-CF</option><option>ASA-GF</option><option>TPU</option><option>TPU 95A</option><option>TPU 85A</option><option>TPU 98A</option><option>TPU HighSpeed</option><option>TPE</option><option>PA</option><option>PA6</option><option>PA12</option><option>PAHT</option><option>PA-CF</option><option>PA6-CF</option><option>PA12-CF</option><option>PA-GF</option><option>PC</option><option>PC-ABS</option><option>PC-PBT</option><option>PC-CF</option><option>PET</option><option>PET-CF</option><option>HIPS</option><option>PP</option><option>PP-CF</option><option>PP-GF</option><option>PVA</option><option>BVOH</option><option>POM</option><option>PVB</option></select></label>
+      <label>Material Type<select id="f_type" onchange="if(!document.getElementById('f_id').disabled){const nid=_calcNextTypeId(this.value);document.getElementById('f_id').value=nid;document.getElementById('f_id').placeholder=nid;}_updateCfsWarn(this.value);if(document.getElementById('mTitle').textContent==='New Filament')_applyOrcaDefaultsToModal(false);"><option>PLA</option><option>PLA+</option><option>PLA Pro</option><option>PLA Matte</option><option>PLA-Silk</option><option>PLA HighSpeed</option><option>PLA Tough</option><option>PLA Wood</option><option>PLA Marble</option><option>PLA Glow</option><option>PLA Transparent</option><option>PLA Aero</option><option>PLA-CF</option><option>PLA-GF</option><option>PETG</option><option>PETG+</option><option>PETG Pro</option><option>PETG Matte</option><option>PETG HighSpeed</option><option>PETG Transparent</option><option>PCTG</option><option>PETG-CF</option><option>PETG-GF</option><option>ABS</option><option>ABS+</option><option>ABS Pro</option><option>ABS HighSpeed</option><option>ABS-CF</option><option>ABS-GF</option><option>ASA</option><option>ASA HighSpeed</option><option>ASA-CF</option><option>ASA-GF</option><option>TPU</option><option>TPU 95A</option><option>TPU 85A</option><option>TPU 98A</option><option>TPU HighSpeed</option><option>TPE</option><option>PA</option><option>PA6</option><option>PA12</option><option>PAHT</option><option>PA-CF</option><option>PA6-CF</option><option>PA12-CF</option><option>PA-GF</option><option>PC</option><option>PC-ABS</option><option>PC-PBT</option><option>PC-CF</option><option>PET</option><option>PET-CF</option><option>HIPS</option><option>PP</option><option>PP-CF</option><option>PP-GF</option><option>PVA</option><option>BVOH</option><option>POM</option><option>PVB</option></select></label>
       <label>Brand / Vendor<input id="f_brand" placeholder="Sunlu"></label>
       <label>Profile Name<input id="f_name" placeholder="HighSpeed PLA"></label>
-      <label>Nozzle (°C)<input id="f_noz" type="number" value="215"></label>
-      <label>Nozzle 1st Layer (°C)<input id="f_nozi" type="number" value="220"></label>
-      <label>Bed Temp (°C)<input id="f_bed" type="number" value="60"></label>
-      <label>Max Volumetric Speed (mm³/s)<input id="f_vol" type="number" step="0.5" value="18"></label>
+      <div id="otab_filament_extra" class="full grid" style="margin-top:0"></div>
       <label>Drying Temp (°C)<input id="f_dryt" type="number" value="55"></label>
       <label>Drying Time (h)<input id="f_dryh" type="number" value="6"></label>
+      <input id="f_noz" type="hidden"><input id="f_nozi" type="hidden"><input id="f_bed" type="hidden"><input id="f_vol" type="hidden">
     </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+    <div id="otab_cooling" class="grid otab-pane" style="display:none"></div>
+    <div id="otab_overrides" class="grid otab-pane" style="display:none"></div>
+    <div id="otab_advanced" class="grid otab-pane" style="display:none"></div>
+    </div>
+    <div style="flex-shrink:0;display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #2a3140">
       <button onclick="closeM()">Cancel</button>
       <button class="pri" onclick="saveItem()">Save</button>
     </div>
@@ -374,7 +388,7 @@ async function reloadCfsService(){
 async function load(){
   const r=await (await fetch('api/materials')).json();
   if(!r.ok)return alert(r.error);
-  ITEMS=r.items;SETTINGS=r.settings||SETTINGS;applySettingsUI();checkSpoolmanOnline();$('btnBak').style.display=r.has_backup?'inline-block':'none';const rb=$('rebootBanner');if(rb){const show=(r.pending_count>0||r.auto_restart_queued);rb.style.display=show?'flex':'none';const rbt=$('rebootBannerText');const tr=(typeof t==='function')?t:(x=>x);if(rbt)rbt.textContent=r.auto_restart_queued?tr('Print active – CFS service reload queued for after print.'):tr('CFS service reload required to activate new profiles.');}
+  ITEMS=r.items;SETTINGS=r.settings||SETTINGS;window.ORCA_SPECS=r.orca_specs||[];window.ORCA_TEMPLATES=r.orca_templates||{};applySettingsUI();checkSpoolmanOnline();$('btnBak').style.display=r.has_backup?'inline-block':'none';const rb=$('rebootBanner');if(rb){const show=(r.pending_count>0||r.auto_restart_queued);rb.style.display=show?'flex':'none';const rbt=$('rebootBannerText');const tr=(typeof t==='function')?t:(x=>x);if(rbt)rbt.textContent=r.auto_restart_queued?tr('Print active – CFS service reload queued for after print.'):tr('CFS service reload required to activate new profiles.');}
   const brands=[...new Set(ITEMS.map(x=>x.brand))].sort();
   const types=[...new Set(ITEMS.map(x=>x.type))].sort();
   $('fBrand').innerHTML='<option value="">All Brands</option>'+brands.map(b=>`<option>${b}</option>`).join('');
@@ -429,7 +443,58 @@ function _updateCfsWarn(mtype){
     box.textContent=(typeof tr==='function'?tr(msg):msg);
   } else { box.style.display='none'; }
 }
-function openNew(){$('mTitle').textContent='New Filament';$('f_id').value=_calcNextTypeId($('f_type').value);$('f_id').disabled=false;$('f_brand').value='';$('f_name').value='';_updateCfsWarn($('f_type').value);$('modal').classList.add('open')}
+function _switchOrcaTab(tab){
+  document.querySelectorAll('.otab-pane').forEach(el=>el.style.display='none');
+  const pane=document.getElementById('otab_'+tab); if(pane)pane.style.display='grid';
+  document.querySelectorAll('#f_orca_tabs button').forEach(b=>b.classList.toggle('pri',b.dataset.otab===tab));
+}
+function _getOrcaDefaultsClient(mtype){
+  const out={}; (window.ORCA_SPECS||[]).forEach(s=>out[s[0]]=s[1]);
+  const u=String(mtype||'PLA').trim().toUpperCase();
+  const tpls=window.ORCA_TEMPLATES||{};
+  let key='PLA';
+  for(const k of ['PLA-CF','PLA-GF','PETG-CF','PETG-GF','PA-CF','PA6-CF','PA12-CF','PA-GF']){ if(u.startsWith(k)){ key=k.replace('-GF','-CF').replace('PA6-','PA-').replace('PA12-','PA-'); break; } }
+  if(key==='PLA'){ for(const k of ['PLA','PETG','PCTG','ABS','ASA','TPU','TPE','PA','PC']){ if(u.startsWith(k)){ key=(k==='PCTG'?'PETG':(k==='TPE'?'TPU':k)); break; } } }
+  return Object.assign(out, tpls[key]||tpls['PLA']||{});
+}
+function _renderOrcaFields(orcaObj){
+  const targets={filament:$('otab_filament_extra'),cooling:$('otab_cooling'),overrides:$('otab_overrides'),advanced:$('otab_advanced')};
+  Object.values(targets).forEach(el=>{if(el)el.innerHTML='';});
+  (window.ORCA_SPECS||[]).forEach(([k,defVal,isBool,lbl,grp])=>{
+    if(!targets[grp])return;
+    const val=(orcaObj&&orcaObj[k]!==undefined&&orcaObj[k]!==null)?String(orcaObj[k]):String(defVal);
+    if(grp==='advanced'){
+      targets[grp].innerHTML+=`<label class="full">${lbl}<textarea data-orca-key="${k}" rows="4" style="background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace;font-size:12px">${val.replace(/</g,'&lt;')}</textarea></label>`;
+    }else if(isBool){
+      targets[grp].innerHTML+=`<label style="flex-direction:row;align-items:center;gap:8px;color:#e2e8f0;padding-top:18px"><input type="checkbox" data-orca-key="${k}" data-orca-bool="1" ${val==='1'?'checked':''} style="width:16px;height:16px"><span>${lbl}</span></label>`;
+    }else{
+      targets[grp].innerHTML+=`<label>${lbl}<input data-orca-key="${k}" value="${val.replace(/"/g,'&quot;')}"></label>`;
+    }
+  });
+}
+function _collectOrcaFields(){
+  const o={};
+  document.querySelectorAll('[data-orca-key]').forEach(el=>{
+    const k=el.dataset.orcaKey;
+    o[k]=el.dataset.orcaBool?(el.checked?'1':'0'):el.value;
+  });
+  $('f_noz').value=o.nozzle_temperature||'220';
+  $('f_nozi').value=o.nozzle_temperature_initial_layer||$('f_noz').value;
+  $('f_bed').value=o.textured_plate_temp||'60';
+  $('f_vol').value=o.filament_max_volumetric_speed||'18';
+  return o;
+}
+function _applyOrcaDefaultsToModal(ask){
+  if(ask&&!confirm('Alle Felder mit den OrcaSlicer-Standardwerten für '+$('f_type').value+' überschreiben?'))return;
+  const d=_getOrcaDefaultsClient($('f_type').value);
+  $('f_noz').value=d.nozzle_temperature||220;
+  $('f_nozi').value=d.nozzle_temperature_initial_layer||d.nozzle_temperature||220;
+  $('f_bed').value=d.textured_plate_temp||60;
+  $('f_vol').value=d.filament_max_volumetric_speed||18;
+  _renderOrcaFields(d);
+  if(ask&&typeof msg==='function')msg('Orca-Standards für '+$('f_type').value+' geladen');
+}
+function openNew(){$('mTitle').textContent='New Filament';$('f_id').value=_calcNextTypeId($('f_type').value);$('f_id').disabled=false;$('f_brand').value='';$('f_name').value='';_updateCfsWarn($('f_type').value);_switchOrcaTab('filament');_applyOrcaDefaultsToModal(false);$('modal').classList.add('open')}
 function openEditById(id,clone){const x=ITEMS.find(i=>String(i.id)===String(id));if(x)openEdit(x,clone);}
 function openEdit(x,clone){
   $('mTitle').textContent=clone?'Clone Filament':'Edit Filament';
@@ -437,11 +502,16 @@ function openEdit(x,clone){
   $('f_brand').value=x.brand;$('f_name').value=clone?x.name+' Copy':x.name;$('f_type').value=x.type;
   $('f_noz').value=x.nozzle_temp;$('f_nozi').value=x.nozzle_init||x.nozzle_temp;$('f_bed').value=x.bed_temp;
   $('f_vol').value=x.max_vol;$('f_dryt').value=x.dry_temp||55;$('f_dryh').value=x.dry_time||6;_updateCfsWarn(x.type);
+  _switchOrcaTab('filament');
+  const cleanOrca={}; Object.entries(x.orca||{}).forEach(([k,v])=>{ if(v!==null&&v!==undefined&&String(v).trim()!=='') cleanOrca[k]=v; });
+  const mergedOrca=Object.assign(_getOrcaDefaultsClient(x.type), cleanOrca);
+  _renderOrcaFields(mergedOrca);
   $('modal').classList.add('open');
 }
 function closeM(){$('modal').classList.remove('open')}
 async function saveItem(){
-  const p={id:$('f_id').value,brand:$('f_brand').value,name:$('f_name').value,type:$('f_type').value,nozzle_temp:$('f_noz').value,nozzle_init:$('f_nozi').value,bed_temp:$('f_bed').value,max_vol:$('f_vol').value,dry_temp:$('f_dryt').value,dry_time:$('f_dryh').value};
+  const orcaObj=_collectOrcaFields();
+  const p={id:$('f_id').value,brand:$('f_brand').value,name:$('f_name').value,type:$('f_type').value,nozzle_temp:$('f_noz').value,nozzle_init:$('f_nozi').value,bed_temp:$('f_bed').value,max_vol:$('f_vol').value,density:orcaObj.filament_density||1.24,dry_temp:$('f_dryt').value,dry_time:$('f_dryh').value,orca:orcaObj};
   const r=await (await fetch('api/save',{method:'POST',body:JSON.stringify(p)})).json();
   if(!r.ok)return alert(r.error);
   closeM();

@@ -128,7 +128,7 @@ if [[ "$SERVICES" == *"CFS_EDITOR"* ]]; then
     K1C_MP=$(whiptail --inputbox "K1C Moonraker Port:" 8 50 "7126" 3>&1 1>&2 2>&3) || exit 0
     mkdir -p "$HOME/cfs-material-editor/material_database"
     BASE_URL="https://githubusercontent.com"
-    for fn in server.py index.html i18n.js orca_sync.js Get_Orca_Filaments.bat Send_Filament_to_K1C.bat material_database/K1C_CFS-C.json; do
+    for fn in orca_defaults.py server.py index.html i18n.js orca_sync.js Get_Orca_Filaments.bat Send_Filament_to_K1C.bat material_database/K1C_CFS-C.json; do
         curl -fsSL "$BASE_URL/$fn" -o "$HOME/cfs-material-editor/$fn"
     done
     printf '{"printer_ip": "%s", "moonraker_port": %s, "bridge_port": 8089}\n' "$K1C_IP" "$K1C_MP" > "$HOME/cfs-material-editor/printer.json"

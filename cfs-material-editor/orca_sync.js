@@ -120,7 +120,7 @@ document.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagati
     qRow.id = 'orcaDiffQuickRow';
     qRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#111827;border:1px solid #374151;border-radius:8px;padding:7px 12px;margin:8px 0;';
     qRow.innerHTML = '<button type="button" id="btnQuickOrcaDiff" onclick="openOrcaDiffSmart()" style="background:#1e3a8a;border:1px solid #3b82f6;color:#dbeafe;font-weight:600;padding:6px 12px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px">&#128269; <span>' + _tr('Compare with OrcaSlicer (Diff)...') + '</span></button>' +
-      '<div id="orcaDiffQuickStatus" onclick="openOrcaDiffSmart()" style="font-size:14px;color:#9ca3af;cursor:pointer">Noch nicht mit OrcaSlicer verglichen</div>';
+      '<div id="orcaDiffQuickStatus" onclick="openOrcaDiffSmart()" style="font-size:14px;color:#9ca3af;cursor:pointer">' + _tr('Not compared with OrcaSlicer yet') + '</div>';
     dz.parentNode.insertBefore(qRow, dz.nextSibling);
   }
 })();
@@ -128,7 +128,8 @@ document.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagati
 
 let ORCA_DIFF_ROWS = [];
 function _tr(s) {
-  const m = (window.__CFS_I18N_MAP && typeof CUR_LANG !== 'undefined') ? window.__CFS_I18N_MAP[CUR_LANG] : null;
+  const lang = (typeof CUR_LANG !== 'undefined' && CUR_LANG) ? CUR_LANG : ((document.documentElement.lang || localStorage.getItem('cfs_editor_lang') || 'en').slice(0,2).toLowerCase());
+  const m = window.__CFS_I18N_MAP ? window.__CFS_I18N_MAP[lang] : null;
   if (m && m[s]) return m[s];
   if (typeof t === 'function') { const r = t(s); if (r && r !== s) return r; }
   return s;
@@ -262,7 +263,12 @@ async function runOrcaDiffFromFiles(fileArr) {
       const bed = Number(_orcaPick(cfg, 'textured_plate_temp', defBed)) || defBed;
       const flow = Number(_orcaPick(cfg, 'filament_max_volumetric_speed', 15)) || 15;
       const dens = Number(_orcaPick(cfg, 'filament_density', 1.24)) || 1.24;
-      parsedEntries.push({ raw, brand, fullName, mtype, noz, noz1, bed, flow, dens, blocked: _checkCfsAllowed(probe) });
+      const orcaFlat = {};
+      Object.keys(cfg || {}).forEach(k => {
+        const v = cfg[k];
+        orcaFlat[k] = Array.isArray(v) ? (v.length ? String(v[0]) : '') : (v !== null && v !== undefined ? String(v) : '');
+      });
+      parsedEntries.push({ raw, brand, fullName, mtype, noz, noz1, bed, flow, dens, orca: orcaFlat, blocked: _checkCfsAllowed(probe) });
     } catch (e) {}
   }
   const tsNow = new Date().toLocaleString();
@@ -281,14 +287,18 @@ function openOrcaDiffDetail(idx) {
     m.className = 'modal';
     m.style.zIndex = '950';
     m.onclick = (e) => { if (e.target === m) m.classList.remove('open'); };
-    m.innerHTML = `<div class="box" style="max-width:540px"><h3 id="oddTitle" style="margin:0 0 6px"></h3><div id="oddSub" style="font-size:12px;color:#9ca3af;margin-bottom:10px"></div><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="border-bottom:1px solid #374151;color:#9ca3af;text-align:left"><th style="padding:6px">Parameter</th><th style="padding:6px">OrcaSlicer</th><th style="padding:6px">K1C Drucker</th></tr></thead><tbody id="oddBody"></tbody></table><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" class="ok" onclick="document.getElementById('orcaDiffDetailModal').classList.remove('open')">Schließen</button></div></div>`;
+    m.innerHTML = `<div class="box" style="max-width:640px;max-height:84vh;display:flex;flex-direction:column"><h3 id="oddTitle" style="margin:0 0 6px"></h3><div id="oddSub" style="font-size:12px;color:#9ca3af;margin-bottom:10px"></div><div style="overflow-y:auto;flex:1;border:1px solid #1f2937;border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead style="position:sticky;top:0;background:#1b202b"><tr style="border-bottom:1px solid #374151;color:#9ca3af;text-align:left"><th style="padding:7px">Parameter</th><th style="padding:7px">OrcaSlicer</th><th style="padding:7px">${_tr('K1C Printer')}</th></tr></thead><tbody id="oddBody"></tbody></table></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="ok" onclick="document.getElementById('orcaDiffDetailModal').classList.remove('open')">${_tr('Close')}</button></div></div>`;
     document.body.appendChild(m);
   }
   document.getElementById('oddTitle').innerHTML = `${r.o.brand} ${r.o.fullName} <code style="font-size:12px">ID ${r.k.id}</code>`;
-  document.getElementById('oddSub').textContent = r.diffs.length ? `${r.diffs.length} Abweichung(en) gefunden` : 'Alle verglichenen Werte stimmen überein';
+  document.getElementById('oddSub').textContent = r.diffs.length ? `${r.diffs.length} ${_tr('difference(s) found')}` : _tr('All compared values match');
+  const grpNames = { filament: 'Filament', cooling: _tr('Cooling'), overrides: _tr('Setting Overrides'), advanced: _tr('Advanced') };
+  let lastGrp = '';
   document.getElementById('oddBody').innerHTML = r.rowsDetail.map(d => {
+    let hdr = '';
+    if (d.grp && d.grp !== lastGrp) { lastGrp = d.grp; hdr = `<tr style="background:#111827;color:#93c5fd;font-weight:700"><td colspan="3" style="padding:6px 8px">${grpNames[d.grp] || d.grp}</td></tr>`; }
     const bg = d.diff ? 'background:rgba(245,158,11,0.14);color:#fde68a;font-weight:600;' : 'color:#cbd5e1;';
-    return `<tr style="border-bottom:1px solid #1f2937;${bg}"><td style="padding:7px 6px">${d.param}</td><td style="padding:7px 6px">${d.orca}</td><td style="padding:7px 6px">${d.k1c}</td></tr>`;
+    return hdr + `<tr style="border-bottom:1px solid #1f2937;${bg}"><td style="padding:6px 8px">${d.param}</td><td style="padding:6px 8px">${d.orca}</td><td style="padding:6px 8px">${d.k1c}</td></tr>`;
   }).join('');
   m.classList.add('open');
 }
@@ -310,7 +320,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   for (const it of allItems) {
     if (!it) continue;
     const key = `${String(it.brand||'').toLowerCase()}|${String(it.name||'').toLowerCase()}`;
-    const obj = { id: it.id, custom: !!it.custom, brand: it.brand || '', name: it.name || '', type: it.type || '', nozzle: Number(it.nozzle_temp ?? 0), nozzle1: Number(it.nozzle_temp_initial ?? it.nozzle_temp ?? 0), bed: Number(it.bed_temp ?? 0), flow: Number(it.max_vol ?? 0), dens: Number(it.density ?? 1.24) };
+    const obj = { id: it.id, custom: !!it.custom, brand: it.brand || '', name: it.name || '', type: it.type || '', nozzle: Number(it.nozzle_temp ?? 0), nozzle1: Number(it.nozzle_temp_initial ?? it.nozzle_temp ?? 0), bed: Number(it.bed_temp ?? 0), flow: Number(it.max_vol ?? 0), dens: Number(it.density ?? 1.24), orca: it.orca || {} };
     if (!k1Map.has(key) || it.custom) k1Map.set(key, obj);
     const bLow = String(it.brand||'').toLowerCase(), nLow = String(it.name||'').toLowerCase();
     if (bLow && nLow.startsWith(bLow + ' ')) {
@@ -344,14 +354,38 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       if (k.id) matchedK1Ids.add(String(k.id));
       k1Map.delete(key);
       const diffs = [];
+      const oFull = Object.assign((typeof _getOrcaDefaultsClient === 'function' ? _getOrcaDefaultsClient(o.mtype) : {}), o.orca || {});
+      oFull.nozzle_temperature = String(o.noz);
+      oFull.nozzle_temperature_initial_layer = String(o.noz1 || o.noz);
+      oFull.textured_plate_temp = String(o.bed);
+      oFull.textured_plate_temp_initial_layer = String(o.bed);
+      oFull.filament_max_volumetric_speed = String(o.flow);
+      oFull.filament_density = String(o.dens || 1.24);
+      const kFull = Object.assign((typeof _getOrcaDefaultsClient === 'function' ? _getOrcaDefaultsClient(k.type || o.mtype) : {}), k.orca || {});
+      kFull.nozzle_temperature = String(k.nozzle);
+      kFull.nozzle_temperature_initial_layer = String(k.nozzle1 || k.nozzle);
+      kFull.textured_plate_temp = String(k.bed);
+      kFull.textured_plate_temp_initial_layer = String(k.bed);
+      kFull.filament_max_volumetric_speed = String(k.flow);
+      kFull.filament_density = String(k.dens || 1.24);
       const rowsDetail = [
-        { param: 'Materialtyp', orca: o.mtype, k1c: k.type || '-', diff: String(o.mtype||'').toUpperCase() !== String(k.type||'').toUpperCase() },
-        { param: 'Düse (1st Layer)', orca: (o.noz1 || o.noz) + ' °C', k1c: (k.nozzle1 || k.nozzle) + ' °C', diff: Math.abs((o.noz1 || o.noz) - Number(k.nozzle1 || k.nozzle || 0)) >= 1 },
-        { param: 'Düse (Other Layers)', orca: o.noz + ' °C', k1c: k.nozzle + ' °C', diff: Math.abs(o.noz - Number(k.nozzle||0)) >= 1 },
-        { param: 'Bett (Textured PEI)', orca: o.bed + ' °C', k1c: k.bed + ' °C', diff: Math.abs(o.bed - Number(k.bed||0)) >= 1 },
-        { param: 'Max. Fluss (Volumetric)', orca: o.flow + ' mm³/s', k1c: k.flow + ' mm³/s', diff: Math.abs(o.flow - Number(k.flow||0)) >= 0.5 },
-        { param: 'Dichte', orca: Number(o.dens||1.24).toFixed(2) + ' g/cm³', k1c: Number(k.dens||1.24).toFixed(2) + ' g/cm³', diff: Math.abs(Number(o.dens||1.24) - Number(k.dens||1.24)) >= 0.03 }
+        { param: _tr('Material Type'), orca: o.mtype, k1c: k.type || '-', diff: String(o.mtype||'').toUpperCase() !== String(k.type||'').toUpperCase(), grp: 'filament' }
       ];
+      (window.ORCA_SPECS || []).forEach(([sk, defV, isBool, sLbl, sGrp]) => {
+        const ov = String(oFull[sk] !== undefined ? oFull[sk] : defV).trim();
+        const kv = String(kFull[sk] !== undefined ? kFull[sk] : defV).trim();
+        const oIsNil = (ov === '' || ov === 'nil');
+        const kIsNil = (kv === '' || kv === 'nil');
+        let isD = (oIsNil !== kIsNil) ? false : (ov !== kv);
+        if (sk === 'filament_start_gcode' || sk === 'filament_end_gcode') {
+          if (!ov || /^;filament (start|end) gcode\s*$/i.test(kv.trim())) isD = false;
+        }
+        if (!isD && !oIsNil && !kIsNil && !isBool && !isNaN(parseFloat(ov)) && !isNaN(parseFloat(kv)) && !String(ov).endsWith('%')) {
+          isD = Math.abs(parseFloat(ov) - parseFloat(kv)) >= 0.01;
+        }
+        const fmtV = v => (v === '' || v === 'nil') ? _tr('Default (Printer)') : v;
+        rowsDetail.push({ param: _tr(sLbl || sk), orca: fmtV(ov), k1c: fmtV(kv), diff: isD, grp: sGrp || 'filament' });
+      });
       rowsDetail.forEach(d => { if (d.diff) diffs.push(`${d.param}: ${d.orca} vs ${d.k1c}`); });
       if (diffs.length && k.custom) {
         nDiff++;
@@ -391,8 +425,8 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
       : '<span style="background:#14532d;color:#86efac;padding:2px 7px;border-radius:999px;font-size:11px">OK</span>';
     const hasDetails = Array.isArray(r.rowsDetail) && r.rowsDetail.length > 0;
     const sub = r.diffs.length
-      ? `<div style="font-size:11.5px;color:#fbbf24;margin-top:2px">${r.diffs.length} Unterschied${r.diffs.length>1?'e':''} &middot; <span style="text-decoration:underline;cursor:pointer">Details anzeigen &#9656;</span></div>`
-      : (hasDetails ? `<div style="font-size:11px;color:#9ca3af;margin-top:2px;cursor:pointer">Alle Werte vergleichen &#9656;</div>` : '');
+      ? `<div style="font-size:11.5px;color:#fbbf24;margin-top:2px">${r.diffs.length} Unterschied${r.diffs.length>1?'e':''} &middot; <span style="text-decoration:underline;cursor:pointer">${_tr('Show details')} &#9656;</span></div>`
+      : (hasDetails ? `<div style="font-size:11px;color:#9ca3af;margin-top:2px;cursor:pointer">${_tr('Compare all values')} &#9656;</div>` : '');
     const cb = canSync ? `<input type="checkbox" class="orcaDiffCb" data-idx="${idx}" onclick="event.stopPropagation()" checked>` : `<span style="width:14px;display:inline-block"></span>`;
     const clickAttr = hasDetails ? ` onclick="openOrcaDiffDetail(${idx})"` : '';
     return `<div${clickAttr} style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111827;padding:8px 10px;border-radius:6px;border:1px solid #374151;${hasDetails?'cursor:pointer;':''}">` +

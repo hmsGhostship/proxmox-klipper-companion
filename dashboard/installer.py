@@ -61,7 +61,7 @@ def install_service(svc, extra=None):
         d = f"{HOME}/cfs-material-editor"
         os.makedirs(f"{d}/material_database", exist_ok=True)
         base_url = "https://githubusercontent.com/server.py"
-        files = ["server.py", "index.html", "i18n.js", "orca_sync.js", "Get_Orca_Filaments.bat", "Send_Filament_to_K1C.bat", "material_database/K1C_CFS-C.json"]
+        files = ["orca_defaults.py", "server.py", "index.html", "i18n.js", "orca_sync.js", "Get_Orca_Filaments.bat", "Send_Filament_to_K1C.bat", "material_database/K1C_CFS-C.json"]
         cmds = [f"curl -fsSL {base_url}/{fn} -o {d}/{fn}" for fn in files]
         open(f"{d}/printer.json", "w").write(f'{{"printer_ip": "{ip}", "moonraker_port": {mp}, "bridge_port": 8089}}\n')
         cmds.append(f"python3 -c \"import urllib.request,json; r=urllib.request.urlopen('http://{ip}:8089/pull_db',timeout=4); d=json.loads(r.read()); open('{d}/material_database.json','w').write(json.dumps(d['db']))\" || cp {d}/material_database/K1C_CFS-C.json {d}/material_database.json")

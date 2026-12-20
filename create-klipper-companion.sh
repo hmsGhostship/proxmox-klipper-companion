@@ -382,7 +382,7 @@ fi
 if [[ "$CHOICES" == *"CFS_EDITOR"* ]]; then
     mkdir -p /home/${VMUSER}/cfs-material-editor/material_database
     BASE_URL="https://githubusercontent.com"
-    for fn in server.py index.html i18n.js orca_sync.js Get_Orca_Filaments.bat Send_Filament_to_K1C.bat material_database/K1C_CFS-C.json; do
+    for fn in orca_defaults.py server.py index.html i18n.js orca_sync.js Get_Orca_Filaments.bat Send_Filament_to_K1C.bat material_database/K1C_CFS-C.json; do
         curl -fsSL "$BASE_URL/$fn" -o "/home/${VMUSER}/cfs-material-editor/$fn"
     done
     cat << EOP > /home/${VMUSER}/cfs-material-editor/printer.json

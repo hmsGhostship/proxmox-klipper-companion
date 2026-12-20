@@ -435,7 +435,19 @@ import copy, json, os, shutil, tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
+from orca_defaults import ORCA_FIELD_SPECS, ORCA_TYPE_TEMPLATES, get_orca_defaults_for_type, normalize_orca_settings
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "material_database.json")
+ORCA_DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "orca_profiles.json")
+def load_orca_db():
+    try:
+        return json.load(open(ORCA_DB_PATH, "r", encoding="utf-8")) if os.path.exists(ORCA_DB_PATH) else {}
+    except Exception:
+        return {}
+def save_orca_db(odb):
+    tmp = ORCA_DB_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(odb, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, ORCA_DB_PATH)
 BACKUP_PATH = DB_PATH + ".bak"
 WEB_ROOT = os.path.dirname(os.path.abspath(__file__))
 def _load_printer_cfg():
@@ -1079,15 +1091,18 @@ class Handler(BaseHTTPRequestHandler):
                 for item in data.get("result", {}).get("list", []):
                     b, kv = item.get("base", {}), item.get("kvParam", {})
                     pid = str(b.get("id", ""))
+                    mtype = b.get("meterialType", "PLA")
+                    orca_cfg = normalize_orca_settings(mtype, load_orca_db().get(pid), item)
                     rows.append({
                         "id": pid, "brand": b.get("brand", ""), "name": b.get("name", ""),
-                        "type": b.get("meterialType", ""), "nozzle_temp": kv.get("nozzle_temperature", ""),
+                        "type": mtype, "nozzle_temp": kv.get("nozzle_temperature", ""),
                         "nozzle_init": kv.get("nozzle_temperature_initial_layer", kv.get("nozzle_temperature", "")),
                         "bed_temp": kv.get("textured_plate_temp", ""), "max_vol": kv.get("filament_max_volumetric_speed", ""),
                         "density": b.get("density", 1.24), "dry_temp": b.get("dryingTemp", 55),
-                        "dry_time": b.get("dryingTime", 6), "custom": _is_custom_id(pid), "pending": pid in get_pending()
+                        "dry_time": b.get("dryingTime", 6), "custom": _is_custom_id(pid), "pending": pid in get_pending(),
+                        "orca": orca_cfg
                     })
-                self._send_json(200, {"ok": True, "has_backup": os.path.exists(BACKUP_PATH), "pending_count": len(get_pending()), "auto_restart_queued": _get_auto_restart_queued(), "settings": load_settings(), "items": rows})
+                self._send_json(200, {"ok": True, "has_backup": os.path.exists(BACKUP_PATH), "pending_count": len(get_pending()), "auto_restart_queued": _get_auto_restart_queued(), "settings": load_settings(), "orca_specs": ORCA_FIELD_SPECS, "orca_templates": ORCA_TYPE_TEMPLATES, "items": rows})
             except Exception as e:
                 self._send_json(500, {"ok": False, "error": str(e)})
             return
@@ -1152,18 +1167,18 @@ class Handler(BaseHTTPRequestHandler):
                 mvol = str(kv.get("filament_max_volumetric_speed") or "15")
                 dens = str(b.get("density") or "1.24")
                 disp = name if name.lower().startswith(brand.lower() + " ") else f"{brand} {name}".strip()
+                ocfg = normalize_orca_settings(mtype, load_orca_db().get(pid), it)
                 orca_json = {
                     "type": "filament", "name": disp, "filament_settings_id": [disp],
                     "from": "User", "instantiation": "true",
                     "inherits": f"Creality Generic {inh_t}", "filament_id": pid,
                     "compatible_printers": [],
                     "filament_type": [base_t], "filament_vendor": [brand],
-                    "nozzle_temperature": [noz], "nozzle_temperature_initial_layer": [ini],
-                    "textured_plate_temp": [bed], "textured_plate_temp_initial_layer": [bed],
-                    "hot_plate_temp": [bed], "hot_plate_temp_initial_layer": [bed],
-                    "filament_max_volumetric_speed": [mvol], "filament_density": [dens],
                     "version": "2.2.0.0"
                 }
+                for ok_k, ok_v in ocfg.items():
+                    if ok_k not in ("filament_type", "filament_vendor"):
+                        orca_json[ok_k] = [str(ok_v)]
                 safe_fn = re.sub(r'[\\/:*?"<>|]+', "_", f"{disp} ({pid}).json")
                 files_out.append({"filename": safe_fn, "content": json.dumps(orca_json, indent=2, ensure_ascii=False)})
             self._send_json(200, {"ok": True, "files": files_out})
@@ -1342,11 +1357,27 @@ class Handler(BaseHTTPRequestHandler):
             tpl = next((i for i in items if i.get("base", {}).get("id") == "01001"), items)
             if p == "/api/save":
                 pid = str(body.get("id", "")).strip()
+                raw_mtype = str(body.get("type", "PLA")).strip() or "PLA"
                 if not pid:
-                    pid = _next_custom_id(body.get("type", "PLA"), items)
-                entry = build_entry(tpl, pid, (body.get("brand") or "").strip() or "Custom", (body.get("name") or "").strip() or body.get("type","Custom"), _normalize_base_mtype(body.get("type","PLA")),
-                                    body.get("nozzle_temp",215), body.get("nozzle_init",215), body.get("bed_temp",60),
-                                    body.get("max_vol",15), body.get("density",1.24), body.get("dry_temp",55), body.get("dry_time",6))
+                    pid = _next_custom_id(raw_mtype, items)
+                odb = load_orca_db()
+                orca_in = body.get("orca") if isinstance(body.get("orca"), dict) else {}
+                merged_orca = normalize_orca_settings(raw_mtype, {**odb.get(pid, {}), **orca_in})
+                merged_orca["nozzle_temperature"] = str(body.get("nozzle_temp", merged_orca.get("nozzle_temperature", 215)))
+                merged_orca["nozzle_temperature_initial_layer"] = str(body.get("nozzle_init", merged_orca.get("nozzle_temperature_initial_layer", 215)))
+                merged_orca["textured_plate_temp"] = str(body.get("bed_temp", merged_orca.get("textured_plate_temp", 60)))
+                merged_orca["textured_plate_temp_initial_layer"] = merged_orca["textured_plate_temp"]
+                merged_orca["filament_max_volumetric_speed"] = str(body.get("max_vol", merged_orca.get("filament_max_volumetric_speed", 15)))
+                if body.get("density") not in (None, ""):
+                    merged_orca["filament_density"] = str(body.get("density"))
+                odb[pid] = merged_orca
+                save_orca_db(odb)
+                dens_v = float(merged_orca.get("filament_density") or 1.24)
+                entry = build_entry(tpl, pid, (body.get("brand") or "").strip() or "Custom", (body.get("name") or "").strip() or raw_mtype, _normalize_base_mtype(raw_mtype),
+                                    merged_orca["nozzle_temperature"], merged_orca["nozzle_temperature_initial_layer"], merged_orca["textured_plate_temp"],
+                                    merged_orca["filament_max_volumetric_speed"], dens_v, body.get("dry_temp",55), body.get("dry_time",6))
+                if merged_orca.get("pressure_advance") not in (None, "", "nil"):
+                    entry["kvParam"]["pressure_advance"] = str(merged_orca["pressure_advance"])
                 for idx, it in enumerate(items):
                     if str(it.get("base", {}).get("id", "")) == pid:
                         items[idx] = entry; break
@@ -1461,17 +1492,22 @@ class Handler(BaseHTTPRequestHandler):
                     dens = val(cfg, "filament_density", "1.24")
                     dry_t = 80 if "ABS" in mtype.upper() or "ASA" in mtype.upper() else (65 if "PETG" in mtype.upper() else 50)
                     match = next((it for it in items if _is_custom_id(it.get("base", {}).get("id", "")) and it["base"].get("brand","").lower() == brand.lower() and it["base"].get("name","").lower() == full_name.lower()), None)
+                    odb = load_orca_db()
                     if match:
-                        pid = match["base"]["id"]
+                        pid = str(match["base"]["id"])
                         idx = items.index(match)
-                        new_entry = build_entry(tpl, pid, brand, full_name, mtype, t_noz, t_ini, t_bed, mvol, dens, dry_t, 6)
+                        odb[pid] = normalize_orca_settings(mtype, {**odb.get(pid, {}), **cfg})
+                        save_orca_db(odb)
+                        new_entry = build_entry(tpl, pid, brand, full_name, _normalize_base_mtype(mtype), t_noz, t_ini, t_bed, mvol, dens, dry_t, 6)
                         if new_entry != match:
                             items[idx] = new_entry
                             updated += 1
                             changed_ids.append(str(pid))
                     else:
-                        pid = _next_custom_id(mtype, items)
-                        items.append(build_entry(tpl, pid, brand, full_name, mtype, t_noz, t_ini, t_bed, mvol, dens, dry_t, 6))
+                        pid = str(_next_custom_id(mtype, items))
+                        odb[pid] = normalize_orca_settings(mtype, cfg)
+                        save_orca_db(odb)
+                        items.append(build_entry(tpl, pid, brand, full_name, _normalize_base_mtype(mtype), t_noz, t_ini, t_bed, mvol, dens, dry_t, 6))
                         added += 1
                         changed_ids.append(str(pid))
                 if changed_ids:

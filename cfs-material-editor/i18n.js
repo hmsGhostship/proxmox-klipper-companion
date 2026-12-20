@@ -198,3 +198,109 @@ nl:{
   "updated":"bijgewerkt"
 }
 };Object.keys(D).forEach(k=>{M[k]=Object.assign(M[k]||{},D[k]);});})();
+(function(){const M=window.__CFS_I18N_MAP||{};const E={
+de:{
+  "K1C Printer":"K1C Drucker","difference(s) found":"Abweichung(en) gefunden","All compared values match":"Alle verglichenen Werte stimmen überein",
+  "Show details":"Details anzeigen","Compare all values":"Alle Werte vergleichen","Not compared with OrcaSlicer yet":"Noch nicht mit OrcaSlicer verglichen",
+  "Nozzle (1st Layer)":"Düse (1st Layer)","Nozzle (Other Layers)":"Düse (Other Layers)","Bed (Textured PEI)":"Bett (Textured PEI)",
+  "Max Flow (Volumetric)":"Max. Fluss (Volumetric)","Density":"Dichte",
+  "↻ Load Orca defaults for material type":"↻ Orca-Standards für Materialtyp laden","Base & Temps":"Basis & Temps","Flow & PA":"Fluss & PA","Cooling":"Kühlung","Retraction":"Retraction","G-Code":"G-Code",
+  "Nozzle Other Layers (°C)":"Düse Other Layers (°C)","Nozzle 1st Layer (°C)":"Düse 1st Layer (°C)","Nozzle Min (°C)":"Düse Min (°C)","Nozzle Max (°C)":"Düse Max (°C)",
+  "Textured PEI Bed (°C)":"Textured PEI Bett (°C)","Textured PEI 1st Layer (°C)":"Textured PEI 1st Layer (°C)",
+  "Smooth/High Temp Bed (°C)":"Smooth/High Temp Bett (°C)","Smooth/High Temp 1st Layer (°C)":"Smooth/High Temp 1st Layer (°C)",
+  "Cool Plate Bed (°C)":"Cool Plate Bett (°C)","Cool Plate 1st Layer (°C)":"Cool Plate 1st Layer (°C)",
+  "Engineering Plate Bed (°C)":"Engineering Plate Bett (°C)","Engineering Plate 1st Layer (°C)":"Engineering Plate 1st Layer (°C)",
+  "Chamber Temperature (°C)":"Bauraum-Temperatur (°C)","Flow Ratio":"Flussverhältnis","Density (g/cm³)":"Dichte (g/cm³)","Diameter (mm)":"Durchmesser (mm)",
+  "Shrinkage XY (%)":"Schrumpfung XY (%)","Shrinkage Z (%)":"Schrumpfung Z (%)","Max Volumetric Speed (mm³/s)":"Max. Volumenstrom (mm³/s)",
+  "Enable Pressure Advance":"Pressure Advance aktiv","Pressure Advance (K-value)":"Pressure Advance (K-Wert)","Cost per kg":"Preis pro kg",
+  "Fan Min Speed (%)":"Lüfter Min (%)","Fan Max Speed (%)":"Lüfter Max (%)","Overhang Fan Speed (%)":"Überhang-Lüfter (%)",
+  "Overhang Threshold (%)":"Überhang-Schwelle (%)","Disable Fan First X Layers":"Lüfter aus erste X Layer","Full Fan Speed Layer":"Volle Lüfterdrehzahl ab Layer",
+  "Fan Cooling Layer Time (s)":"Layer-Zeit Schwelle (s)","Slow Down Layer Time (s)":"Verlangsamen unter Layer-Zeit (s)","Min Print Speed (mm/s)":"Min. Druckgeschwindigkeit (mm/s)",
+  "Slow Down for Layer Cooling":"Für Kühlung verlangsamen","Aux Fan Speed (%)":"Aux-Lüfter Geschwindigkeit (%)","Reduce Fan Stop/Start Freq":"Lüfter Start/Stopp reduzieren",
+  "Retraction Length (mm / nil)":"Retraction Länge (mm / nil)","Retraction Speed (mm/s / nil)":"Retraction Geschw. (mm/s / nil)",
+  "Deretraction Speed (mm/s / nil)":"Deretraction Geschw. (mm/s / nil)","Min Travel for Retract (mm)":"Min. Leerfahrt für Retract (mm)",
+  "Retract on Layer Change":"Retract bei Layerwechsel","Enable Wipe (0/1/nil)":"Wipe aktiv (0/1/nil)","Wipe Distance (mm / nil)":"Wipe Distanz (mm / nil)",
+  "Z-Hop Height (mm / nil)":"Z-Hop Höhe (mm / nil)","Z-Hop Type":"Z-Hop Typ","Filament Start G-code":"Filament Start-G-Code","Filament End G-code":"Filament End-G-Code"
+},
+fr:{
+  "K1C Printer":"Imprimante K1C","difference(s) found":"différence(s) trouvée(s)","All compared values match":"Toutes les valeurs correspondent",
+  "Show details":"Afficher les détails","Compare all values":"Comparer toutes les valeurs","Not compared with OrcaSlicer yet":"Pas encore comparé avec OrcaSlicer",
+  "Nozzle (1st Layer)":"Buse (1re couche)","Nozzle (Other Layers)":"Buse (autres couches)","Bed (Textured PEI)":"Plateau (PEI texturé)",
+  "Max Flow (Volumetric)":"Débit max. (volumétrique)","Density":"Densité","Base & Temps":"Base & Temp.","Flow & PA":"Débit & PA","Cooling":"Refroidissement","Retraction":"Rétraction"
+},
+es:{
+  "K1C Printer":"Impresora K1C","difference(s) found":"diferencia(s) encontrada(s)","All compared values match":"Todos los valores coinciden",
+  "Show details":"Ver detalles","Compare all values":"Comparar todos los valores","Not compared with OrcaSlicer yet":"Aún no comparado con OrcaSlicer",
+  "Nozzle (1st Layer)":"Boquilla (1.ª capa)","Nozzle (Other Layers)":"Boquilla (otras capas)","Bed (Textured PEI)":"Cama (PEI texturizado)",
+  "Max Flow (Volumetric)":"Flujo máx. (volumétrico)","Density":"Densidad","Base & Temps":"Base y Temp.","Flow & PA":"Flujo y PA","Cooling":"Enfriamiento","Retraction":"Retracción"
+},
+it:{
+  "K1C Printer":"Stampante K1C","difference(s) found":"differenza/e trovata/e","All compared values match":"Tutti i valori corrispondono",
+  "Show details":"Mostra dettagli","Compare all values":"Confronta tutti i valori","Not compared with OrcaSlicer yet":"Non ancora confrontato con OrcaSlicer",
+  "Nozzle (1st Layer)":"Ugello (1° strato)","Nozzle (Other Layers)":"Ugello (altri strati)","Bed (Textured PEI)":"Piatto (PEI testurizzato)",
+  "Max Flow (Volumetric)":"Flusso max (volumetrico)","Density":"Densità","Base & Temps":"Base e Temp.","Flow & PA":"Flusso e PA","Cooling":"Raffreddamento","Retraction":"Ritrazione"
+},
+nl:{
+  "K1C Printer":"K1C Printer","difference(s) found":"verschil(len) gevonden","All compared values match":"Alle waarden komen overeen",
+  "Show details":"Details tonen","Compare all values":"Alle waarden vergelijken","Not compared with OrcaSlicer yet":"Nog niet vergeleken met OrcaSlicer",
+  "Nozzle (1st Layer)":"Mondstuk (1e laag)","Nozzle (Other Layers)":"Mondstuk (overige lagen)","Bed (Textured PEI)":"Bed (Textured PEI)",
+  "Max Flow (Volumetric)":"Max. flow (volumetrisch)","Density":"Dichtheid","Base & Temps":"Basis & Temp.","Flow & PA":"Flow & PA","Cooling":"Koeling","Retraction":"Retractie"
+}
+};Object.keys(E).forEach(k=>{M[k]=Object.assign(M[k]||{},E[k]);});})();
+(function(){const M=window.__CFS_I18N_MAP||{};const F={
+pl:{"K1C Printer":"Drukarka K1C","difference(s) found":"znaleziono różnic","All compared values match":"Wszystkie wartości są zgodne","Show details":"Pokaż szczegóły","Compare all values":"Porównaj wszystkie wartości","Not compared with OrcaSlicer yet":"Jeszcze nie porównano z OrcaSlicer","Cooling":"Chłodzenie","Density":"Gęstość"},
+cs:{"K1C Printer":"Tiskárna K1C","difference(s) found":"nalezeno rozdílů","All compared values match":"Všechny hodnoty se shodují","Show details":"Zobrazit podrobnosti","Compare all values":"Porovnat všechny hodnoty","Not compared with OrcaSlicer yet":"Zatím neporovnáno s OrcaSlicer","Cooling":"Chlazení","Density":"Hustota"},
+sk:{"K1C Printer":"Tlačiareň K1C","difference(s) found":"nájdených rozdielov","All compared values match":"Všetky hodnoty sa zhodujú","Show details":"Zobraziť podrobnosti","Compare all values":"Porovnať všetky hodnoty","Not compared with OrcaSlicer yet":"Zatiaľ neporovnané s OrcaSlicer","Cooling":"Chladenie","Density":"Hustota"},
+sl:{"K1C Printer":"Tiskalnik K1C","difference(s) found":"najdenih razlik","All compared values match":"Vse vrednosti se ujemajo","Show details":"Prikaži podrobnosti","Compare all values":"Primerjaj vse vrednosti","Not compared with OrcaSlicer yet":"Še ni primerjano z OrcaSlicer","Cooling":"Hlajenje","Density":"Gostota"},
+hu:{"K1C Printer":"K1C nyomtató","difference(s) found":"eltérés található","All compared values match":"Minden érték megegyezik","Show details":"Részletek","Compare all values":"Összes érték összehasonlítása","Not compared with OrcaSlicer yet":"Még nincs összehasonlítva","Cooling":"Hűtés","Density":"Sűrűség"},
+pt:{"K1C Printer":"Impressora K1C","difference(s) found":"diferença(s) encontrada(s)","All compared values match":"Todos os valores coincidem","Show details":"Mostrar detalhes","Compare all values":"Comparar todos os valores","Not compared with OrcaSlicer yet":"Ainda não comparado com OrcaSlicer","Cooling":"Arrefecimento","Density":"Densidade"},
+ca:{"K1C Printer":"Impressora K1C","difference(s) found":"diferència/es trobada/es","All compared values match":"Tots els valors coincideixen","Show details":"Mostra detalls","Compare all values":"Compara tots els valors","Not compared with OrcaSlicer yet":"Encara no comparat amb OrcaSlicer","Cooling":"Refrigeració","Density":"Densitat"},
+da:{"K1C Printer":"K1C-printer","difference(s) found":"forskel(le) fundet","All compared values match":"Alle værdier stemmer overens","Show details":"Vis detaljer","Compare all values":"Sammenlign alle værdier","Not compared with OrcaSlicer yet":"Endnu ikke sammenlignet med OrcaSlicer","Cooling":"Køling","Density":"Massefylde"},
+sv:{"K1C Printer":"K1C-skrivare","difference(s) found":"skillnad(er) hittades","All compared values match":"Alla värden stämmer överens","Show details":"Visa detaljer","Compare all values":"Jämför alla värden","Not compared with OrcaSlicer yet":"Inte jämförd med OrcaSlicer ännu","Cooling":"Kylning","Density":"Densitet"},
+tr:{"K1C Printer":"K1C Yazıcı","difference(s) found":"fark bulundu","All compared values match":"Tüm değerler eşleşiyor","Show details":"Ayrıntıları göster","Compare all values":"Tüm değerleri karşılaştır","Not compared with OrcaSlicer yet":"Henüz OrcaSlicer ile karşılaştırılmadı","Cooling":"Soğutma","Density":"Yoğunluk"},
+ru:{"K1C Printer":"Принтер K1C","difference(s) found":"найдено отличий","All compared values match":"Все значения совпадают","Show details":"Показать детали","Compare all values":"Сравнить все значения","Not compared with OrcaSlicer yet":"Ещё не сравнивалось с OrcaSlicer","Cooling":"Охлаждение","Density":"Плотность"},
+uk:{"K1C Printer":"Принтер K1C","difference(s) found":"знайдено відмінностей","All compared values match":"Усі значення збігаються","Show details":"Показати деталі","Compare all values":"Порівняти всі значення","Not compared with OrcaSlicer yet":"Ще не порівнювалося з OrcaSlicer","Cooling":"Охолодження","Density":"Щільність"},
+zh:{"K1C Printer":"K1C 打印机","difference(s) found":"处差异","All compared values match":"所有参数一致","Show details":"显示详情","Compare all values":"比较所有参数","Not compared with OrcaSlicer yet":"尚未与 OrcaSlicer 比较","Cooling":"冷却","Density":"密度"},
+ja:{"K1C Printer":"K1C プリンター","difference(s) found":"件の差異","All compared values match":"すべての値が一致しています","Show details":"詳細を表示","Compare all values":"すべての値を比較","Not compared with OrcaSlicer yet":"OrcaSlicer と未比較","Cooling":"冷却","Density":"密度"},
+ko:{"K1C Printer":"K1C 프린터","difference(s) found":"개 차이 발견","All compared values match":"모든 값이 일치합니다","Show details":"세부 정보 보기","Compare all values":"모든 값 비교","Not compared with OrcaSlicer yet":"아직 OrcaSlicer와 비교되지 않음","Cooling":"냉각","Density":"밀도"}
+};Object.keys(F).forEach(k=>{M[k]=Object.assign(M[k]||{},F[k]);});})();
+(function(){const M=window.__CFS_I18N_MAP||{};const G={
+de:{
+  "Textured PEI Plate (°C)":"Texturierte PEI-Platte (°C)","Textured PEI Plate 1st Layer (°C)":"Texturierte PEI-Platte 1. Schicht (°C)",
+  "Smooth PEI Plate / High Temp Plate (°C)":"Glatte PEI-Platte / Hochtemperaturplatte (°C)","Smooth PEI Plate / High Temp Plate 1st Layer (°C)":"Glatte PEI-Platte / Hochtemperaturplatte 1. Schicht (°C)",
+  "Cool Plate (°C)":"Kalte Druckplatte (°C)","Cool Plate 1st Layer (°C)":"Kalte Druckplatte 1. Schicht (°C)",
+  "Engineering Plate (°C)":"Technische Druckplatte (°C)","Engineering Plate 1st Layer (°C)":"Technische Druckplatte 1. Schicht (°C)"
+},
+fr:{
+  "Textured PEI Plate (°C)":"Plateau PEI texturé (°C)","Smooth PEI Plate / High Temp Plate (°C)":"Plateau PEI lisse / Haute temp. (°C)",
+  "Cool Plate (°C)":"Plateau froid (°C)","Engineering Plate (°C)":"Plateau technique (°C)"
+},
+es:{
+  "Textured PEI Plate (°C)":"Placa PEI texturizada (°C)","Smooth PEI Plate / High Temp Plate (°C)":"Placa PEI lisa / Alta temp. (°C)",
+  "Cool Plate (°C)":"Placa fría (°C)","Engineering Plate (°C)":"Placa de ingeniería (°C)"
+},
+it:{
+  "Textured PEI Plate (°C)":"Piatto PEI testurizzato (°C)","Smooth PEI Plate / High Temp Plate (°C)":"Piatto PEI liscio / Alta temp. (°C)",
+  "Cool Plate (°C)":"Piatto freddo (°C)","Engineering Plate (°C)":"Piatto tecnico (°C)"
+},
+nl:{
+  "Textured PEI Plate (°C)":"Textured PEI-plaat (°C)","Smooth PEI Plate / High Temp Plate (°C)":"Gladde PEI-plaat / Hoge temp. (°C)",
+  "Cool Plate (°C)":"Koude plaat (°C)","Engineering Plate (°C)":"Technische plaat (°C)"
+}
+};Object.keys(G).forEach(k=>{M[k]=Object.assign(M[k]||{},G[k]);});})();
+(function(){const M=window.__CFS_I18N_MAP||{};const H={
+de:{
+  "Cool Plate (SuperTack) (°C)":"Kalte Druckplatte (SuperTack) (°C)","Cool Plate (SuperTack) 1st Layer (°C)":"Kalte Druckplatte (SuperTack) 1. Schicht (°C)",
+  "Textured Cool Plate (°C)":"Strukturierte kalte Druckplatte (°C)","Textured Cool Plate 1st Layer (°C)":"Strukturierte kalte Druckplatte 1. Schicht (°C)",
+  "Min Chamber Temperature (°C)":"Druckraum Temperatur Minimal (°C)","Enable Adaptive Pressure Advance (Beta)":"Adaptive Pressure Advance aktivieren (Beta)"
+}};Object.keys(H).forEach(k=>{M[k]=Object.assign(M[k]||{},H[k]);});})();
+(function(){const M=window.__CFS_I18N_MAP||{};const J={
+de:{"Setting Overrides":"Überschreiben der Einstellungen","Advanced":"Erweiterte Einstellungen"},
+fr:{"Setting Overrides":"Remplacements de paramètres","Advanced":"Avancé"},
+es:{"Setting Overrides":"Anulación de ajustes","Advanced":"Avanzado"},
+it:{"Setting Overrides":"Sostituzione impostazioni","Advanced":"Avanzate"},
+nl:{"Setting Overrides":"Instellingen overschrijven","Advanced":"Geavanceerd"}
+};Object.keys(J).forEach(k=>{M[k]=Object.assign(M[k]||{},J[k]);});})();
+(function(){const M=window.__CFS_I18N_MAP||{};const K={
+de:{"Default (Printer)":"Standard (Drucker)"},fr:{"Default (Printer)":"Défaut (imprimante)"},es:{"Default (Printer)":"Predeterminado (impresora)"},it:{"Default (Printer)":"Predefinito (stampante)"},nl:{"Default (Printer)":"Standaard (printer)"}
+};Object.keys(K).forEach(k=>{M[k]=Object.assign(M[k]||{},K[k]);});})();
