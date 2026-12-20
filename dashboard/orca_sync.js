@@ -301,6 +301,15 @@ function stageSingleDiffParam(idx, rIdx, dir) {
   r.dirty = r.rowsDetail.some(x => !!x.staged);
   openOrcaDiffDetail(idx);
 }
+function _updateOrcaDiffMainBtn() {
+  const btn = document.getElementById('btnApplyOrcaDiff');
+  const cbs = Array.from(document.querySelectorAll('.orcaDiffCb:checked'))
+    .filter(c => c.style.display !== 'none');
+  if (btn) {
+    btn.disabled = cbs.length === 0;
+    btn.style.opacity = cbs.length ? '1' : '0.4';
+  }
+}
 async function confirmOrcaDiffDetail() {
   const idx = window.__ODD_ACTIVE_IDX;
   const r = idx !== undefined ? ORCA_DIFF_ROWS[idx] : null;
@@ -329,6 +338,7 @@ async function confirmOrcaDiffDetail() {
   r.status = r.diffs.length ? 'diff' : 'same';
   r.selected = true;
   const dm = document.getElementById('orcaDiffDetailModal');
+  _updateOrcaDiffMainBtn();
   if (dm) dm.classList.remove('open');
   const cb = document.querySelector(`.orcaDiffCb[data-idx="${idx}"]`);
   if (cb) {
@@ -347,6 +357,8 @@ async function confirmOrcaDiffDetail() {
           badge.style.color = '#4ade80';
           badge.style.borderColor = 'rgba(34,197,94,0.35)';
         }
+        const sub = rowEl.querySelector('div[style*="color:#fbbf24"], div[style*="color:#9ca3af"]');
+        if (sub) sub.innerHTML = `<span style="color:#9ca3af">${_tr('All compared values match')}</span> · <span style="color:#60a5fa;text-decoration:underline">${_tr('Compare all values')} &#9656;</span>`;
       }
     }
   }
@@ -569,7 +581,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
     const sub = r.diffs.length
       ? `<div style="font-size:11.5px;color:#fbbf24;margin-top:2px">${r.diffs.length} Unterschied${r.diffs.length>1?'e':''} &middot; <span style="text-decoration:underline;cursor:pointer">${_tr('Show details')} &#9656;</span></div>`
       : (hasDetails ? `<div style="font-size:11px;color:#9ca3af;margin-top:2px;cursor:pointer">${_tr('Compare all values')} &#9656;</div>` : '');
-    const cb = canSync ? `<input type="checkbox" class="orcaDiffCb" data-idx="${idx}" onclick="event.stopPropagation()" ${r.selected ? "checked" : ""}>` : `<span style="width:14px;display:inline-block"></span>`;
+    const cb = canSync ? `<input type="checkbox" class="orcaDiffCb" data-idx="${idx}" style="${r.status==='new'?'':'display:none'}" onchange="ORCA_DIFF_ROWS[${idx}].selected=this.checked;_updateOrcaDiffMainBtn()" onclick="event.stopPropagation()" ${r.selected ? "checked" : ""}>` : `<span style="width:14px;display:inline-block"></span>`;
     const clickAttr = hasDetails ? ` onclick="openOrcaDiffDetail(${idx})"` : '';
     return `<div${clickAttr} style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111827;padding:8px 10px;border-radius:6px;border:1px solid #374151;${hasDetails?'cursor:pointer;':''}">` +
       `<span style="display:flex;align-items:center;gap:8px">${cb}<span>${title}${sub}</span></span>${badge}</div>`;
