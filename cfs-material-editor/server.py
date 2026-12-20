@@ -1143,6 +1143,35 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if p == "/api/download_link_bat":
+            st = load_settings()
+            unc = (st.get("orca_win_unc") or "\\\\192.168.178.40\\Media\\OrcaSlicer_Filaments").strip()
+            bat = (
+                "@echo off\r\n"
+                "setlocal EnableDelayedExpansion\r\n"
+                "net session >nul 2>&1 || (powershell -Command \"Start-Process '%~f0' -Verb RunAs\" & exit /b)\r\n"
+                f"set \"TARGET={unc}\"\r\n"
+                ":checkorca\r\n"
+                "tasklist /FI \"IMAGENAME eq orca-slicer.exe\" 2>NUL | find /I \"orca-slicer.exe\" >NUL\r\n"
+                "if %errorlevel%==0 (echo [WARNUNG] OrcaSlicer laeuft noch! Bitte zuerst schliessen. & pause & goto checkorca)\r\n"
+                "if not exist \"%TARGET%\" (echo [FEHLER] Netzwerkordner %TARGET% nicht erreichbar! & pause & exit /b 1)\r\n"
+                "for /d %%D in (\"%APPDATA%\\OrcaSlicer\\user\\*\") do (\r\n"
+                "  if /I not \"%%~nxD\"==\"default\" (\r\n"
+                "    set \"FIL=%%D\\filament\"\r\n"
+                "    if exist \"!FIL!\" (fsutil reparsepoint query \"!FIL!\" >nul 2>&1 && rmdir \"!FIL!\" || (xcopy \"!FIL!\\*\" \"%TARGET%\\\" /E /I /Y /Q >nul & rmdir /S /Q \"!FIL!\"))\r\n"
+                "    mklink /D \"!FIL!\" \"%TARGET%\"\r\n"
+                "  )\r\n"
+                ")\r\n"
+                "echo Fertig! OrcaSlicer nutzt jetzt den Netzwerk-Ordner.\r\n"
+                "pause\r\n"
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition", "attachment; filename=Link_Orca_Network_Share.bat")
+            self.send_header("Content-Length", str(len(bat)))
+            self.end_headers()
+            self.wfile.write(bat)
+            return
         if p == "/api/orca_net_check":
             from urllib.parse import parse_qs
             q = parse_qs(urlparse(self.path).query)
