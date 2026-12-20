@@ -843,6 +843,11 @@ def _load_active_snapshot():
     except Exception:
         return {}
 
+def clear_pending():
+    try:
+        with open(PENDING_FILE, 'w', encoding='utf-8') as f: json.dump([], f)
+    except Exception: pass
+
 def _restart_nexusp_now():
     try:
         req = _ureq.Request(K1C_BRIDGE_URL + "/restart_nexusp", data=b"{}", method="POST")
