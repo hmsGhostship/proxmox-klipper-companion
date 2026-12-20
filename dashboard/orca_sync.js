@@ -403,17 +403,6 @@ function _updateOrcaDiffMainBtn() {
     if (nOr) pts.push(nOr + ' ← Orca');
     btn.textContent = _tr('Sync Selected') + (pts.length ? ' (' + pts.join(', ') + ')' : '');
   }
-  return;
-  const allCbs = Array.from(document.querySelectorAll('.orcaDiffCb')).filter(c => c.style.display !== 'none');
-  const selWrap = document.getElementById('orcaDiffSelectAllWrap');
-  if (selWrap) selWrap.style.display = allCbs.length > 0 ? 'inline-flex' : 'none';
-  const btn = document.getElementById('btnApplyOrcaDiff');
-  const cbs = Array.from(document.querySelectorAll('.orcaDiffCb:checked'))
-    .filter(c => c.style.display !== 'none');
-  if (btn) {
-    btn.disabled = cbs.length === 0;
-    btn.style.opacity = cbs.length ? '1' : '0.4';
-  }
 }
 async function confirmOrcaDiffDetail() {
   const idx = window.__ODD_ACTIVE_IDX;
