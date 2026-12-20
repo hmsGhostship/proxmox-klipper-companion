@@ -335,8 +335,10 @@ async function confirmOrcaDiffDetail() {
     if (!jr.ok) { alert(jr.error || 'Error'); return; }
     if (typeof load === 'function') await load();
   }
-  if (toOrca.length && r.o && r.o.raw && r.o.raw.cfg) {
-    const cfg = r.o.raw.cfg;
+  if (toOrca.length && r.o && r.o.raw) {
+    const cfg = typeof r.o.raw === 'string'
+      ? JSON.parse(String(r.o.raw).replace(/^\uFEFF/, ''))
+      : (r.o.raw.cfg || r.o.raw);
     toOrca.forEach(d => {
       cfg[d.key] = Array.isArray(cfg[d.key])
         ? [String(d.rawOrca)] : String(d.rawOrca);
@@ -365,7 +367,7 @@ async function confirmOrcaDiffDetail() {
   r.diffs = r.rowsDetail.filter(x => x.diff)
     .map(x => `${x.param}: ${x.orca} vs ${x.k1c}`);
   r.status = r.diffs.length ? 'diff' : 'same';
-  r.selected = r.diffs.length > 0;
+  r.selected = true;
   renderOrcaDiffRows();
   const dm = document.getElementById('orcaDiffDetailModal'); if (dm) dm.classList.remove('open');
 }
