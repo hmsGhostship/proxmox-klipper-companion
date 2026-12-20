@@ -1182,7 +1182,7 @@ class Handler(BaseHTTPRequestHandler):
                     "version": "2.2.0.0"
                 }
                 for ok_k, ok_v in ocfg.items():
-                    if ok_k not in ("filament_type", "filament_vendor"):
+                    if ok_k not in ("type", "name", "from", "instantiation", "inherits", "filament_id", "compatible_printers", "version", "filament_type", "filament_vendor"):
                         orca_json[ok_k] = [str(ok_v)]
                 safe_fn = re.sub(r'[\\/:*?"<>|]+', "_", f"{disp} ({pid}).json")
                 files_out.append({"filename": safe_fn, "content": json.dumps(orca_json, indent=2, ensure_ascii=False)})
