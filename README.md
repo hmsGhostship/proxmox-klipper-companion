@@ -151,3 +151,16 @@ This installer automates the deployment of third-party open-source tools. Full c
 ## 📄 License
 
 The original scripts and documentation in this repository are released under the **MIT License**. All deployed third-party containers and tools remain subject to their respective upstream licenses.
+
+## 📂 Direct OrcaSlicer Network Share Sync (Zero-Click Workflow)
+
+Instead of manually exporting `.json` files or running `.bat` scripts after every edit, **CFS Material Editor** can read and write your OrcaSlicer user filament folder directly over the network (NAS / OpenMediaVault or a built-in Samba share on the Companion VM):
+
+1. **Configure on the VM (Dashboard Port `8080`):**
+   - Open **📂 OrcaSlicer Netzlaufwerk-Sync (SMB / NAS)** on the Companion Web Dashboard (`http://<VM-IP>:8080`).
+   - Choose either **External NAS / SMB Share** (e.g., `//192.168.178.40/Media` + subfolder `OrcaSlicer_Filaments`) or **Built-in Samba Share on this VM** (no NAS required) and click **Einbinden & Aktivieren**.
+2. **Link on Your Windows PC (1-Click `.bat`):**
+   - Close OrcaSlicer, click **⬇ Windows-Einrichtungs-Skript (.bat) herunterladen** inside the Dashboard modal, and run `Link_Orca_Network_Share.bat`.
+   - The script automatically requests Admin rights, locates your `%APPDATA%\OrcaSlicer\user\<UUID>\filament` folder, migrates existing profiles to the network share, and creates a directory symlink (`mklink /D`).
+3. **Done:**
+   - Opening the CFS Material Editor (`http://<VM-IP>:8088`) now automatically checks live differences on page load and writes `← Orca` changes directly into your OrcaSlicer profile folder. *(Tip: Restart OrcaSlicer after syncing changes to it so it reloads the updated `.json` files.)*

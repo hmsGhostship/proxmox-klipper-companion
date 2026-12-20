@@ -92,6 +92,63 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             else:
                 run(f"sudo docker {a} {n}" if t == "docker" else f"sudo systemctl {a} {n}")
             return self.send_json({"ok": True})
+        if self.path == "/api/download_link_bat":
+            st_p = f"{HOME}/cfs-material-editor/settings.json"
+            st = json.load(open(st_p)) if os.path.exists(st_p) else {}
+            vm_ip = run("hostname -I | awk '{print $1}'") or "192.168.178.191"
+            unc = st.get("orca_win_unc") or f"\\\\{vm_ip}\\orca_filaments"
+            bat = (
+                "@echo off\r\n"
+                "setlocal EnableDelayedExpansion\r\n"
+                "net session >nul 2>&1 || (powershell -Command "Start-Process '%~f0' -Verb RunAs" & exit /b)\r\n"
+                f"set "TARGET={unc}"\r\n"
+                "echo ========================================================\r\n"
+                "echo  OrcaSlicer Network Share Linker (CFS Material Editor)\r\n"
+                "echo  Target: %TARGET%\r\n"
+                "echo ========================================================\r\n"
+                ":checkorca\r\n"
+                "tasklist /FI "IMAGENAME eq orca-slicer.exe" 2>NUL | find /I "orca-slicer.exe" >NUL\r\n"
+                "if %errorlevel%==0 (\r\n"
+                "  echo [WARNUNG] OrcaSlicer laeuft noch! Bitte zuerst schliessen.\r\n"
+                "  pause\r\n"
+                "  goto checkorca\r\n"
+                ")\r\n"
+                "if not exist "%TARGET%" (\r\n"
+                "  echo [FEHLER] Netzwerkordner %TARGET% ist nicht erreichbar!\r\n"
+                "  echo Bitte zuerst im Windows Explorer einmal oeffnen / anmelden.\r\n"
+                "  pause\r\n"
+                "  exit /b 1\r\n"
+                ")\r\n"
+                "set "BASE=%APPDATA%\OrcaSlicer\user"\r\n"
+                "set "FOUND=0"\r\n"
+                "for /d %%D in ("%BASE%\*") do (\r\n"
+                "  if /I not "%%~nxD"=="default" (\r\n"
+                "    set "FOUND=1"\r\n"
+                "    set "FIL=%%D\filament"\r\n"
+                "    if exist "!FIL!" (\r\n"
+                "      fsutil reparsepoint query "!FIL!" >nul 2>&1\r\n"
+                "      if errorlevel 1 (\r\n"
+                "        echo Verschiebe vorhandene Profile nach %TARGET% ...\r\n"
+                "        xcopy "!FIL!\*" "%TARGET%\" /E /I /Y /Q >nul\r\n"
+                "        rmdir /S /Q "!FIL!"\r\n"
+                "      ) else (\r\n"
+                "        rmdir "!FIL!"\r\n"
+                "      )\r\n"
+                "    )\r\n"
+                "    mklink /D "!FIL!" "%TARGET%"\r\n"
+                "  )\r\n"
+                ")\r\n"
+                "if "%FOUND%"=="0" echo [HINWEIS] Kein OrcaSlicer-Benutzerordner unter %BASE% gefunden.\r\n"
+                "echo.\r\n"
+                "echo Fertig! OrcaSlicer nutzt jetzt direkt den Netzwerk-Ordner.\r\n"
+                "pause\r\n"
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition", "attachment; filename=Link_Orca_Network_Share.bat")
+            self.end_headers()
+            self.wfile.write(bat.encode("utf-8"))
+            return
         if self.path == "/api/orca_net_setup":
             if not d:
                 st_p = f"{HOME}/cfs-material-editor/settings.json"
