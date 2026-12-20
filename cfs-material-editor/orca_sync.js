@@ -143,7 +143,7 @@ async function syncAllToOrcaNetwork() {
     body: JSON.stringify({files: r.files})
   })).json();
   if (!w.ok) return alert(w.error || 'Write failed');
-  if (typeof msg === 'function') msg(`OrcaSlicer: ${w.written} Profile direkt ins Netzlaufwerk geschrieben`);
+  if (typeof msg === 'function') msg(`OrcaSlicer: ${w.written} Profile ins Netzlaufwerk geschrieben — Hinweis: Falls OrcaSlicer geöffnet ist, bitte neu starten (und dort vorher nicht speichern).`);
   await openOrcaDiffSmart();
 }
 
@@ -716,7 +716,7 @@ async function applySelectedOrcaDiffs() {
   }
   if (!ORCA_DIFF_ROWS.some(r => r.selToK1c || r.selected)) {
     document.getElementById('orcaDiffModal').classList.remove('open');
-    if (typeof msg === 'function') msg('OrcaSlicer Sync: ' + toOrcaRows.length + ' → Orca');
+    if (typeof msg === 'function') msg('OrcaSlicer Sync: ' + toOrcaRows.length + ' → Orca geschrieben — Hinweis: Falls OrcaSlicer geöffnet ist, bitte neu starten (und dort vorher nicht speichern).');
     if (typeof autoCheckOrcaNetworkDiff === 'function') autoCheckOrcaNetworkDiff();
     return;
   }
