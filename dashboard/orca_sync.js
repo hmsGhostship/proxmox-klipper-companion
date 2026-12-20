@@ -246,7 +246,7 @@ async function runOrcaDiffFromFiles(fileArr) {
   for (const f of jsonFiles) {
     try {
       const raw = await f.text(), cfg = JSON.parse(String(raw).replace(/^\uFEFF/, ''));
-      if (cfg.type && cfg.type !== 'filament') continue;
+      const cfgType = String(_orcaPick(cfg, 'type', '')).trim(); if (cfgType && cfgType !== 'filament') continue;
       const rawName = String(_orcaPick(cfg, 'name', f.name.replace(/\.json$/i, ''))).split('@')[0].trim();
       const inh = String(_orcaPick(cfg, 'inherits', '')).split('@')[0].trim();
       if (!rawName && !cfg.filament_type) continue;
