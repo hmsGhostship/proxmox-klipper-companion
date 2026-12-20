@@ -305,6 +305,7 @@ async function confirmOrcaDiffDetail() {
   const idx = window.__ODD_ACTIVE_IDX;
   const r = idx !== undefined ? ORCA_DIFF_ROWS[idx] : null;
   if (!r) return;
+  const hadToK1c = r.rowsDetail.some(d => d.staged === 'to_k1c');
   if (r.o && r.o.raw) {
     const cfg = typeof r.o.raw === 'string'
       ? JSON.parse(String(r.o.raw).replace(/^\uFEFF/, ''))
@@ -330,7 +331,25 @@ async function confirmOrcaDiffDetail() {
   const dm = document.getElementById('orcaDiffDetailModal');
   if (dm) dm.classList.remove('open');
   const cb = document.querySelector(`.orcaDiffCb[data-idx="${idx}"]`);
-  if (cb) cb.checked = true;
+  if (cb) {
+    if (hadToK1c) {
+      cb.checked = true;
+      cb.style.display = '';
+    } else {
+      cb.checked = false;
+      cb.style.display = 'none';
+      const rowEl = cb.closest('div');
+      if (rowEl) {
+        const badge = rowEl.querySelector('span[style*="border-radius"]');
+        if (badge) {
+          badge.textContent = 'OK';
+          badge.style.background = 'rgba(34,197,94,0.16)';
+          badge.style.color = '#4ade80';
+          badge.style.borderColor = 'rgba(34,197,94,0.35)';
+        }
+      }
+    }
+  }
 }
 function closeOrcaDiffDetail() {
   const idx = window.__ODD_ACTIVE_IDX;
