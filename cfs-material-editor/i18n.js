@@ -332,3 +332,12 @@ it:{"Sync Selected":"Trasferisci selezionati","Printer":"Stampante"},
 nl:{"Sync Selected":"Geselecteerde overzetten","Printer":"Printer"},
 pl:{"Sync Selected":"Prześlij zaznaczone","Printer":"Drukarka"}
 };Object.keys(L).forEach(k=>{M[k]=Object.assign(M[k]||{},L[k]);});})();
+
+(function(){const M=window.__CFS_I18N_MAP||{};const L={
+de:{"Write All to Network Share":"Alle Profile ins Netzlaufwerk schreiben"},
+fr:{"Write All to Network Share":"Écrire tous les profils sur le partage réseau"},
+es:{"Write All to Network Share":"Escribir todos los perfiles en carpeta de red"},
+it:{"Write All to Network Share":"Scrivi tutti i profili nella cartella di rete"},
+nl:{"Write All to Network Share":"Alle profielen naar netwerkmap schrijven"},
+pl:{"Write All to Network Share":"Zapisz wszystkie profile w folderze sieciowym"}
+};Object.keys(L).forEach(k=>{M[k]=Object.assign(M[k]||{},L[k]);});})();
