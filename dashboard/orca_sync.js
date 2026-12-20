@@ -541,7 +541,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   const sumEl = document.getElementById('orcaDiffSummary');
   if (tsLabel && _orcaShouldRemember()) {
     const b = document.getElementById('orcaDiffPathBanner');
-    if (b) b.innerHTML += '<div style="font-size:11px;color:#86efac;margin-top:4px">${(typeof SETTINGS!=='undefined'&&SETTINGS.orca_sync_mode==='network')?'<!--':' '}Gespeicherter Orca-Stand: <b>' + tsLabel + '</b> (zum Aktualisieren oben rechts <b>Orca-Ordner waehlen...</b> klicken)</div>';
+    if (b) b.innerHTML += '<div style="font-size:11px;color:#86efac;margin-top:4px">Gespeicherter Orca-Stand: <b>' + tsLabel + '</b> (zum Aktualisieren oben rechts <b>Orca-Ordner waehlen...</b> klicken)</div>';
   }
   const orcaMap = new Map();
   for (const it of (entries || [])) {
