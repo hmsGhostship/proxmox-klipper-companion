@@ -314,3 +314,12 @@ es:{"Printer":"Impresora","Only on Printer":"Solo en la impresora","Sync Selecte
 it:{"Printer":"Stampante","Only on Printer":"Solo sulla stampante","Sync Selected to Printer":"Sincronizza selezionati sulla stampante","OrcaSlicer ↔ Printer Profile Comparison":"Confronto profili OrcaSlicer ↔ Stampante"},
 nl:{"Printer":"Printer","Only on Printer":"Alleen op printer","Sync Selected to Printer":"Geselecteerde naar printer synchroniseren","OrcaSlicer ↔ Printer Profile Comparison":"OrcaSlicer ↔ Printer profielvergelijking"}
 };Object.keys(L).forEach(k=>{M[k]=Object.assign(M[k]||{},L[k]);});})();
+
+(function(){const M=window.__CFS_I18N_MAP||{};const L={
+de:{"Reload":"Neu einlesen","Network share mode active":"Netzlaufwerk-Modus aktiv","Write All to Orca":"Alle → Orca schreiben"},
+fr:{"Reload":"Recharger","Network share mode active":"Mode partage réseau actif","Write All to Orca":"Tout écrire vers Orca"},
+es:{"Reload":"Recargar","Network share mode active":"Modo carpeta de red activo","Write All to Orca":"Escribir todo en Orca"},
+it:{"Reload":"Ricarica","Network share mode active":"Modalità cartella di rete attiva","Write All to Orca":"Scrivi tutto su Orca"},
+nl:{"Reload":"Opnieuw laden","Network share mode active":"Netwerkmapmodus actief","Write All to Orca":"Alles naar Orca schrijven"},
+pl:{"Reload":"Odśwież","Network share mode active":"Tryb udziału sieciowego aktywny","Write All to Orca":"Zapisz wszystko do Orca"}
+};Object.keys(L).forEach(k=>{M[k]=Object.assign(M[k]||{},L[k]);});})();

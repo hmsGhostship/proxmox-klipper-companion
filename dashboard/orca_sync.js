@@ -134,17 +134,47 @@ function _tr(s) {
   if (typeof t === 'function') { const r = t(s); if (r && r !== s) return r; }
   return s;
 }
+async function syncAllToOrcaNetwork() {
+  const r = await (await fetch('api/export_orca_json')).json();
+  if (!r.ok || !Array.isArray(r.files)) return alert(r.error || 'Export failed');
+  const w = await (await fetch('api/orca_net_write', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({files: r.files})
+  })).json();
+  if (!w.ok) return alert(w.error || 'Write failed');
+  if (typeof msg === 'function') msg(`OrcaSlicer: ${w.written} Profile direkt ins Netzlaufwerk geschrieben`);
+  await openOrcaDiffSmart();
+}
+
 function _renderOrcaDiffBanner() {
   const topBtn = document.getElementById('btnPickOrcaDiff');
   if (typeof SETTINGS !== 'undefined' && SETTINGS.orca_sync_mode === 'network') {
     if (topBtn) {
       topBtn.textContent = _tr('Reload');
       topBtn.onclick = () => openOrcaDiffSmart();
+      let pushAllBtn = document.getElementById('btnPushAllOrcaNet');
+      if (!pushAllBtn) {
+        pushAllBtn = document.createElement('button');
+        pushAllBtn.id = 'btnPushAllOrcaNet';
+        pushAllBtn.type = 'button';
+        pushAllBtn.style.cssText = 'background:#1e3a8a;border:1px solid #3b82f6;color:#dbeafe;margin-right:6px';
+        topBtn.parentNode.insertBefore(pushAllBtn, topBtn);
+      }
+      pushAllBtn.style.display = 'inline-block';
+      pushAllBtn.textContent = _tr('Write All to Orca');
+      pushAllBtn.onclick = () => syncAllToOrcaNetwork();
     }
     const b = document.getElementById('orcaDiffPathBanner');
     const ts = new Date().toLocaleString();
-    if (b) b.innerHTML = `<span style="color:#4ade80;font-size:12px"><b>Netzlaufwerk-Modus aktiv:</b> ${SETTINGS.orca_net_dir || '/mnt/omv_media/OrcaSlicer_Filaments'}</span> <span style="color:#9ca3af;font-size:12px">(${ts})</span>`;
+    if (b) b.innerHTML = `<span style="color:#4ade80;font-size:12px"><b>${_tr('Network share mode active')}:</b> ${SETTINGS.orca_net_dir || '/mnt/omv_media/OrcaSlicer_Filaments'}</span> <span style="color:#9ca3af;font-size:12px">(${ts})</span>`;
     return;
+  }
+  const pushAllBtn = document.getElementById('btnPushAllOrcaNet');
+  if (pushAllBtn) pushAllBtn.style.display = 'none';
+  if (topBtn) {
+    topBtn.textContent = _tr('Choose Orca Folder...');
+    topBtn.onclick = () => pickOrcaDiffDir();
   }
   if (topBtn) {
     topBtn.textContent = _tr('Choose Orca Folder...');
@@ -344,6 +374,9 @@ function stageSingleDiffParam(idx, rIdx, dir) {
   openOrcaDiffDetail(idx);
 }
 function _updateOrcaDiffMainBtn() {
+  const allCbs = Array.from(document.querySelectorAll('.orcaDiffCb')).filter(c => c.style.display !== 'none');
+  const selWrap = document.getElementById('orcaDiffSelectAllWrap');
+  if (selWrap) selWrap.style.display = allCbs.length > 0 ? 'inline-flex' : 'none';
   const btn = document.getElementById('btnApplyOrcaDiff');
   const cbs = Array.from(document.querySelectorAll('.orcaDiffCb:checked'))
     .filter(c => c.style.display !== 'none');
@@ -508,7 +541,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   const sumEl = document.getElementById('orcaDiffSummary');
   if (tsLabel && _orcaShouldRemember()) {
     const b = document.getElementById('orcaDiffPathBanner');
-    if (b) b.innerHTML += '<div style="font-size:11px;color:#86efac;margin-top:4px">Gespeicherter Orca-Stand: <b>' + tsLabel + '</b> (zum Aktualisieren oben rechts <b>Orca-Ordner waehlen...</b> klicken)</div>';
+    if (b) b.innerHTML += '<div style="font-size:11px;color:#86efac;margin-top:4px">${(typeof SETTINGS!=='undefined'&&SETTINGS.orca_sync_mode==='network')?'<!--':' '}Gespeicherter Orca-Stand: <b>' + tsLabel + '</b> (zum Aktualisieren oben rechts <b>Orca-Ordner waehlen...</b> klicken)</div>';
   }
   const orcaMap = new Map();
   for (const it of (entries || [])) {
