@@ -727,7 +727,7 @@ async function applySelectedOrcaDiffs() {
             cfg[d.key] = Array.isArray(cfg[d.key]) ? [val] : (typeof cfg[d.key] === 'string' ? val : [val]);
           }
         });
-        const fn = r.o.fileName || `${r.o.brand} ${r.o.fullName}.json`;
+        const fn = r.o.name || r.o.fileName || (r.k && r.k.id ? `${r.o.brand} ${r.o.fullName} (${r.k.id}).json` : `${r.o.brand} ${r.o.fullName}.json`);
         outFiles.push({ filename: fn, content: JSON.stringify(cfg, null, 2) });
       } else if (r.k && r.k.id) {
         const exp = await (await fetch('api/export_orca_json?ids=' + encodeURIComponent(r.k.id))).json();
