@@ -137,7 +137,7 @@ function _tr(s) {
 function _renderOrcaDiffBanner() {
   if (typeof SETTINGS !== 'undefined' && SETTINGS.orca_sync_mode === 'network') {
     const b = document.getElementById('orcaDiffPathBanner');
-    if (b) b.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="color:#4ade80;font-size:12px"><b>Netzlaufwerk-Modus aktiv:</b> ${SETTINGS.orca_net_dir || '/mnt/omv_media/OrcaSlicer_Filaments'}</span><button type="button" onclick="openOrcaDiffModal()" style="padding:4px 10px;font-size:12px">Neu einlesen</button></div>`;
+    if (b) b.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="color:#4ade80;font-size:12px"><b>Netzlaufwerk-Modus aktiv:</b> ${SETTINGS.orca_net_dir || '/mnt/omv_media/OrcaSlicer_Filaments'}</span><button type="button" onclick="openOrcaDiffSmart()" style="padding:4px 10px;font-size:12px">Neu einlesen</button></div>`;
     return;
   }
   const b = document.getElementById('orcaDiffPathBanner');
@@ -185,7 +185,32 @@ function _idbOrcaHandle(mode, val) {
     } catch (e) { res(null); }
   });
 }
+async function autoCheckOrcaNetworkDiff() {
+  if ((typeof SETTINGS === 'undefined') || SETTINGS.orca_sync_mode !== 'network') return;
+  const r = await (await fetch('api/orca_net_files')).json();
+  if (!r.ok) return;
+  const fakeFiles = (r.files || []).map(f => ({
+    name: f.filename,
+    webkitRelativePath: 'filament/' + f.filename,
+    text: async () => f.content
+  }));
+  await runOrcaDiffFromFiles(fakeFiles, true);
+  const stEl = document.getElementById('orcaDiffQuickStatus') || Array.from(document.querySelectorAll('span,div')).find(el => el.children.length === 0 && /Noch nicht mit OrcaSlicer verglichen|Not compared with OrcaSlicer/i.test(el.textContent));
+  if (stEl && Array.isArray(ORCA_DIFF_ROWS)) {
+    const diffs = ORCA_DIFF_ROWS.filter(x => x.status === 'diff' || x.status === 'new').length;
+    const total = ORCA_DIFF_ROWS.length;
+    stEl.id = 'orcaDiffQuickStatus';
+    stEl.style.color = diffs ? '#fbbf24' : '#4ade80';
+    stEl.style.fontWeight = '600';
+    stEl.textContent = diffs ? `⚠ ${diffs} Abweichung(en) zu OrcaSlicer (${total} Profile)` : `✓ OrcaSlicer synchron (${total} Profile)`;
+  }
+}
 async function openOrcaDiffSmart() {
+  if (typeof SETTINGS !== 'undefined' && SETTINGS.orca_sync_mode === 'network') {
+    await autoCheckOrcaNetworkDiff();
+    document.getElementById('orcaDiffModal').classList.add('open');
+    return;
+  }
   _renderOrcaDiffBanner();
   document.getElementById('orcaDiffSummary').innerHTML = '';
   document.getElementById('btnApplyOrcaDiff').style.display = 'none';
