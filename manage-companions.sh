@@ -133,6 +133,43 @@ if [[ "$SERVICES" == *"CFS_EDITOR"* ]]; then
     done
     printf '{"printer_ip": "%s", "moonraker_port": %s, "bridge_port": 8089}\n' "$K1C_IP" "$K1C_MP" > "$HOME/cfs-material-editor/printer.json"
     python3 -c "import urllib.request,json; r=urllib.request.urlopen('http://$K1C_IP:8089/pull_db',timeout=4); d=json.loads(r.read()); open('$HOME/cfs-material-editor/material_database.json','w').write(json.dumps(d['db']))" 2>/dev/null || cp "$HOME/cfs-material-editor/material_database/K1C_CFS-C.json" "$HOME/cfs-material-editor/material_database.json"
+    
+    ORCA_NET_CHOICE=$(whiptail --title "OrcaSlicer Sync Mode" --menu "How should CFS Material Editor sync with OrcaSlicer?" 13 68 3 \
+      "1" "Local Mode (Browser dialog / .bat scripts)" \
+      "2" "External NAS / OpenMediaVault / SMB Share (Direct sync)" \
+      "3" "Built-in Samba Share on this VM (Direct sync, no NAS needed)" 3>&1 1>&2 2>&3) || ORCA_NET_CHOICE="1"
+    if [ "$ORCA_NET_CHOICE" = "2" ]; then
+        SMB_SHARE=$(whiptail --inputbox "SMB Share path (e.g. //192.168.178.40/Media):" 8 60 "//192.168.178.40/Media" 3>&1 1>&2 2>&3) || SMB_SHARE=""
+        SMB_SUB=$(whiptail --inputbox "Subfolder for OrcaSlicer filaments:" 8 55 "OrcaSlicer_Filaments" 3>&1 1>&2 2>&3) || SMB_SUB="OrcaSlicer_Filaments"
+        SMB_USER=$(whiptail --inputbox "SMB Username (leave empty for guest access):" 8 55 "" 3>&1 1>&2 2>&3) || SMB_USER=""
+        if [ -n "$SMB_SHARE" ]; then
+            sudo apt-get update && sudo apt-get install -y cifs-utils
+            sudo mkdir -p /mnt/orca_share /etc/samba
+            if [ -z "$SMB_USER" ]; then
+                OPT="guest,uid=$USER,gid=$USER,file_mode=0664,dir_mode=0775,iocharset=utf8,_netdev,nofail"
+            else
+                SMB_PASS=$(whiptail --passwordbox "SMB Password for $SMB_USER:" 8 55 3>&1 1>&2 2>&3) || SMB_PASS=""
+                printf "username=%s\npassword=%s\n" "$SMB_USER" "$SMB_PASS" | sudo tee /etc/samba/orca-share-creds >/dev/null
+                sudo chmod 600 /etc/samba/orca-share-creds
+                OPT="credentials=/etc/samba/orca-share-creds,uid=$USER,gid=$USER,file_mode=0664,dir_mode=0775,iocharset=utf8,_netdev,nofail"
+            fi
+            echo "$SMB_SHARE /mnt/orca_share cifs $OPT 0 0" | sudo tee -a /etc/fstab >/dev/null
+            sudo systemctl daemon-reload && sudo mount -a || true
+            mkdir -p "/mnt/orca_share/$SMB_SUB"
+            WIN_UNC=$(echo "${SMB_SHARE}/${SMB_SUB}" | sed 's|/|\\|g')
+            python3 -c "import json,os; p='$HOME/cfs-material-editor/settings.json'; d=json.load(open(p)) if os.path.exists(p) else {}; d.update({'orca_sync_mode':'network','orca_net_dir':'/mnt/orca_share/$SMB_SUB','orca_win_unc':r'$WIN_UNC'}); json.dump(d,open(p,'w'),indent=2)"
+        fi
+    elif [ "$ORCA_NET_CHOICE" = "3" ]; then
+        sudo apt-get update && sudo apt-get install -y samba
+        mkdir -p "$HOME/orca_filaments"
+        if ! grep -q "\[orca_filaments\]" /etc/samba/smb.conf 2>/dev/null; then
+            printf "\n[orca_filaments]\n   path = %s/orca_filaments\n   browseable = yes\n   read only = no\n   guest ok = yes\n   force user = %s\n   create mask = 0664\n   directory mask = 0775\n" "$HOME" "$USER" | sudo tee -a /etc/samba/smb.conf >/dev/null
+        fi
+        sudo systemctl restart smbd
+        VM_IP=$(hostname -I | awk '{print $1}')
+        python3 -c "import json,os; p='$HOME/cfs-material-editor/settings.json'; d=json.load(open(p)) if os.path.exists(p) else {}; d.update({'orca_sync_mode':'network','orca_net_dir':'$HOME/orca_filaments','orca_win_unc':'\\\\' + '$VM_IP' + '\\orca_filaments'}); json.dump(d,open(p,'w'),indent=2)"
+    fi
+
     sudo tee /etc/systemd/system/cfs-material-editor.service >/dev/null << EOS
 [Unit]
 Description=CFS Material Database Editor (VM)
