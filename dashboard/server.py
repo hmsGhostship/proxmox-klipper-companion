@@ -443,7 +443,10 @@ def load_orca_db():
         return json.load(open(ORCA_DB_PATH, "r", encoding="utf-8")) if os.path.exists(ORCA_DB_PATH) else {}
     except Exception:
         return {}
+ORCA_BAK_PATH = ORCA_DB_PATH + ".bak"
 def save_orca_db(odb):
+    if os.path.exists(ORCA_DB_PATH):
+        shutil.copy2(ORCA_DB_PATH, ORCA_BAK_PATH)
     tmp = ORCA_DB_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(odb, f, ensure_ascii=False, indent=2)
@@ -1447,6 +1450,17 @@ class Handler(BaseHTTPRequestHandler):
                         sm_res = {"error": str(_sme)}
                 self._send_json(200, {"ok": True, "spoolman": sm_res})
             elif p == "/api/revert":
+                rev_pid = str(body.get("id", "")).strip()
+                if rev_pid and os.path.exists(ORCA_BAK_PATH):
+                    try:
+                        obak = json.load(open(ORCA_BAK_PATH, "r", encoding="utf-8"))
+                        ocur = load_orca_db()
+                        if rev_pid in obak: ocur[rev_pid] = obak[rev_pid]
+                        else: ocur.pop(rev_pid, None)
+                        tmp_o = ORCA_DB_PATH + ".tmp"
+                        with open(tmp_o, "w", encoding="utf-8") as f: json.dump(ocur, f, ensure_ascii=False, indent=2)
+                        os.replace(tmp_o, ORCA_DB_PATH)
+                    except Exception: pass
                 pid = str(body.get("id", "")).strip()
                 snap = _load_active_snapshot()
                 if pid in snap:
