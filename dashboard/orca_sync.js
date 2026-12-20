@@ -135,6 +135,11 @@ function _tr(s) {
   return s;
 }
 function _renderOrcaDiffBanner() {
+  if (typeof SETTINGS !== 'undefined' && SETTINGS.orca_sync_mode === 'network') {
+    const b = document.getElementById('orcaDiffPathBanner');
+    if (b) b.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="color:#4ade80;font-size:12px"><b>Netzlaufwerk-Modus aktiv:</b> ${SETTINGS.orca_net_dir || '/mnt/omv_media/OrcaSlicer_Filaments'}</span><button type="button" onclick="openOrcaDiffModal()" style="padding:4px 10px;font-size:12px">Neu einlesen</button></div>`;
+    return;
+  }
   const b = document.getElementById('orcaDiffPathBanner');
   if (!b) return;
   const rawP = (typeof SETTINGS !== 'undefined' && SETTINGS.orca_path) ? SETTINGS.orca_path.trim() : '';
@@ -331,6 +336,10 @@ async function confirmOrcaDiffDetail() {
       d.origOrca = null;
     });
     r.o.raw = JSON.stringify(cfg, null, 2);
+    if (typeof SETTINGS !== 'undefined' && SETTINGS.orca_sync_mode === 'network') {
+      const fn = r.o.fileName || `${r.o.brand} ${r.o.fullName}.json`;
+      await fetch('api/orca_net_write', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files:[{filename:fn,content:r.o.raw}]})});
+    }
   } else {
     r.rowsDetail.forEach(d => { d.staged = null; d.origOrca = null; });
   }
