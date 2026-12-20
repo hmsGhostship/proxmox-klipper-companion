@@ -1,686 +1,374 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Creality K1 Series CFS-C Material Database Editor</title>
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Klipper Companion</title>
 <style>
-  :root{--bg:#12151c;--card:#1b202b;--line:#2a3140;--txt:#e6eaf2;--mut:#94a3b8;--pri:#3b82f6;--ok:#10b981;--warn:#f59e0b;--del:#ef4444}
-  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  body{margin:0;background:var(--bg);color:var(--txt);padding:18px}
-  .wrap{max-width:1180px;margin:auto}
-  .top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;background:var(--card);padding:16px 20px;border-radius:12px;border:1px solid var(--line);margin-bottom:16px}
-  h1{margin:0;font-size:1.25rem}
-  .sub{font-size:.85rem;color:var(--mut);margin-top:4px}
-  .btns{display:flex;flex-wrap:wrap;gap:8px}
-  button,.btn{background:#252c3b;color:var(--txt);border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:.88rem;font-weight:600;text-decoration:none}
-  button:hover,.btn:hover{filter:brightness(1.15)}
-  .pri{background:var(--pri);border-color:var(--pri);color:#fff}
-  .ok{background:var(--ok);border-color:var(--ok);color:#062319}
-  .warn{background:var(--warn);border-color:var(--warn);color:#231702}
-  .del{background:var(--del);border-color:var(--del);color:#fff;padding:5px 9px;font-size:.8rem}
-  .bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-  input,select{background:var(--card);color:var(--txt);border:1px solid var(--line);padding:9px 12px;border-radius:8px;font-size:.9rem}
-  input[type=search]{flex:1;min-width:220px}
-  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:.9rem}
-  th{background:#161a24;color:var(--mut);font-weight:600}
-  tr:hover{background:#202634}
-  .tag{padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:700}
-  .t-cust{background:rgba(16,185,129,.18);color:#34d399}
-  .t-stock{background:rgba(148,163,184,.15);color:#94a3b8}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px}
-  .modal.open{display:flex}
-  .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-  .grid label{display:flex;flex-direction:column;gap:5px;font-size:.82rem;color:var(--mut)}
-  .full{grid-column:1/-1}
-  .toast{position:fixed;bottom:18px;right:18px;background:#1e293b;border:1px solid var(--ok);padding:12px 16px;border-radius:10px;display:none}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <div class="top">
-    <div>
-      <h1>Creality K1 Series CFS-C Material Database Editor</h1>
-      <div class="sub">Edits <code>/usr/data/creality/gui/config/material_database.json</code> (Touchscreen &amp; CFS-C Dashboard Panel)</div>
-    </div>
-    <div class="btns" style="align-items:center">
-      <button class="pri" onclick="openNew()" title="Create a single custom filament profile manually">+ New Filament</button>
-      <button class="ok" onclick="openPackModal()" title="Choose and install pre-tuned CFS-C filament presets">Add Selection to DB</button>
-      <select id="actionMenu" onchange="const _v=this.value;this.value='';runAction(_v);" style="background:#16a34a;color:#fff;border:1px solid #15803d;border-radius:6px;padding:7px 11px;font-weight:600;cursor:pointer">
-        <option value="">Import / Export &#9662;</option>
-        <option value="orca_net_all" data-mode="network">Write All to Network Share</option>
-        <option value="orca">Import OrcaSlicer File(s) (.json)...</option>
-        <option value="orca_dir" data-mode="local">Import Whole OrcaSlicer Folder...</option>
-        <option value="orca_exp" data-mode="local">Export Profiles to OrcaSlicer (.json)...</option>
-        <option value="bat_export" data-mode="local">Download Windows Exporter (.bat)</option>
-        <option value="backup">Download Full Database Backup (.json)</option>
-      </select>
-      <input id="orcaFile" type="file" accept=".json" multiple style="display:none" onchange="openOrcaPreviewFromFiles(this.files);this.value=''"><input id="orcaDir" type="file" webkitdirectory directory multiple style="display:none" onchange="openOrcaPreviewFromFiles(this.files);this.value=''">
-      <button id="btnSmMode" onclick="triggerHeaderSpoolmanSync()" disabled title="Spoolman sync mode (configure in Settings)" style="display:inline-flex;align-items:center;gap:6px;opacity:.55;cursor:not-allowed"><span id="smDot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#64748b"></span><span id="smModeTxt">Spoolman: Select & Push</span></button>
-      <button id="smSlotsBtn" onclick="openSpoolmanSlots()" title="Assign Spoolman spools to CFS slots 1A-1D for automatic weight deduction">Slots ↔ Spools</button>
-      <span id="smLivePill" style="display:none;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid #374151;background:#111827;color:#9ca3af"></span>
-      <button onclick="openSettings()" title="Configure editor preferences and database restore">&#9881; Settings</button>
-    </div>
-  </div>
-  <div class="bar">
-    <input id="q" type="search" placeholder="Search by brand, name, type or ID..." oninput="render()">
-    <select id="fBrand" onchange="render()"><option value="">All Brands</option></select>
-    <select id="fType" onchange="render()"><option value="">All Types</option></select>
-    <select id="fScope" onchange="render()"><option value="">All Entries</option><option value="custom">Custom Only (04301+ / 05301+)</option><option value="stock">Stock Only</option></select>
-  </div>
-  <div id="rebootBanner" style="display:none;margin:10px 0;padding:10px 14px;border-radius:8px;background:#422006;border:1px solid #d97706;color:#fde68a;font-size:13px;align-items:center;justify-content:space-between;gap:12px">
-  <span id="rebootBannerText">CFS service reload required to activate new profiles.</span>
-  <button id="btnReloadCfs" class="warn" onclick="reloadCfsService()">Reload CFS Service</button>
+body{background:#121212;color:#e0e0e0;font-family:sans-serif;max-width:980px;margin:20px auto;padding:0 15px}
+h1,h2{color:#4fc3f7} .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card,.box{background:#1e1e1e;padding:15px;border-radius:8px;border:1px solid #333;margin-bottom:14px}
+.badge{padding:2px 8px;border-radius:4px;font-size:12px;font-weight:bold}
+.on{background:#1b5e20;color:#a5d6a7} .off{background:#b71c1c;color:#ffcdd2}
+button{background:#2c2c2c;color:#fff;border:1px solid #444;padding:7px 12px;border-radius:5px;cursor:pointer;margin:4px 4px 0 0}
+button:hover{background:#3a3a3a} button.active{background:#0277bd;border-color:#4fc3f7}
+button.save{background:#2e7d32;border-color:#66bb6a;font-weight:bold}
+.row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2a2a2a}
+input[type=text],input[type=number],select{background:#141414;color:#fff;border:1px solid #444;padding:6px;border-radius:4px;width:240px}
+input[type=checkbox]{width:18px;height:18px;accent-color:#4fc3f7}
+textarea{width:100%;height:160px;background:#141414;color:#a5d6a7;border:1px solid #333;padding:8px;font-family:monospace;margin-top:8px}
+.links a{color:#81d4fa;margin-right:16px;text-decoration:none;font-weight:bold}
+</style></head><body>
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <h1>🚀 Klipper Companion Dashboard</h1>
+  <select id="langSel" style="width:140px" onchange="setLang(this.value)">
+    <option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option>
+    <option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option>
+    <option value="it">🇮🇹 Italiano</option><option value="pl">🇵🇱 Polski</option>
+  </select>
 </div>
-<table>
-    <thead><tr>
-  <th style="cursor:pointer;user-select:none" onclick="setSort('id')">ID <span id="srt_id"></span></th>
-  <th style="cursor:pointer;user-select:none" onclick="setSort('status')">Status <span id="srt_status"></span></th>
-  <th style="cursor:pointer;user-select:none" onclick="setSort('brand')">Brand <span id="srt_brand"></span></th>
-  <th style="cursor:pointer;user-select:none" onclick="setSort('name')">Name <span id="srt_name"></span></th>
-  <th style="cursor:pointer;user-select:none" onclick="setSort('type')">Type <span id="srt_type"></span></th>
-  <th style="cursor:pointer;user-select:none" onclick="setSort('nozzle')">Nozzle <span id="srt_nozzle"></span></th>
-  <th style="cursor:pointer;user-select:none" onclick="setSort('bed')">Bed <span id="srt_bed"></span></th>
-  <th style="cursor:pointer;user-select:none" onclick="setSort('flow')">Max Flow <span id="srt_flow"></span></th>
-  <th>Actions</th>
-</tr></thead>
-    <tbody id="tb"></tbody>
-  </table>
+<div class="links" id="links"></div>
+<div class="box" style="margin-top:12px">
+  <div id="sysbar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:10px"></div>
+  <button id="btn-apt" onclick="doSys('apt')"></button>
+  <button id="btn-bak" onclick="location.href='/api/backup'"></button>
+  <button id="btn-reb" style="background:#5d1818;border-color:#b71c1c" onclick="doSys('reboot')"></button>
+  <span id="sysMsg" style="margin-left:10px;font-size:13px;color:#ffd54f"></span>
 </div>
-<div id="packModal" class="modal" onclick="if(event.target===this)closePackModal()"><div class="box" style="max-width:640px">
-  <h3 style="margin:0 0 6px 0">Select Community Presets to Install</h3>
-  <div style="font-size:12px;color:#aaa;margin-bottom:10px">Choose which pre-tuned CFS-C profiles you want to add to your printer database:</div>
-  <div style="margin-bottom:8px"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:#eee"><input id="pkAll" type="checkbox" style="width:auto" onchange="toggleAllPacks(this.checked)"> Select / Deselect All</label></div>
-  <div id="pkList" style="max-height:300px;overflow:auto;border:1px solid #333;border-radius:6px;background:#111;padding:6px"></div>
-  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
-    <button onclick="closePackModal()">Cancel</button>
-    <button id="btnAddSel" class="ok" onclick="installSelectedPacks()">Add Selected</button>
+<div id="logBox" class="box" style="display:none;border-color:#4fc3f7">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <b id="logTitle" style="color:#4fc3f7">Logs</b>
+    <button id="btn-cls" onclick="document.getElementById('logBox').style.display='none'"></button>
   </div>
-</div></div>
-<div id="smModal" class="modal" onclick="if(event.target===this)closeSmModal()"><div class="box" style="max-width:660px">
-  <h3 style="margin:0 0 6px 0">Sync Filaments to Spoolman</h3>
-  <div style="font-size:12px;color:#aaa;margin-bottom:10px">Select which filament profiles should be pushed to your Spoolman server:</div>
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
-    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:#eee"><input id="smAll" type="checkbox" style="width:auto" onchange="toggleAllSm(this.checked)"> Select / Deselect All</label>
-    <select id="smScope" onchange="renderSmList()" style="width:auto"><option value="custom">Custom Only (04301+ / 05301+)</option><option value="all">All Profiles</option></select>
-  </div>
-  <div id="smList" style="max-height:300px;overflow:auto;border:1px solid #333;border-radius:6px;background:#111;padding:6px"></div>
-  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
-    <button onclick="closeSmModal()">Cancel</button>
-    <button id="btnSmPush" class="ok" onclick="pushSelectedSpoolman()">Push Selected to Spoolman</button>
-  </div>
-</div></div>
-<div id="setModal" class="modal"><div class="box">
-  <h3>Editor Settings</h3>
-          <div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
-      <div style="font-weight:600;color:#e6eaf2">CFS-C Material &amp; Profile Permissions</div>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e6eaf2"><input id="s_allow_cf" type="checkbox" style="width:15px;height:15px;accent-color:#f59e0b"><span>Abrasive CF/GF materials (-CF, -GF)</span></label>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e6eaf2"><input id="s_allow_glow" type="checkbox" style="width:15px;height:15px;accent-color:#f59e0b"><span>Glow-in-the-dark filaments (PLA Glow)</span></label>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e6eaf2"><input id="s_allow_soft" type="checkbox" style="width:15px;height:15px;accent-color:#f59e0b"><span>Soft flexible filaments (TPU 85A, TPE)</span></label>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e6eaf2"><input id="s_edit_stock" type="checkbox" style="width:15px;height:15px;accent-color:#f59e0b"><span>Allow editing stock profiles (Creality / Generic)</span></label>
-      <div style="font-size:11.5px;color:#fbbf24;line-height:1.4">Note: CF/GF and Glow cause heavy wear on CFS-C feeders and PTFE tubes; soft TPU/TPE can jam in long Bowden tubes.</div>
-    </div>
-  <div style="margin:12px 0;padding:10px;background:#111;border:1px solid #333;border-radius:6px">
-    <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;color:#eee;font-size:13px">
-      <input id="s_auto_restart" type="checkbox" style="width:auto;margin-top:3px">
-      <span><strong>Auto-reload CFS service after changes</strong><br><span style="color:#aaa;font-size:12px">Automatically restarts nexusp after adding or editing profiles (waits safely until an active print finishes). Disable for manual reload only.</span></span>
+  <pre id="logOut" style="background:#0d0d0d;color:#cfd8dc;padding:10px;border-radius:5px;max-height:280px;overflow:auto;font-size:12px;margin:0;white-space:pre-wrap"></pre>
+</div>
+<h2 id="h-prn"></h2><div class="grid" id="printers"></div>
+<div class="box" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+  <div><small style="color:#aaa;display:block;margin-bottom:4px" id="lbl-pn"></small><input type="text" id="pname" placeholder="z.B. Voron" style="width:160px"></div>
+  <div><small style="color:#aaa;display:block;margin-bottom:4px" id="lbl-pi"></small><input type="text" id="pip" placeholder="192.168.178.xx" style="width:160px"></div>
+  <div><small style="color:#aaa;display:block;margin-bottom:4px" id="lbl-pm"></small><input type="number" id="pport" value="7125" style="width:120px"></div>
+  <div><small style="color:#aaa;display:block;margin-bottom:4px" id="lbl-pc"></small><input type="number" id="pcam" value="8080" style="width:120px"></div>
+  <button class="save" style="height:32px" onclick="addPrn()" id="btn-add"></button>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <h2 id="h-svc"></h2>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <span id="lastUpd" style="font-size:12px;color:#888"></span>
+    <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer">
+      <input type="checkbox" id="autoUpdChk" onchange="saveUpdCfg()">
+      <span id="lbl-autoUpd"></span>
     </label>
+    <input type="number" id="autoUpdHrs" min="1" max="720" value="24" style="width:65px" onchange="saveUpdCfg()">
+    <span id="lbl-hrs" style="font-size:13px"></span>
+    <span id="updMsg" style="font-size:13px;color:#ffd54f"></span>
+    <button id="btn-upd" onclick="chkUpdates()"></button>
   </div>
-  <div style="margin:12px 0;padding:10px;background:#111;border:1px solid #333;border-radius:6px">
-    <div style="font-size:13px;font-weight:600;color:#eee;margin-bottom:6px">Spoolman External Database</div>
-    <div style="display:flex;gap:8px;align-items:center"><input id="s_sm_host" placeholder="Host / IP (e.g. 192.168.178.95)" style="flex:1"><input id="s_sm_port" type="number" placeholder="7912" style="width:90px"><button type="button" onclick="testSpoolman()">Test</button></div>
-    <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <label for="s_sm_mode" style="font-size:12px;color:#ccc;font-weight:600">Sync Behavior</label>
-      <select id="s_sm_mode" style="padding:6px 10px;font-size:12px">
-        <option value="manual">Select &amp; Push (Manual selection)</option>
-        <option value="autopush">AutoPush (Add &amp; Edit)</option>
-        <option value="autosync">AutoSync (Add, Edit &amp; Delete)</option>
-      </select>
-    </div>
-    <div id="smStatus" style="font-size:12px;color:#aaa;margin-top:6px"></div>
-  </div>
-  <div style="margin:12px 0;padding:10px;background:#111;border:1px solid #333;border-radius:6px">
-    <label for="s_orca_path" style="display:block;font-size:12px;color:#ccc;font-weight:600;margin-bottom:6px">OrcaSlicer Custom Path (optional)</label>
-    <div style="display:flex;gap:6px"><input id="s_orca_path" placeholder="%APPDATA%\OrcaSlicer\user" style="flex:1;min-width:0;font-size:12px"><button type="button" onclick="$('s_orca_path').value='%APPDATA%\\OrcaSlicer\\user'" style="white-space:nowrap;font-size:12px">Default Path</button></div>
-    <div style="font-size:11px;color:#9ca3af;margin-top:4px">Zielordner für Get_Orca_Filaments.bat (leer oder ungültig = Windows-Ordnerauswahl + Unterordner K1C_CFS_Filaments)</div>
-    <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:#ddd;margin-top:8px;cursor:pointer"><input id="s_orca_remember" type="checkbox" style="width:auto"> Remember OrcaSlicer folder for Diff comparison (skip folder dialog after first selection)</label>
-  </div>
-  <div style="margin:12px 0;padding:10px;background:#111;border:1px solid #333;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:10px">
-    <label for="s_lang" style="font-size:12px;color:#ccc;font-weight:600">Language / Sprache</label>
-    <select id="s_lang" onchange="setEditorLang(this.value)" style="padding:6px 10px;font-size:12px">
-      <option value="auto">Auto (Mainsail / Fluidd / Browser)</option>
-      <option value="en">English</option>
-      <option value="de">Deutsch</option>
-      <option value="fr">Français</option>
-      <option value="es">Español</option>
-      <option value="it">Italiano</option>
-      <option value="nl">Nederlands</option>
-      <option value="pl">Polski</option>
-      <option value="cs">Čeština</option>
-      <option value="sk">Slovenčina</option>
-      <option value="sl">Slovenščina</option>
-      <option value="hu">Magyar</option>
-      <option value="pt">Português</option>
-      <option value="ca">Català</option>
-      <option value="da">Dansk</option>
-      <option value="sv">Svenska</option>
-      <option value="tr">Türkçe</option>
-      <option value="ru">Русский</option>
-      <option value="uk">Українська</option>
-      <option value="zh">中文 (简体)</option>
-      <option value="ja">日本語</option>
-      <option value="ko">한국어</option>
-    </select>
-  </div>
-  <div style="margin:12px 0;padding:10px;background:#111;border:1px solid #333;border-radius:6px;display:flex;justify-content:space-between;align-items:center">
-    <span style="font-size:12px;color:#aaa">Database Maintenance</span>
-    <button id="btnBak" class="warn" style="display:none" onclick="closeSettings();restoreBak()">Restore Factory Original (.bak)</button>
-  </div>
-    <div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px 12px;margin-top:10px;display:flex;flex-direction:column;gap:8px">
-    <div style="font-size:12px;font-weight:700;color:#93c5fd">OrcaSlicer Sync Mode</div>
-    <select id="sOrcaMode" onchange="toggleOrcaModeUI()">
-      <option value="local">Local (Browser Folder Dialog / .bat Scripts)</option>
-      <option value="network">Network Share / Server Folder (Direct Read &amp; Write)</option>
-    </select>
-    <div id="sOrcaNetBox" style="display:none;flex-direction:column;gap:6px">
-      <div style="display:flex;gap:6px">
-        <input id="sOrcaNetDir" placeholder="/mnt/omv_media/OrcaSlicer_Filaments" style="flex:1">
-        <button type="button" onclick="checkOrcaNetDir()">Test</button>
-      </div>
-      <div id="sOrcaNetStatus" style="font-size:11px;color:#9ca3af"></div>
-    </div>
-  </div>
-<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;position:sticky;bottom:-20px;background:var(--card);padding:12px 0 6px;border-top:1px solid var(--line);z-index:2">
-    <button onclick="closeSettings()">Cancel</button>
-    <button class="pri" onclick="saveSettings()">Save Settings</button>
-  </div>
-</div></div>
-<div id="modal" class="modal" onclick="if(event.target===this)closeM()">
-  <div class="box" style="max-width:740px;height:78vh;max-height:740px;display:flex;flex-direction:column;overflow:hidden">
-    <div style="flex-shrink:0">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <h2 id="mTitle" style="margin:0">Edit Filament</h2>
-        <button type="button" style="font-size:12px;padding:5px 10px" onclick="_applyOrcaDefaultsToModal(true)">↻ Load Orca defaults for material type</button>
-      </div>
-      <div id="f_cfs_warn" style="display:none;padding:8px 10px;border:1px solid #b45309;border-radius:6px;font-size:12px;line-height:1.4;margin-bottom:8px"></div>
-      <div id="f_orca_tabs" style="display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px">
-        <button type="button" class="pri" data-otab="filament" onclick="_switchOrcaTab('filament')">Filament</button>
-        <button type="button" data-otab="cooling" onclick="_switchOrcaTab('cooling')">Cooling</button>
-        <button type="button" data-otab="overrides" onclick="_switchOrcaTab('overrides')">Setting Overrides</button>
-        <button type="button" data-otab="advanced" onclick="_switchOrcaTab('advanced')">Advanced</button>
-      </div>
-    </div>
-    <div style="flex:1;overflow-y:auto;padding-right:4px;align-content:start">
-    <div id="otab_filament" class="grid otab-pane">
-      <label>ID (Auto)<input id="f_id" placeholder="04303" readonly style="opacity:0.75;cursor:not-allowed"></label>
-      <label>Material Type<select id="f_type" onchange="if(!document.getElementById('f_id').disabled){const nid=_calcNextTypeId(this.value);document.getElementById('f_id').value=nid;document.getElementById('f_id').placeholder=nid;}_updateCfsWarn(this.value);if(document.getElementById('mTitle').textContent==='New Filament')_applyOrcaDefaultsToModal(false);"><option>PLA</option><option>PLA+</option><option>PLA Pro</option><option>PLA Matte</option><option>PLA-Silk</option><option>PLA HighSpeed</option><option>PLA Tough</option><option>PLA Wood</option><option>PLA Marble</option><option>PLA Glow</option><option>PLA Transparent</option><option>PLA Aero</option><option>PLA-CF</option><option>PLA-GF</option><option>PETG</option><option>PETG+</option><option>PETG Pro</option><option>PETG Matte</option><option>PETG HighSpeed</option><option>PETG Transparent</option><option>PCTG</option><option>PETG-CF</option><option>PETG-GF</option><option>ABS</option><option>ABS+</option><option>ABS Pro</option><option>ABS HighSpeed</option><option>ABS-CF</option><option>ABS-GF</option><option>ASA</option><option>ASA HighSpeed</option><option>ASA-CF</option><option>ASA-GF</option><option>TPU</option><option>TPU 95A</option><option>TPU 85A</option><option>TPU 98A</option><option>TPU HighSpeed</option><option>TPE</option><option>PA</option><option>PA6</option><option>PA12</option><option>PAHT</option><option>PA-CF</option><option>PA6-CF</option><option>PA12-CF</option><option>PA-GF</option><option>PC</option><option>PC-ABS</option><option>PC-PBT</option><option>PC-CF</option><option>PET</option><option>PET-CF</option><option>HIPS</option><option>PP</option><option>PP-CF</option><option>PP-GF</option><option>PVA</option><option>BVOH</option><option>POM</option><option>PVB</option></select></label>
-      <label>Brand / Vendor<input id="f_brand" placeholder="Sunlu"></label>
-      <label>Profile Name<input id="f_name" placeholder="HighSpeed PLA"></label>
-      <div id="otab_filament_extra" class="full grid" style="margin-top:0"></div>
-      <label>Drying Temp (°C)<input id="f_dryt" type="number" value="55"></label>
-      <label>Drying Time (h)<input id="f_dryh" type="number" value="6"></label>
-      <input id="f_noz" type="hidden"><input id="f_nozi" type="hidden"><input id="f_bed" type="hidden"><input id="f_vol" type="hidden">
-    </div>
-    <div id="otab_cooling" class="grid otab-pane" style="display:none"></div>
-    <div id="otab_overrides" class="grid otab-pane" style="display:none"></div>
-    <div id="otab_advanced" class="grid otab-pane" style="display:none"></div>
-    </div>
-    <div style="flex-shrink:0;display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #2a3140">
-      <button onclick="closeM()">Cancel</button>
-      <button class="pri" onclick="saveItem()">Save</button>
-    </div>
-  </div>
-</div>
-<div id="delModal" class="modal" onclick="if(event.target===this)closeDelModal()">
-  <div class="box" style="max-width:460px">
-    <h3 style="margin:0 0 8px 0;color:#fca5a5">Remove Filament</h3>
-    <div id="delText" style="font-size:13px;color:#ddd;line-height:1.5"></div>
-    <div style="margin:14px 0;padding:10px;background:#111;border:1px solid #333;border-radius:6px">
-      <label id="delSmLabel" style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;color:#eee;font-size:13px">
-        <input id="delSmCheck" type="checkbox" style="width:auto;margin-top:3px">
-        <span><strong>Also remove from Spoolman</strong><br><span id="delSmHint" style="color:#94a3b8;font-size:12px"></span></span>
-      </label>
-    </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
-      <button onclick="closeDelModal()">Cancel</button>
-      <button class="del" style="padding:8px 14px;font-size:.88rem" onclick="confirmDelete()">Remove</button>
-    </div>
-  </div>
-</div>
-<div id="toast" class="toast"></div>
+</div><div class="grid" id="grid"></div>
+<h2 id="h-inst"></h2><div class="grid" id="inst"></div>
+<h2 id="h-cfg"></h2>
+<div id="tabs"></div><div class="box"><div id="form"></div>
+<details><summary style="cursor:pointer;color:#90caf9;margin-top:10px"><span id="lbl-raw"></span></summary>
+<textarea id="cfg"></textarea></details><br>
+<button class="save" onclick="saveCfg(true)"><span id="btn-sr"></span></button>
+<button onclick="saveCfg(false)"><span id="btn-so"></span></button><span id="msg"></span></div>
+<script src="/lang.js"></script>
 <script>
-async function openPackModal(){
-  const r=await (await fetch('api/presets')).json();
-  if(!r.ok)return alert(r.error);
-  const box=document.getElementById('pkList');
-  const list=r.presets||[];
-  box.innerHTML=list.length?list.map(p=>`<label style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-bottom:1px solid #222;cursor:pointer;font-size:13px">
-    <input type="checkbox" class="pkCb" value="${p.id}" checked style="width:auto">
-    <span style="min-width:52px;color:#888">${p.id}</span>
-    <strong style="min-width:75px;color:#fff">${p.brand}</strong>
-    <span style="flex:1;color:#ddd">${p.name} <span style="color:#888">(${p.type}, ${p.nozzle}&deg;C / ${p.bed}&deg;C)</span></span>
-    <span style="font-size:11px;padding:2px 6px;border-radius:4px;background:${p.state==='modified'?'#422006':'#1e3a2f'};color:${p.state==='modified'?'#fbbf24':'#4ade80'}">${p.state==='modified'?'Modified in DB':'Not installed'}</span>
-  </label>`).join(''):'<div style="padding:14px;color:#86efac;font-size:13px">All 7 community presets are already installed and up to date in your printer database.</div>';
-  const empty=!list.length,pkAll=document.getElementById('pkAll'),bAdd=document.getElementById('btnAddSel');pkAll.checked=!empty;pkAll.disabled=empty;if(bAdd){bAdd.disabled=empty;bAdd.style.opacity=empty?'0.45':'1';bAdd.style.cursor=empty?'not-allowed':'pointer'}
-  document.getElementById('packModal').classList.add('open');
-}
-function closePackModal(){document.getElementById('packModal').classList.remove('open')}
-function toggleAllPacks(v){document.querySelectorAll('.pkCb').forEach(cb=>cb.checked=v)}
-async function installSelectedPacks(){
-  const ids=Array.from(document.querySelectorAll('.pkCb:checked')).map(cb=>cb.value);
-  if(!ids.length)return alert('Please select at least one preset.');
-  const r=await (await fetch('api/import_pack7',{method:'POST',body:JSON.stringify({ids})})).json();
-  if(!r.ok)return alert(r.error);
-  closePackModal();msg(`${r.added} preset(s) added`);load();
-setInterval(checkSpoolmanOnline,15000);
-}
-function runAction(v){
-  if(v==='orca')document.getElementById('orcaFile').click();
-  else if(v==='orca_dir')document.getElementById('orcaDir').click();
-  else if(v==='orca_diff')openOrcaDiffSmart();
-  else if(v==='orca_net_all'&&typeof syncAllToOrcaNetwork==='function')syncAllToOrcaNetwork();
-  else if(v==='orca_exp')openOrcaExportModal();
-  else if(v==='bat')window.location.href='api/download_bat';
-  else if(v==='bat_export')window.location.href='api/download_export_bat?lang='+encodeURIComponent(typeof CUR_LANG!=='undefined'?CUR_LANG:(SETTINGS.lang||'auto'));
-  else if(v==='backup')window.location.href='api/export';
-}
-let SETTINGS={allow_cf:false,allow_edit_stock:false,spoolman_host:'',spoolman_port:7912,spoolman_mode:'manual'};
-let SM_ONLINE=false;
-let PENDING_DEL_ID=null;
-async function checkSpoolmanOnline(){
-  if(!(SETTINGS.spoolman_host&&SETTINGS.spoolman_host.trim())){SM_ONLINE=false;applySettingsUI();return false;}
-  try{
-    const r=await(await fetch('api/spoolman_status',{method:'POST',body:'{}'})).json();
-    SM_ONLINE=!!(r&&r.online);
-  }catch(_){SM_ONLINE=false;}
-  applySettingsUI();
-  return SM_ONLINE;
-}
-async function triggerHeaderSpoolmanSync(){
-  const mode=(SETTINGS.spoolman_mode&&SETTINGS.spoolman_mode!=='off')?SETTINGS.spoolman_mode:'manual';
-  const online=await checkSpoolmanOnline();
-  if(!online)return alert('Spoolman is offline or unreachable. Sync aborted.');
-  if(mode==='manual'){openSmModal();return;}
-  const ids=ITEMS.filter(x=>x.custom).map(x=>x.id);
-  if(!ids.length)return msg('No custom profiles (04301+ / 05301+) to sync');
-  const btn=$('btnSmMode');btn.disabled=true;
-  try{
-    const r=await(await fetch('api/spoolman_sync',{method:'POST',body:JSON.stringify({ids,full_sync:(mode==='autosync')})})).json();
-    if(!r.ok)return alert(r.error);
-    const delTxt=(mode==='autosync'&&r.deleted)?`, ${r.deleted} removed`:'';
-    msg(`Spoolman ${mode}: ${r.added} added, ${r.updated||0} updated${delTxt}`);
-  }finally{applySettingsUI();}
-}
-async function testSpoolman(){const st=$('smStatus');st.style.color='#aaa';st.textContent='Testing...';const r=await(await fetch('api/spoolman_test',{method:'POST',body:JSON.stringify({spoolman_host:$('s_sm_host').value.trim(),spoolman_port:Number($('s_sm_port').value)||7912})})).json();st.style.color=r.ok?'#4ade80':'#f87171';st.textContent=r.ok?'Connected ('+r.version+')':r.error;}
-let SM_ITEMS=[];
-async function openSmModal(){
-  if(!(SETTINGS.spoolman_host&&SETTINGS.spoolman_host.trim()))return alert('Please configure Spoolman Host/IP in Settings first.');
-  const r=await(await fetch('api/spoolman_preview',{method:'POST',body:'{}'})).json();
-  if(!r.ok)return alert(r.error);
-  SM_ITEMS=r.items||[];$('smScope').value='custom';renderSmList();$('smModal').classList.add('open');
-}
-function closeSmModal(){$('smModal').classList.remove('open')}
-function toggleAllSm(v){document.querySelectorAll('.smCb').forEach(cb=>cb.checked=v)}
-function renderSmList(){
-  const sc=$('smScope').value;
-  const list=SM_ITEMS.filter(x=>sc==='all'||x.custom);
-  $('smList').innerHTML=list.length?list.map(x=>`<label style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-bottom:1px solid #222;cursor:pointer;font-size:13px"><input type="checkbox" class="smCb" value="${x.id}" ${x.exists?'':'checked'} style="width:auto"><span style="min-width:52px;color:#888">${x.id}</span><strong style="min-width:75px;color:#fff">${x.brand}</strong><span style="flex:1;color:#ddd">${x.name} <span style="color:#888">(${x.type}, ${x.nozzle}&deg;C / ${x.bed}&deg;C)</span></span><span style="font-size:11px;padding:2px 6px;border-radius:4px;background:${x.exists?'#262626':'#1e3a2f'};color:${x.exists?'#9ca3af':'#4ade80'}">${x.exists?'In Spoolman':'Ready'}</span></label>`).join(''):'<div style="padding:14px;color:#aaa;font-size:13px">No matching profiles found.</div>';
-  $('smAll').checked=list.some(x=>!x.exists);$('smAll').disabled=list.length===0;
-}
-async function pushSelectedSpoolman(){
-  const ids=Array.from(document.querySelectorAll('.smCb:checked')).map(cb=>cb.value);
-  if(!ids.length)return alert('Please select at least one filament.');
-  const r=await(await fetch('api/spoolman_sync',{method:'POST',body:JSON.stringify({ids})})).json();
-  if(!r.ok)return alert(r.error);
-  closeSmModal();msg(`Spoolman: ${r.added} added, ${r.updated||0} updated`);
-}
-
-if (new URLSearchParams(location.search).get('settings') === '1') setTimeout(openSettings, 450);
-function openSettings(){document.getElementById('s_allow_cf').checked=!!SETTINGS.allow_cf;if(document.getElementById('s_allow_glow'))document.getElementById('s_allow_glow').checked=!!SETTINGS.allow_glow;if(document.getElementById('s_allow_soft'))document.getElementById('s_allow_soft').checked=!!SETTINGS.allow_soft;if(document.getElementById('s_orca_path'))document.getElementById('s_orca_path').value=SETTINGS.orca_path||'';if(document.getElementById('s_orca_remember'))document.getElementById('s_orca_remember').checked=(SETTINGS.orca_remember_dir!==false);document.getElementById('s_edit_stock').checked=!!SETTINGS.allow_edit_stock;document.getElementById('s_auto_restart').checked=(SETTINGS.auto_restart_cfs!==false);$('s_sm_host').value=SETTINGS.spoolman_host||'';$('s_sm_port').value=SETTINGS.spoolman_port||7912;$('s_sm_mode').value=(SETTINGS.spoolman_mode&&SETTINGS.spoolman_mode!=='off')?SETTINGS.spoolman_mode:'manual';$('smStatus').textContent='';$('setModal').classList.add('open')}
-function closeSettings(){document.getElementById('setModal').classList.remove('open')}
-async function saveSettings(){
-  const r=await (await fetch('api/settings',{method:'POST',body:JSON.stringify({settings:{allow_cf:document.getElementById('s_allow_cf').checked,allow_glow:!!(document.getElementById('s_allow_glow')&&document.getElementById('s_allow_glow').checked),allow_soft:!!(document.getElementById('s_allow_soft')&&document.getElementById('s_allow_soft').checked),orca_path:(document.getElementById('s_orca_path')?document.getElementById('s_orca_path').value.trim():''),orca_remember_dir:!!(document.getElementById('s_orca_remember')&&document.getElementById('s_orca_remember').checked),allow_edit_stock:document.getElementById('s_edit_stock').checked,orca_sync_mode:$('sOrcaMode')?$('sOrcaMode').value:'local',orca_net_dir:$('sOrcaNetDir')?$('sOrcaNetDir').value.trim():'',auto_restart_cfs:document.getElementById('s_auto_restart').checked,spoolman_host:$('s_sm_host').value.trim(),spoolman_port:Number($('s_sm_port').value)||7912,spoolman_mode:$('s_sm_mode').value||'manual'}})})).json();
-  if(!r.ok)return alert(r.error);
-  const prevMode=(SETTINGS.spoolman_mode&&SETTINGS.spoolman_mode!=='off')?SETTINGS.spoolman_mode:'manual';SETTINGS=r.settings;closeSettings();const on=await checkSpoolmanOnline();render();if(on&&SETTINGS.spoolman_mode!=='manual'&&prevMode==='manual'){await triggerHeaderSpoolmanSync();}else{msg('Settings saved');}
-}
-function toggleOrcaModeUI(){
-  const m=$('sOrcaMode')?$('sOrcaMode').value:'local';
-  const b=$('sOrcaNetBox');
-  if(b)b.style.display=(m==='network')?'flex':'none';
-}
-async function checkOrcaNetDir(){
-  const d=($('sOrcaNetDir')?$('sOrcaNetDir').value:'').trim();
-  const st=$('sOrcaNetStatus');
-  if(st)st.textContent='Checking...';
-  const r=await(await fetch('api/orca_net_check?dir='+encodeURIComponent(d))).json();
-  if(st){
-    st.style.color=r.ok?'#4ade80':'#f87171';
-    st.textContent=r.ok?('OK – folder writable ('+r.count+' JSON files)'):'Folder not found or not writable';
+const LABELS = {
+  "moonraker-telegram-bot": "🤖 Telegram Bot",
+  "mobileraker_companion": "📱 Mobileraker Companion",
+  "moonraker-obico": "👁️ Obico Client (Drucker)",
+  "obico-server_web_1": "🌐 Obico Server (Web)",
+  "obico-server_tasks_1": "⚙️ Obico Server (Tasks)",
+  "obico-server_ml_api_1": "🧠 Obico KI-Erkennung (ML)",
+  "obico-server_redis_1": "🗄️ Obico Datenbank (Redis)",
+  "oe-remote-agent": "🌍 OctoEverywhere Agent",
+  "tailscaled": "🔒 Tailscale VPN",
+  "spoolman": "🧵 Spoolman",
+  "manyfold": "🗂️ Manyfold",
+  "diun": "🔄 Update-Watcher (Diun)",
+  "cfs-material-editor": "🎨 CFS Material Editor (K1C)"
+};
+function nice(n) { return LABELS[n] || n.replace(/_\d+$/, "").replace(/[_-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase()); }
+let curKey = "";
+const SCHEMA = {
+  telegram: [
+    {k:"percent", l:t("f_pct"), t:"number", sec:"progress_notification"},
+    {k:"time", l:t("f_time"), t:"number", sec:"progress_notification"},
+    {k:"silent_progress", l:t("f_sp"), t:"bool", sec:"telegram_ui"},
+    {k:"silent_status", l:t("f_ss"), t:"bool", sec:"telegram_ui"},
+    {k:"send_finished_lapse", l:t("f_lap"), t:"bool", sec:"timelapse"},
+    {k:"host", l:t("f_cam"), t:"text", sec:"camera"}
+  ],
+  obico: [
+    {k:"host", l:t("f_ip"), t:"text", sec:"moonraker"},
+    {k:"port", l:t("f_mp"), t:"number", sec:"moonraker"},
+    {k:"disable_video_streaming", l:t("f_novid"), t:"bool", sec:"webcam"},
+    {k:"snapshot_url", l:t("f_cam"), t:"text", sec:"webcam"}
+  ],
+  mobileraker: [
+    {k:"language", l:t("f_lang"), t:"text", sec:"general"},
+    {k:"moonraker_uri", l:t("f_muri"), t:"text", sec:"printer"},
+    {k:"snapshot_uri", l:t("f_suri"), t:"text", sec:"printer"}
+  ]
+};
+function getVal(txt, sec, key) {
+  let inSec = false;
+  for (let l of txt.split("\n")) {
+    let t = l.trim();
+    if (t.startsWith("[")) inSec = t.toLowerCase().includes("[" + sec.toLowerCase());
+    else if (inSec && (t.startsWith(key + ":") || t.startsWith(key + " =") || t.startsWith(key + "=")))
+      return t.replace(/^[^:=]+[:=]/, "").trim();
   }
+  return "";
 }
-function updateImpExpMenuForMode(){
-  const mode=(typeof SETTINGS!=='undefined'&&SETTINGS.orca_sync_mode==='network')?'network':'local';
-  document.querySelectorAll('#actionMenu option[data-mode]').forEach(opt=>{
-    const m=opt.getAttribute('data-mode');
-    opt.style.display=(m===mode)?'':'none';
-    opt.disabled=(m!==mode);
-  });
-}
-function applySettingsUI(){updateImpExpMenuForMode();const sm=$('setModal');if(sm&&sm.classList.contains('open'))return;if($('sOrcaMode')){$('sOrcaMode').value=SETTINGS.orca_sync_mode||'local';toggleOrcaModeUI();}if($('sOrcaNetDir'))$('sOrcaNetDir').value=SETTINGS.orca_net_dir||'/mnt/omv_media/OrcaSlicer_Filaments';
-  const sel=document.getElementById('f_type');
-  Array.from(sel.options).forEach(o=>{o.hidden=false;const bv=o.getAttribute('data-base')||o.value.replace(/\s*\([^)]*\)\s*$/g,'');o.setAttribute('data-base',bv);o.value=bv;const v=bv.toUpperCase();const ext=((v.includes('-CF')||v.includes('-GF'))&&!SETTINGS.allow_cf)||(v==='PLA GLOW'&&!SETTINGS.allow_glow)||((v==='TPU 85A'||v==='TPE')&&!SETTINGS.allow_soft);const l=(document.documentElement.lang||localStorage.getItem('cfs_editor_lang')||'de').slice(0,2).toLowerCase();const m=(window.__CFS_I18N_MAP&&window.__CFS_I18N_MAP[l])||{};const lbl=m['External only']||(l==='de'?'Nur extern':'External only');o.text=bv+(ext?' ('+lbl+')':'');});
-  const hasHost=!!(SETTINGS.spoolman_host&&SETTINGS.spoolman_host.trim());
-  const btn=$('btnSmMode'),dot=$('smDot'),txt=$('smModeTxt');
-  if(!btn)return;
-  const mode=(SETTINGS.spoolman_mode&&SETTINGS.spoolman_mode!=='off')?SETTINGS.spoolman_mode:'manual';
-  const labelMap={manual:'Spoolman: Select & Push',autopush:'Spoolman: AutoPush',autosync:'Spoolman: AutoSync'};
-  txt.textContent=labelMap[mode]||'Spoolman: Select & Push';
-  if(!hasHost){
-    dot.style.background='#64748b';btn.disabled=true;btn.style.opacity='.5';btn.style.cursor='not-allowed';btn.style.borderColor='';
-    btn.title='Spoolman Host/IP not configured in Settings';
-  }else if(!SM_ONLINE){
-    dot.style.background='#ef4444';btn.disabled=true;btn.style.opacity='.6';btn.style.cursor='not-allowed';btn.style.borderColor='';
-    btn.title='Spoolman is offline ('+SETTINGS.spoolman_host+':'+(SETTINGS.spoolman_port||7912)+')';
-  }else{
-    dot.style.background='#10b981';btn.disabled=false;btn.style.opacity='1';btn.style.cursor='pointer';
-    btn.style.borderColor=(mode==='autosync')?'#3b82f6':(mode==='autopush'?'#10b981':'');
-    btn.title=(mode==='manual')?'Spoolman is online – Click to select and push filaments':'Spoolman is online – Click to run '+mode+' now';
+function setVal(txt, sec, key, val) {
+  let lines = txt.split("\n"), inSec = false, secIdx = -1, sep = curKey === "obico" ? " = " : ": ";
+  for (let i = 0; i < lines.length; i++) {
+    let t = lines[i].trim();
+    if (t.startsWith("[")) { inSec = t.toLowerCase().includes("[" + sec.toLowerCase()); if (inSec) secIdx = i; }
+    else if (inSec && (t.startsWith(key + ":") || t.startsWith(key + " =") || t.startsWith(key + "="))) {
+      lines[i] = key + sep + val; return lines.join("\n");
+    }
   }
+  if (secIdx >= 0) lines.splice(secIdx + 1, 0, key + sep + val);
+  else lines.push("", "[" + sec + "]", key + sep + val);
+  return lines.join("\n");
 }
-let ITEMS=[];
-let SORT_COL='default',SORT_DIR=-1;
-function setSort(c){
-  if(SORT_COL===c)SORT_DIR*=-1;
-  else{SORT_COL=c;SORT_DIR=(c==='id'||c==='status')?-1:1}
-  render();updateImpExpMenuForMode();
+function renderForm() {
+  const txt = document.getElementById("cfg").value, fields = SCHEMA[curKey] || [];
+  document.getElementById("form").innerHTML = fields.map(f => {
+    const v = getVal(txt, f.sec, f.k);
+    if (f.t === "bool") {
+      const chk = ["true","1","yes","on"].includes(v.toLowerCase()) ? "checked" : "";
+      return `<div class="row"><span>${f.l}</span><input type="checkbox" ${chk} onchange="upd('${f.sec}','${f.k}',this.checked?'true':'false')"></div>`;
+    }
+    return `<div class="row"><span>${f.l}</span><input type="${f.t}" value="${v}" onchange="upd('${f.sec}','${f.k}',this.value)"></div>`;
+  }).join("");
 }
-function sortRows(arr){
-  const cols='id status brand name type nozzle bed flow'.split(' ');
-  cols.forEach(k=>{const el=document.getElementById('srt_'+k);if(el)el.textContent=(SORT_COL===k)?(SORT_DIR===1?'▲':'▼'):''});
-  return arr.sort((a,b)=>{
-    if(SORT_COL==='default')return (b.custom-a.custom)||(Number(b.id)-Number(a.id));
-    let va,vb;
-    if(SORT_COL==='id'){va=Number(a.id)||0;vb=Number(b.id)||0}
-    else if(SORT_COL==='status'){va=(a.pending?2:(a.custom?1:0));vb=(b.pending?2:(b.custom?1:0))}
-    else if(SORT_COL==='nozzle'){va=parseFloat(a.nozzle_temp)||0;vb=parseFloat(b.nozzle_temp)||0}
-    else if(SORT_COL==='bed'){va=parseFloat(a.bed_temp)||0;vb=parseFloat(b.bed_temp)||0}
-    else if(SORT_COL==='flow'){va=parseFloat(a.max_vol)||0;vb=parseFloat(b.max_vol)||0}
-    else{va=String(a[SORT_COL]||'').toLowerCase();vb=String(b[SORT_COL]||'').toLowerCase()}
-    if(va<vb)return -1*SORT_DIR;
-    if(va>vb)return 1*SORT_DIR;
-    return (Number(a.id)||0)-(Number(b.id)||0);
-  });
+function upd(sec, k, v) { document.getElementById("cfg").value = setVal(document.getElementById("cfg").value, sec, k, v); }
+const AVAIL = [
+  {id:"spoolman", cname:"spoolman", n:"🧵 Spoolman", d:"Filament-Verwaltung (Port 7912)"},
+  {id:"manyfold", cname:"manyfold", n:"🗂️ Manyfold", d:"3D-Modell-Bibliothek (Port 3214)"},
+  {id:"octoapp", cname:"octoapp_companion", n:"🐙 OctoApp Companion", d:"Push-Benachrichtigungen"},
+  {id:"mobileraker", cname:"mobileraker_companion", n:"📱 Mobileraker Companion", d:"Push-Benachrichtigungen"},
+  {id:"telegram", cname:"moonraker-telegram-bot", n:"🤖 Telegram Bot", d:"Druckfotos & Steuerung", ask:true},
+  {id:"cfs-material-editor", cname:"cfs-material-editor", n:"🎨 CFS Material Editor", d:"Creality K1C / CFS-C Filament-DB (Port 8088)"}
+];
+async function instSvc(id, ask) {
+  let body = {service: id};
+  if (ask) {
+    body.token = prompt("Telegram Bot Token:"); if (!body.token) return;
+    body.chatid = prompt("Telegram Chat ID:"); if (!body.chatid) return;
+  }
+  document.getElementById("inst").innerHTML = `<div class='card'>${t('installing')}</div>`;
+  await fetch("/api/install", {method:"POST", body:JSON.stringify(body)});
+  setTimeout(load, 8000);
 }
-
-const $=id=>document.getElementById(id);
-function msg(t){const el=$('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',3200)}
-async function reloadCfsService(){
-  const tr=(typeof t==='function')?t:(x=>x);
-  const r=await(await fetch('api/restart_cfs',{method:'POST',body:'{}'})).json();
-  if(r.status==='restarted'){msg(tr('CFS service reloaded'));load();}
-  else if(r.status==='queued'){msg(tr('Print active – CFS service reload queued for after print.'));load();}
-  else{alert(tr(r.error||'Printer is busy – restart blocked until print finishes.'));}
+async function loadPrn() {
+  const r = await fetch("/api/printers"); const d = await r.json();
+  document.getElementById("printers").innerHTML = d.printers.map(x => `<div class="card"><b>🖨️ ${x.name==="Main Printer"?t("mainPrn"):x.name}</b> <span class="badge ${x.online?'on':'off'}">${x.online?'online':'offline'}</span><br><small style="color:#aaa">${x.ip}:${x.port} (Cam :${x.cam})</small><br><a href="http://${x.ip}" target="_blank" style="color:#81d4fa;font-size:13px">${t("open")}</a></div>`).join("");
 }
-async function load(){
-  const r=await (await fetch('api/materials')).json();
-  if(!r.ok)return alert(r.error);
-  ITEMS=r.items;const b=document.getElementById('rebootBanner'),btn=document.getElementById('btnReloadCfs');if(b)b.style.display=(r.pending_count>0)?'flex':'none';if(btn){btn.disabled=!!r.auto_restart_queued;btn.style.opacity=r.auto_restart_queued?'0.45':'1';}SETTINGS=r.settings||SETTINGS;window.ORCA_SPECS=r.orca_specs||[];window.ORCA_TEMPLATES=r.orca_templates||{};applySettingsUI();checkSpoolmanOnline();$('btnBak').style.display=r.has_backup?'inline-block':'none';const rb=$('rebootBanner');if(rb){const show=(r.pending_count>0||r.auto_restart_queued);rb.style.display=show?'flex':'none';const rbt=$('rebootBannerText');const tr=(typeof t==='function')?t:(x=>x);if(rbt)rbt.textContent=r.auto_restart_queued?tr('Print active – CFS service reload queued for after print.'):tr('CFS service reload required to activate new profiles.');}
-  const brands=[...new Set(ITEMS.map(x=>x.brand))].sort();
-  const types=[...new Set(ITEMS.map(x=>x.type))].sort();
-  $('fBrand').innerHTML='<option value="">All Brands</option>'+brands.map(b=>`<option>${b}</option>`).join('');
-  $('fType').innerHTML='<option value="">All Types</option>'+types.map(t=>`<option>${t}</option>`).join('');
-  render();
-  if(typeof autoCheckOrcaNetworkDiff==='function')autoCheckOrcaNetworkDiff();
+async function addPrn() {
+  const body = {name: pname.value.trim(), ip: pip.value.trim(), port: pport.value, cam: pcam.value};
+  if (!body.name || !body.ip) return alert("Bitte Name und IP eingeben!");
+  await fetch("/api/printers", {method:"POST", body:JSON.stringify(body)});
+  pname.value = ""; pip.value = ""; loadPrn(); setTimeout(load, 1000);
 }
-async function revertItem(id){
-  const r = await (await fetch('api/revert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})).json();
-  if(!r.ok) return alert(r.error||'Revert failed');
-  if(typeof msg==='function') msg('Änderung für ID '+id+' zurückgesetzt');
+async function showLogs(type, name) {
+  document.getElementById("logTitle").innerText = "📋 " + nice(name);
+  document.getElementById("logOut").innerText = "...";
+  document.getElementById("logBox").style.display = "block";
+  document.getElementById("logBox").scrollIntoView({behavior:"smooth"});
+  const r = await fetch("/api/logs/" + type + "/" + name);
+  const d = await r.json();
+  document.getElementById("logOut").innerText = d.logs;
+}
+async function doSys(act) {
+  if (act === "reboot" && !confirm(t("rebConf"))) return;
+  document.getElementById("sysMsg").innerText = t("sysRun");
+  await fetch("/api/sys", {method:"POST", body:JSON.stringify({action:act})});
+}
+async function saveUpdCfg() {
+  const auto = document.getElementById("autoUpdChk").checked;
+  const hours = document.getElementById("autoUpdHrs").value || 24;
+  await fetch("/api/updates/cfg", {method:"POST", body:JSON.stringify({auto, hours})});
+}
+async function saveUpdCfg() {
+  const auto = document.getElementById("autoUpdChk").checked;
+  const hours = document.getElementById("autoUpdHrs").value || 24;
+  await fetch("/api/updates/cfg", {method:"POST", body:JSON.stringify({auto, hours})});
+}
+async function chkUpdates() {
+  document.getElementById("updMsg").innerText = t("checking");
+  const r = await fetch("/api/updates/check", {method:"POST", body:"{}"});
+  const d = await r.json();
+  const cnt = Object.values(d.updates || {}).filter(Boolean).length;
+  document.getElementById("updMsg").innerText = cnt ? "" : t("upToDate");
   load();
 }
-function render(){
-  const q=$('q').value.toLowerCase(),fb=$('fBrand').value,ft=$('fType').value,fs=$('fScope').value;
-  const custCnt=ITEMS.filter(x=>x.custom).length;const st=$('dbStats');if(st)st.textContent=`${ITEMS.length} profiles in database (${custCnt} custom)`;const rows=sortRows(ITEMS.filter(x=>(!fb||x.brand===fb)&&(!ft||x.type===ft)&&(!fs||(fs==='custom'?x.custom:!x.custom))&&(!q||`${x.id} ${x.brand} ${x.name} ${x.type}`.toLowerCase().includes(q))));
-  $('tb').innerHTML=rows.map(x=>`<tr style="${x.pending?'background:#2b1d08;box-shadow:inset 3px 0 0 #f59e0b':''}">
-    <td><code>${x.id}</code></td>
-    <td><span class="tag ${x.custom?'t-cust':'t-stock'}">${x.custom?'Custom':'Stock'}</span>${x.pending?' <span class="tag" style="background:#422006;color:#fbbf24;border:1px solid #d97706">Pending Reboot</span>':(x.custom?' <span class="tag" style="background:#14532d;color:#86efac">Active</span>':'')}</td>
-    <td><b>${x.brand}</b></td><td>${x.name}</td><td>${x.type}</td>
-    <td>${x.nozzle_temp}°C</td><td>${x.bed_temp}°C</td><td>${x.max_vol} mm³/s</td>
-    <td style="display:flex;gap:6px">
-      ${x.pending?`<button style="background:#78350f;border-color:#d97706;color:#fde68a" onclick="revertItem('${x.id}')" title="Änderung vor Neustart verwerfen">↩️ Revert</button>`:""}
-      ${(x.custom||SETTINGS.allow_edit_stock)?`<button onclick="openEditById('${x.id}',false)">Edit</button>`:""}
-      <button onclick="openEditById('${x.id}',true)">Clone</button>
-      ${x.custom?`<button class="del" onclick="delItem('${x.id}')">Delete</button>`:''}
-    </td></tr>`).join('');
+async function doUpd(name) {
+  document.getElementById("updMsg").innerText = t("installing");
+  await fetch("/api/updates/apply", {method:"POST", body:JSON.stringify({name})});
+  setTimeout(() => { document.getElementById("updMsg").innerText = ""; load(); }, 6000);
 }
-function _calcNextTypeId(mtype) {
-  const t = String(mtype || "PLA").trim().toUpperCase();
-  let lo = 89501, hi = 89999;
-  if (t.startsWith("PLA-CF") || t.startsWith("PLA-GF")) { lo = 2501; hi = 2999; }
-  else if (t.startsWith("PLA")) { lo = 4301; hi = 4999; }
-  else if (t.startsWith("PETG-CF") || t.startsWith("PETG-GF")) { lo = 6501; hi = 6999; }
-  else if (t.startsWith("PETG") || t === "PCTG") { lo = 5301; hi = 5999; }
-  else if (t.startsWith("ABS")) { lo = 7301; hi = 7999; }
-  else if (t.startsWith("ASA")) { lo = 19501; hi = 19999; }
-  else if (t.startsWith("TPU")) { lo = 10501; hi = 10999; }
-  else if (t.startsWith("PA-") || t.startsWith("PA6-") || t.startsWith("PA12-")) { lo = 12501; hi = 12999; }
-  else if (t.startsWith("PA")) { lo = 11501; hi = 11999; }
-  const used = new Set((typeof ITEMS !== "undefined" ? ITEMS : []).map(x => parseInt(x.id, 10)).filter(n => !isNaN(n)));
-  for (let c = lo; c <= hi; c++) {
-    if (!used.has(c)) return String(c).padStart(5, "0");
+async function load() {
+  const r = await fetch("/api/status"); const d = await r.json(); const h = location.hostname;
+  document.getElementById("links").innerHTML = `<a href="http://${h}:3334" target="_blank">🤖 Obico</a><a href="http://${h}:7912" target="_blank">🧵 Spoolman</a><a href="http://${h}:3214" target="_blank">🗂 Manyfold</a><a href="http://${h}:8088" target="_blank">🎨 Material DB</a>`;
+  if (d.sys) {
+    const bar = (lbl, val, sub) => `<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${lbl}</span><b>${sub} (${val}%)</b></div><div style="background:#2c2c2c;height:8px;border-radius:4px;overflow:hidden"><div style="width:${val}%;height:100%;background:${val>85?'#ef5350':val>65?'#ffa726':'#66bb6a'}"></div></div></div>`;
+    document.getElementById("sysbar").innerHTML = bar("⚡ CPU", d.sys.cpu, "Load " + d.sys.load) + bar("🧠 RAM", d.sys.ram_pct, d.sys.ram_used + "/" + d.sys.ram_tot + " GB") + bar("💾 Disk", d.sys.disk_pct, d.sys.disk_used + "/" + d.sys.disk_tot + " GB");
   }
-  return String(lo).padStart(5, "0");
+  if (d.update_cfg) {
+    document.getElementById("autoUpdChk").checked = !!d.update_cfg.auto;
+    if (document.activeElement !== document.getElementById("autoUpdHrs")) document.getElementById("autoUpdHrs").value = d.update_cfg.hours || 24;
+    document.getElementById("lastUpd").innerText = d.update_cfg.last ? `${t("lastChk")} ${d.update_cfg.last}` : "";
+  }
+  if (d.update_cfg) {
+    document.getElementById("autoUpdChk").checked = !!d.update_cfg.auto;
+    if (document.activeElement !== document.getElementById("autoUpdHrs")) document.getElementById("autoUpdHrs").value = d.update_cfg.hours || 24;
+    document.getElementById("lastUpd").innerText = d.update_cfg.last ? `${t("lastChk")} ${d.update_cfg.last}` : "";
+  }
+  const upds = d.updates || {};
+  document.getElementById("grid").innerHTML = d.services.map(s => {
+    const hasU = upds[s.name];
+    const uBadge = hasU ? ` <span class="badge" style="background:#f57f17;color:#fff">${t("updAvail")}</span>` : "";
+    const uBtn = hasU ? `<button class="save" onclick="doUpd('${s.name}')">${t("updBtn")}</button>` : "";
+    const WEB_UIS = {
+      "cfs-material-editor": {u: ":8088", s: ":8088/?settings=1"},
+      "spoolman": {u: ":7912", s: ":7912/settings"},
+      "manyfold": {u: ":3214", s: ":3214/settings"},
+      "obico-server_web_1": {u: ":3334", s: ":3334/accounts/profile/"}
+    };
+    const wu = WEB_UIS[s.name];
+    const oBtn = (wu && s.active) ? `<a href="http://${h}${wu.u}" target="_blank" style="display:inline-block;margin-left:6px;padding:6px 10px;background:#2e7d32;color:#fff;border-radius:6px;text-decoration:none;font-size:13px">🌐 ${t("open")}</a>` + (wu.s ? `<a href="http://${h}${wu.s}" target="_blank" style="display:inline-block;margin-left:6px;padding:6px 10px;background:#1565c0;color:#fff;border-radius:6px;text-decoration:none;font-size:13px">⚙️ ${t("bSetup")}</a>` : "") : "";
+    return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span>${uBadge}<br><button onclick="act(this,'${s.type}','${s.name}','start')">${t("bStart")}</button><button onclick="act(this,'${s.type}','${s.name}','stop')">${t("bStop")}</button><button onclick="act(this,'${s.type}','${s.name}','restart')">${t("bRest")}</button><button onclick="showLogs('${s.type}','${s.name}')">${t("logs")}</button><button onclick="act(this,'${s.type}','${s.name}','${s.enabled===false?'enable':'disable'}')" style="background:${s.enabled===false?'#2e7d32':'#455a64'}">${s.enabled===false?'✅ '+t('bEn'):'🚫 '+t('bDis')}</button>${oBtn}${uBtn}</div>`;
+  }).join("");
+  const running = d.services.map(x => x.name);
+  const missing = AVAIL.filter(a => !running.includes(a.cname));
+  document.getElementById("inst").innerHTML = missing.length ? missing.map(a => `<div class="card"><b>${a.n}</b><br><small style="color:#aaa">${a.d}</small><br><button class="save" onclick="instSvc('${a.id}',${!!a.ask})">${t("install")}</button></div>`).join("") : "<div class='card'>✅ Alle verfügbaren Dienste sind installiert!</div>";
+  const keys = Object.keys(d.configs).filter(k => d.configs[k]);
+  document.getElementById("tabs").innerHTML = keys.map(k => `<button class="${k===curKey?'active':''}" onclick="openCfg('${k}')">${k}</button>`).join("");
+  if (!curKey && keys.length) openCfg(keys[0]);
 }
-function _updateCfsWarn(mtype){
-  const box=$('f_cfs_warn'); if(!box)return;
-  const t=String(mtype||'').toUpperCase();
-  if(/-(CF|GF)\b|CARBON|GLASS|GLOW|\b(TPU|TPE)\b/.test(t)){
-    box.style.display='block'; box.style.background='rgba(180,83,9,0.18)'; box.style.color='#fcd34d';
-    const msg='Note: CF/GF and Glow cause heavy wear on CFS-C feeders and PTFE tubes; soft TPU/TPE can jam in long Bowden tubes.';
-    box.textContent=(typeof tr==='function'?tr(msg):msg);
-  } else { box.style.display='none'; }
+async function act(btn, type, name, action) { if (btn) { btn.disabled = true; btn.style.opacity = "0.6"; btn.innerText = t("bPend"); } await fetch("/api/action", {method:"POST", body:JSON.stringify({type, name, action})}); await load(); }
+async function openCfg(k) {
+  curKey = k; const r = await fetch("/api/config/" + k); const d = await r.json();
+  document.getElementById("cfg").value = d.content; document.getElementById("msg").innerText = "";
+  renderForm(); load();
 }
-function _switchOrcaTab(tab){
-  document.querySelectorAll('.otab-pane').forEach(el=>el.style.display='none');
-  const pane=document.getElementById('otab_'+tab); if(pane)pane.style.display='grid';
-  document.querySelectorAll('#f_orca_tabs button').forEach(b=>b.classList.toggle('pri',b.dataset.otab===tab));
+async function saveCfg(restart) {
+  await fetch("/api/config", {method:"POST", body:JSON.stringify({key: curKey, content: document.getElementById("cfg").value, restart})});
+  document.getElementById("msg").innerText = restart ? t("savedR") : t("savedO");
+  setTimeout(load, 1000);
 }
-function _getOrcaDefaultsClient(mtype){
-  const out={}; (window.ORCA_SPECS||[]).forEach(s=>out[s[0]]=s[1]);
-  const u=String(mtype||'PLA').trim().toUpperCase();
-  const tpls=window.ORCA_TEMPLATES||{};
-  let key='PLA';
-  for(const k of ['PLA-CF','PLA-GF','PETG-CF','PETG-GF','PA-CF','PA6-CF','PA12-CF','PA-GF']){ if(u.startsWith(k)){ key=k.replace('-GF','-CF').replace('PA6-','PA-').replace('PA12-','PA-'); break; } }
-  if(key==='PLA'){ for(const k of ['PLA','PETG','PCTG','ABS','ASA','TPU','TPE','PA','PC']){ if(u.startsWith(k)){ key=(k==='PCTG'?'PETG':(k==='TPE'?'TPU':k)); break; } } }
-  return Object.assign(out, tpls[key]||tpls['PLA']||{});
-}
-function _renderOrcaFields(orcaObj){
-  const targets={filament:$('otab_filament_extra'),cooling:$('otab_cooling'),overrides:$('otab_overrides'),advanced:$('otab_advanced')};
-  Object.values(targets).forEach(el=>{if(el)el.innerHTML='';});
-  (window.ORCA_SPECS||[]).forEach(([k,defVal,isBool,lbl,grp])=>{
-    if(!targets[grp])return;
-    const val=(orcaObj&&orcaObj[k]!==undefined&&orcaObj[k]!==null)?String(orcaObj[k]):String(defVal);
-    if(grp==='advanced'){
-      targets[grp].innerHTML+=`<label class="full">${lbl}<textarea data-orca-key="${k}" rows="4" style="background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace;font-size:12px">${val.replace(/</g,'&lt;')}</textarea></label>`;
-    }else if(isBool){
-      targets[grp].innerHTML+=`<label style="flex-direction:row;align-items:center;gap:8px;color:#e2e8f0;padding-top:18px"><input type="checkbox" data-orca-key="${k}" data-orca-bool="1" ${val==='1'?'checked':''} style="width:16px;height:16px"><span>${lbl}</span></label>`;
-    }else{
-      targets[grp].innerHTML+=`<label>${lbl}<input data-orca-key="${k}" value="${val.replace(/"/g,'&quot;')}"></label>`;
+async function setLang(l) {
+  curLang = l; localStorage.setItem("lang", l); applyLang(); renderForm(); load(); loadPrn();
+  const r = await fetch("/api/config/mobileraker"); const d = await r.json();
+  if (d.content) {
+    const upd = d.content.replace(/^language\s*:\s*.*/m, "language: " + l);
+    if (upd !== d.content) {
+      await fetch("/api/config", {method:"POST", body:JSON.stringify({key:"mobileraker", content:upd, restart:true})});
+      if (curKey === "mobileraker") openCfg("mobileraker");
     }
-  });
-}
-function _collectOrcaFields(){
-  const o={};
-  document.querySelectorAll('[data-orca-key]').forEach(el=>{
-    const k=el.dataset.orcaKey;
-    o[k]=el.dataset.orcaBool?(el.checked?'1':'0'):el.value;
-  });
-  $('f_noz').value=o.nozzle_temperature||'220';
-  $('f_nozi').value=o.nozzle_temperature_initial_layer||$('f_noz').value;
-  $('f_bed').value=o.textured_plate_temp||'60';
-  $('f_vol').value=o.filament_max_volumetric_speed||'18';
-  return o;
-}
-function _applyOrcaDefaultsToModal(ask){
-  if(ask&&!confirm('Alle Felder mit den OrcaSlicer-Standardwerten für '+$('f_type').value+' überschreiben?'))return;
-  const d=_getOrcaDefaultsClient($('f_type').value);
-  $('f_noz').value=d.nozzle_temperature||220;
-  $('f_nozi').value=d.nozzle_temperature_initial_layer||d.nozzle_temperature||220;
-  $('f_bed').value=d.textured_plate_temp||60;
-  $('f_vol').value=d.filament_max_volumetric_speed||18;
-  _renderOrcaFields(d);
-  if(ask&&typeof msg==='function')msg('Orca-Standards für '+$('f_type').value+' geladen');
-}
-function openNew(){$('mTitle').textContent='New Filament';$('f_id').value=_calcNextTypeId($('f_type').value);$('f_id').disabled=false;$('f_brand').value='';$('f_name').value='';_updateCfsWarn($('f_type').value);_switchOrcaTab('filament');_applyOrcaDefaultsToModal(false);$('modal').classList.add('open')}
-function openEditById(id,clone){const x=ITEMS.find(i=>String(i.id)===String(id));if(x)openEdit(x,clone);}
-function openEdit(x,clone){
-  $('mTitle').textContent=clone?'Clone Filament':'Edit Filament';
-  $('f_id').value=clone?_calcNextTypeId(x.type):x.id;$('f_id').disabled=!clone&&!x.custom;
-  $('f_brand').value=x.brand;$('f_name').value=clone?x.name+' Copy':x.name;$('f_type').value=x.type;
-  $('f_noz').value=x.nozzle_temp;$('f_nozi').value=x.nozzle_init||x.nozzle_temp;$('f_bed').value=x.bed_temp;
-  $('f_vol').value=x.max_vol;$('f_dryt').value=x.dry_temp||55;$('f_dryh').value=x.dry_time||6;_updateCfsWarn(x.type);
-  _switchOrcaTab('filament');
-  const cleanOrca={}; Object.entries(x.orca||{}).forEach(([k,v])=>{ if(v!==null&&v!==undefined&&String(v).trim()!=='') cleanOrca[k]=v; });
-  const mergedOrca=Object.assign(_getOrcaDefaultsClient(x.type), cleanOrca);
-  _renderOrcaFields(mergedOrca);
-  $('modal').classList.add('open');
-}
-function closeM(){$('modal').classList.remove('open')}
-async function saveItem(){
-  const orcaObj=_collectOrcaFields();
-  const p={id:$('f_id').value,brand:$('f_brand').value,name:$('f_name').value,type:$('f_type').value,nozzle_temp:$('f_noz').value,nozzle_init:$('f_nozi').value,bed_temp:$('f_bed').value,max_vol:$('f_vol').value,density:orcaObj.filament_density||1.24,dry_temp:$('f_dryt').value,dry_time:$('f_dryh').value,orca:orcaObj};
-  const r=await (await fetch('api/save',{method:'POST',body:JSON.stringify(p)})).json();
-  if(!r.ok)return alert(r.error);
-  closeM();
-  let extra='';
-  if(r.spoolman&&!r.spoolman.error)extra=` · Spoolman synced (${r.spoolman.added} added, ${r.spoolman.updated} updated)`;
-  else if(r.spoolman&&r.spoolman.error)extra=' · Spoolman error: '+r.spoolman.error;
-  msg('Saved (ID '+r.id+')'+extra);load();
-}
-async function delItem(id){
-  const item=ITEMS.find(x=>String(x.id)===String(id));
-  PENDING_DEL_ID=id;
-  $('delText').innerHTML=item?`Do you really want to remove <strong>${item.brand} – ${item.name}</strong> (ID <code>${item.id}</code>) from the printer database?`:`Do you really want to remove entry <code>${id}</code>?`;
-  await checkSpoolmanOnline();
-  const mode=(SETTINGS.spoolman_mode&&SETTINGS.spoolman_mode!=='off')?SETTINGS.spoolman_mode:'manual';
-  const cb=$('delSmCheck'),lbl=$('delSmLabel'),hint=$('delSmHint');
-  if(!SM_ONLINE){
-    cb.checked=false;cb.disabled=true;lbl.style.opacity='.5';lbl.style.cursor='not-allowed';
-    hint.textContent='Spoolman is offline or not configured.';
-  }else{
-    cb.disabled=false;lbl.style.opacity='1';lbl.style.cursor='pointer';
-    cb.checked=(mode==='autosync');
-    hint.textContent=(mode==='autosync')?'Pre-selected because AutoSync is active.':'Optional (Manual / AutoPush does not delete automatically).';
   }
-  $('delModal').classList.add('open');
 }
-function closeDelModal(){$('delModal').classList.remove('open');PENDING_DEL_ID=null;}
-async function confirmDelete(){
-  if(!PENDING_DEL_ID)return;
-  const id=PENDING_DEL_ID;
-  const delSm=$('delSmCheck').checked&&!$('delSmCheck').disabled;
-  closeDelModal();
-  const r=await(await fetch('api/delete',{method:'POST',body:JSON.stringify({id,delete_spoolman:delSm})})).json();
-  if(!r.ok)return alert(r.error);
-  let extra='';
-  if(r.spoolman&&!r.spoolman.error)extra=` · Removed from Spoolman (${r.spoolman.deleted})`;
-  else if(r.spoolman&&r.spoolman.error)extra=' · Spoolman error: '+r.spoolman.error;
-  msg('Deleted'+extra);load();
+function applyLang() {
+  document.getElementById("langSel").value = curLang; document.getElementById("pname").placeholder = t("phName");
+  const m = {"h-prn":"prn","h-svc":"svc","h-inst":"inst","h-cfg":"cfg","lbl-pn":"pname","lbl-pi":"pip","lbl-pm":"mport","lbl-pc":"cport","btn-add":"add","lbl-raw":"raw","btn-sr":"saveR","btn-so":"saveO","btn-upd":"chkUpd","btn-apt":"aptUpd","btn-reb":"reboot","btn-cls":"close","btn-bak":"bakBtn","lbl-autoUpd":"autoUpd","lbl-hrs":"hrs"};
+  for (let id in m) { let el = document.getElementById(id); if (el) el.innerText = t(m[id]); }
 }
-async function importOrca(fileList){
-  if(!fileList||!fileList.length)return;
-  const files=await Promise.all([...fileList].map(f=>f.text()));
-  let r=await (await fetch('api/import_orca',{method:'POST',body:JSON.stringify({files,allow_cf:false})})).json();
-  if(!r.ok)return alert(r.error);
-  if(r.skipped_cf&&r.skipped_cf.length&&!SETTINGS.allow_cf){alert('Skipped abrasive CF/GF filament(s): '+r.skipped_cf.join(', ')+'.\nEnable "Include abrasive CF/GF, Glow & soft TPU/TPE materials" in Settings if needed.')}else if(r.skipped_cf&&r.skipped_cf.length&&confirm('Abrasive CF/GF filament(s) detected: '+r.skipped_cf.join(', ')+'.\nDo NOT use CF filaments in CFS-C! Import anyway?')){
-    r=await (await fetch('api/import_orca',{method:'POST',body:JSON.stringify({files,allow_cf:true})})).json();
-  }
-  $('orcaFile').value='';
-  msg(`OrcaSlicer import: ${r.added} added, ${r.updated} updated`);load();
-}
-async function importPack7(){const r=await (await fetch('api/import_pack7',{method:'POST'})).json();msg(r.added+' custom presets imported!');load();}
-async function restoreBak(){if(!confirm('Restore original material_database.json (.bak)?'))return;await fetch('api/restore_backup',{method:'POST'});msg('Original database restored');load();}
-load();
+applyLang();
+load(); loadPrn(); setInterval(() => {load(); loadPrn();}, 10000);
 </script>
-<script src="i18n.js?v=15"></script>
-<div id="smSlotsModal" class="modal"><div class="box" style="max-width:720px">
-<h3>CFS Slots ↔ Spoolman Spools</h3>
-<p style="font-size:12px;color:#9ca3af;margin-top:-6px">Assign Spoolman spools to slots 1A–1D for automatic weight deduction (with offline queue).</p>
-<div id="smSlotsList" style="display:flex;flex-direction:column;gap:10px;margin:12px 0"></div>
-<div id="smQueueInfo" style="font-size:12px;color:#fbbf24;margin-top:6px"></div>
-<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
-<button class="btn" onclick="$('smSlotsModal').classList.remove('open')">Cancel</button>
-<button class="btn primary" onclick="saveSpoolmanSlots()">Save Slot Mapping</button>
-</div></div></div>
-<script>
+<div style="max-width:1100px;margin:18px auto 0;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px 20px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:16px;font-weight:700;color:#f8fafc">📂 OrcaSlicer Netzlaufwerk-Sync (SMB / NAS)</div>
+      <div id="orcaNetCardStatus" style="font-size:13px;color:#94a3b8;margin-top:4px">Prüfe Status...</div>
+    </div>
+    <button onclick="openOrcaNetModal()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer">⚙ Einrichten / Konfigurieren</button>
+  </div>
+</div>
 
-async function openSpoolmanSlots(){
-  if(!(SETTINGS.spoolman_host&&SETTINGS.spoolman_host.trim()))return alert('Configure Spoolman Host/IP in Settings first.');
-  const box=$('smSlotsList'),qi=$('smQueueInfo');box.innerHTML='Loading...';qi.textContent='';$('smSlotsModal').classList.add('open');
-  const r=await(await fetch('api/spoolman_slots',{method:'POST',body:'{}'})).json();
-  if(r.queued&&Object.keys(r.queued).length)qi.textContent='Offline buffer pending: '+Object.entries(r.queued).map(([i,m])=>`#${i} (${Math.round(m)} mm)`).join(', ');
-  if(r.error){box.innerHTML='<div style="color:#f87171">'+r.error+'</div>';return;}
-  const slots=(r.slots&&r.slots.length)?r.slots:[{slot:'1A'},{slot:'1B'},{slot:'1C'},{slot:'1D'}],spools=r.spools||[],smap=r.slot_map||{};
-  box.innerHTML=slots.map(sl=>{const cur=String(smap[sl.slot]||'');const autoHit=spools.find(x=>String(x.id)===String(sl.resolved_id||''));const tr=(typeof t==='function')?t:(x=>x);const autoLbl=autoHit?`${tr('Auto (RFID/Color)')}: ${autoHit.label}`:tr('Auto (RFID/Color: no match)');const opts=[`<option value="">${autoLbl}</option>`].concat(spools.map(sp=>`<option value="${sp.id}" ${String(sp.id)===cur?'selected':''}>${sp.label}</option>`)).join('');return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#111827;padding:8px 12px;border-radius:8px;border:1px solid #374151"><div style="white-space:nowrap;flex-shrink:0;min-width:115px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${sl.color||'#6b7280'};margin-right:6px"></span><b>Slot ${sl.slot}</b> <span style="color:#9ca3af">${sl.type||''}</span></div><select data-slot="${sl.slot}" class="smSlotSel" style="flex:1;min-width:0;background:#1f2937;color:#f9fafb;border:1px solid #4b5563;border-radius:6px;padding:6px">${opts}</select></div>`;}).join('');
-}
-async function saveSpoolmanSlots(){
-  const slot_map={};document.querySelectorAll('.smSlotSel').forEach(el=>{if(el.value)slot_map[el.dataset.slot]=Number(el.value);});
-  const r=await(await fetch('api/spoolman_slots',{method:'POST',body:JSON.stringify({slot_map})})).json();
-  $('smSlotsModal').classList.remove('open');const tr1=(typeof t==='function')?t:(x=>x);if(r.ok)msg(tr1('CFS slot mapping saved'));
-}
-</script>
+<div id="orcaNetModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.82);z-index:999;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;max-width:620px;width:100%;padding:20px;color:#f1f5f9">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0;font-size:18px">📂 OrcaSlicer Netzlaufwerk-Sync</h3>
+      <button onclick="document.getElementById('orcaNetModal').style.display='none'" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+      <label style="font-weight:600;color:#93c5fd">Modus wählen:</label>
+      <select id="onMode" onchange="toggleOnFields()" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:8px">
+        <option value="nas">1. Externes NAS / OpenMediaVault / Windows-Freigabe einbinden (SMB)</option>
+        <option value="vm_samba">2. Eigenen Samba-Ordner direkt auf dieser VM freigeben (kein NAS nötig)</option>
+        <option value="local">3. Lokal-Modus (Browser-Dialog / .bat-Skripte)</option>
+      </select>
+      <div id="onNasBox" style="display:flex;flex-direction:column;gap:8px;background:#1e293b;padding:12px;border-radius:8px;border:1px solid #334155">
+        <input id="onShare" placeholder="SMB-Freigabe, z.B. //192.168.178.40/Media" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:7px">
+        <input id="onSub" value="OrcaSlicer_Filaments" placeholder="Unterordner, z.B. OrcaSlicer_Filaments" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:7px">
+        <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="onGuest" onchange="document.getElementById('onCreds').style.display=this.checked?'none':'flex'"> Gastzugriff ohne Passwort</label>
+        <div id="onCreds" style="display:flex;gap:8px">
+          <input id="onUser" placeholder="Benutzername" style="flex:1;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:7px">
+          <input id="onPass" type="password" placeholder="Passwort" style="flex:1;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:7px">
+        </div>
+      </div>
+      <div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px">
+        <div style="font-size:12px;color:#93c5fd;font-weight:600;margin-bottom:4px">Windows-Einrichtung (einmalig in Admin-CMD ausführen):</div>
+        <code id="onWinCmd" style="display:block;font-size:11.5px;color:#86efac;word-break:break-all;background:#020617;padding:8px;border-radius:6px">mklink /D "%APPDATA%\OrcaSlicer\user\&lt;DEINE-UUID&gt;\filament" "\\192.168.178.40\Media\OrcaSlicer_Filaments"</code>
+        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('onWinCmd').innerText);this.innerText='✓ Kopiert!'" style="margin-top:6px;background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer">📋 Befehl kopieren</button>
+      </div>
+      <div id="onResMsg" style="font-size:12.5px;font-weight:600"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+        <button type="button" onclick="document.getElementById('orcaNetModal').style.display='none'" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:8px 14px;cursor:pointer">Schließen</button>
+        <button type="button" onclick="saveOrcaNetSetup()" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer">Einbinden &amp; Aktivieren</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
-async function refreshSpoolmanPill(){
-  const btn = document.getElementById('smSlotsBtn');
-  if(!btn) return;
-  let pill = document.getElementById('smLivePill');
-  if(!pill){
-    pill = document.createElement('span');
-    pill.id = 'smLivePill';
-    pill.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid #374151;background:#111827;color:#9ca3af';
-    btn.parentNode.insertBefore(pill, btn.nextSibling);
-  }
-  if(!(SETTINGS.spoolman_host && SETTINGS.spoolman_host.trim())){
-    pill.style.display = 'none';
-    return;
-  }
-  pill.style.display = 'inline-flex';
-  try{
-    const [st, sl] = await Promise.all([
-      fetch('api/spoolman_status',{method:'POST',body:'{}'}).then(r=>r.json()),
-      fetch('api/spoolman_slots',{method:'POST',body:'{}'}).then(r=>r.json())
-    ]);
-    const q = sl.queued || {};
-    const qKeys = Object.keys(q);
-    const qSum = qKeys.reduce((a,k)=>a+(Number(q[k])||0),0);
-    if(st.online){
-      const rawHost = String(SETTINGS.spoolman_host || '').trim().replace(/\/+$/, '');
-      const port = Number(SETTINGS.spoolman_port) || 7912;
-      const base = /^https?:\/\//i.test(rawHost) ? rawHost : ('http://' + rawHost);
-      const smUrl = /:\d+$/.test(base) ? base : (base + ':' + port);
-      pill.style.borderColor = '#166534'; pill.style.background = '#052e16'; pill.style.color = '#4ade80';
-      pill.style.cursor = 'pointer';
-      pill.title = 'Spoolman öffnen (' + smUrl + ')';
-      pill.onclick = function(){ window.open(smUrl, '_blank', 'noopener'); };
-      pill.innerHTML = '<span style="width:7px;height:7px;border-radius:50%;background:#22c55e"></span>Spoolman Online' + (qSum>0 ? ` · syncing ${Math.round(qSum)}mm` : '') + ' <span style="opacity:.8">↗</span>';
-    } else {
-      pill.style.borderColor = '#991b1b'; pill.style.background = '#450a0a'; pill.style.color = '#fca5a5';
-      pill.style.cursor = 'default';
-      pill.title = 'Spoolman Offline';
-      pill.onclick = null;
-      pill.innerHTML = '<span style="width:7px;height:7px;border-radius:50%;background:#ef4444"></span>Spoolman Offline' + (qSum>0 ? ` · ${Math.round(qSum)}mm buffered` : ' · buffering');
+let _ON_DATA = {};
+async function loadOrcaNetStatus() {
+  try {
+    const r = await (await fetch('/api/orca_net_setup', {method:'POST', body:'{}'})).json();
+    _ON_DATA = r;
+    const el = document.getElementById('orcaNetCardStatus');
+    if (el) {
+      el.innerHTML = r.ok
+        ? `<span style="color:#4ade80;font-weight:600">✓ Aktiv: ${r.dir}</span> (${r.count} Profile · Windows: <code>${r.win_unc}</code>)`
+        : `<span style="color:#fbbf24">⚪ Lokal-Modus (.bat)</span> – Klicken Sie rechts auf <b>Einrichten</b> für automatischen Direkt-Sync ohne Download-Dialoge`;
     }
-  }catch(e){}
+    const cmd = document.getElementById('onWinCmd');
+    if (cmd && r.win_unc) cmd.innerText = `mklink /D "%APPDATA%\\OrcaSlicer\\user\\<DEINE-UUID>\\filament" "${r.win_unc}"`;
+  } catch (e) {}
 }
-setTimeout(refreshSpoolmanPill, 600);
-setInterval(refreshSpoolmanPill, 15000);
+function openOrcaNetModal() {
+  document.getElementById('orcaNetModal').style.display = 'flex';
+  loadOrcaNetStatus();
+}
+function toggleOnFields() {
+  const m = document.getElementById('onMode').value;
+  document.getElementById('onNasBox').style.display = (m === 'nas') ? 'flex' : 'none';
+  const unc = m === 'vm_samba' ? `\\\\${_ON_DATA.vm_ip || '<VM-IP>'}\\orca_filaments` : (document.getElementById('onShare').value.replace(/\//g,'\\') + '\\' + document.getElementById('onSub').value);
+  if (m !== 'local') document.getElementById('onWinCmd').innerText = `mklink /D "%APPDATA%\\OrcaSlicer\\user\\<DEINE-UUID>\\filament" "${unc}"`;
+}
+async function saveOrcaNetSetup() {
+  const msg = document.getElementById('onResMsg');
+  msg.style.color = '#93c5fd'; msg.innerText = 'Richte Netzlaufwerk & Material-Editor ein...';
+  const body = {
+    mode: document.getElementById('onMode').value,
+    share: document.getElementById('onShare').value,
+    subfolder: document.getElementById('onSub').value,
+    guest: document.getElementById('onGuest').checked,
+    user: document.getElementById('onUser').value,
+    pass: document.getElementById('onPass').value
+  };
+  const r = await (await fetch('/api/orca_net_setup', {method:'POST', body:JSON.stringify(body)})).json();
+  if (r.ok) {
+    msg.style.color = '#4ade80';
+    msg.innerText = '✓ Erfolgreich eingerichtet & im Material Editor aktiviert!';
+    loadOrcaNetStatus();
+  } else {
+    msg.style.color = '#f87171';
+    msg.innerText = 'Fehler: ' + (r.error || 'Unbekannt');
+  }
+}
+loadOrcaNetStatus();
 </script>
-<div id="dropOverlay" style="position:fixed;inset:0;background:rgba(15,23,42,.88);border:3px dashed #22c55e;z-index:9999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;pointer-events:none"><div style="font-size:24px;font-weight:700;color:#4ade80">Drop OrcaSlicer JSON(s) or Folder here</div><div style="font-size:13px;color:#cbd5e1">Automatically detects filament profiles &amp; checks your CFS-C material permissions</div></div><div id="orcaImpModal" class="modal" style="z-index:900"><div class="box" style="max-width:740px;max-height:86vh;display:flex;flex-direction:column"><h3 style="margin:0 0 4px">Import from OrcaSlicer</h3><div id="orcaImpHint" style="font-size:12px;color:#9ca3af;margin-bottom:10px"></div><div style="display:flex;gap:8px;margin-bottom:8px"><button type="button" onclick="toggleOrcaImpAll(true)">Select All Allowed</button><button type="button" onclick="toggleOrcaImpAll(false)">Select None</button></div><div id="orcaImpList" style="overflow-y:auto;border:1px solid #374151;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:50vh"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" onclick="document.getElementById('orcaImpModal').classList.remove('open')">Cancel</button><button type="button" class="ok" onclick="confirmOrcaImport()">Import Selected</button></div></div></div><div id="orcaExpModal" class="modal" style="z-index:900"><div class="box" style="max-width:740px;max-height:86vh;display:flex;flex-direction:column"><h3 style="margin:0 0 4px">Export to OrcaSlicer (.json)</h3><div style="font-size:12px;color:#9ca3af;margin-bottom:10px">Downloads OrcaSlicer filament JSONs (including filament_id). In OrcaSlicer: <b>File &rarr; Import &rarr; Import Configs...</b></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap"><div style="display:flex;gap:8px"><button type="button" onclick="toggleOrcaExpAll(true)">Select All</button><button type="button" onclick="toggleOrcaExpAll(false)">Select None</button></div><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#cbd5e1;cursor:pointer"><input id="orcaExpStock" type="checkbox" onchange="renderOrcaExportList()"> Include stock profiles</label></div><div id="orcaExpList" style="overflow-y:auto;border:1px solid #374151;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:50vh"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" onclick="document.getElementById('orcaExpModal').classList.remove('open')">Cancel</button><button type="button" class="ok" onclick="confirmOrcaExport()">Download OrcaSlicer Profiles (.json)</button></div></div></div>
-<input id="orcaDiffDir" type="file" webkitdirectory directory multiple style="display:none" onchange="runOrcaDiffFromFiles(this.files);this.value=''">
-<div id="orcaDiffModal" class="modal" style="z-index:910" onclick="if(event.target===this)this.classList.remove('open')"><div class="box" style="max-width:820px;max-height:88vh;display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><h3 style="margin:0">OrcaSlicer &harr; Printer Profile Comparison</h3><button type="button" id="btnPickOrcaDiff" onclick="pickOrcaDiffDir()">Choose Orca Folder...</button></div><div id="orcaDiffPathBanner" style="font-size:12px;margin-bottom:8px"></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px"><div id="orcaDiffSummary" style="display:flex;gap:8px;flex-wrap:wrap"></div><label id="orcaDiffSelectAllWrap" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#e5e7eb;font-weight:600"><input type="checkbox" id="orcaDiffSelectAll" onchange="ORCA_DIFF_ROWS.forEach(r=>{if(r.status==='diff'||r.status==='new')r.selected=this.checked;});document.querySelectorAll('#orcaDiffList input[type=checkbox]').forEach(c=>{if(c.style.display!=='none')c.checked=this.checked;});if(typeof _updateOrcaDiffMainBtn==='function')_updateOrcaDiffMainBtn()" style="width:15px;height:15px"><span>Select All</span></label></div><div id="orcaDiffList" style="overflow-y:auto;border:1px solid #374151;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:54vh"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" onclick="document.getElementById('orcaDiffModal').classList.remove('open')">Close</button><button type="button" id="btnApplyOrcaDiff" class="ok" style="display:none" onclick="applySelectedOrcaDiffs()">Sync Selected to Printer</button></div></div></div>
-<script src="orca_sync.js?v=52"></script>
-</body>
-</html>
+
+</body></html>
