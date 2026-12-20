@@ -50,11 +50,12 @@
       <button class="ok" onclick="openPackModal()" title="Choose and install pre-tuned CFS-C filament presets">Add Selection to DB</button>
       <select id="actionMenu" onchange="const _v=this.value;this.value='';runAction(_v);" style="background:#16a34a;color:#fff;border:1px solid #15803d;border-radius:6px;padding:7px 11px;font-weight:600;cursor:pointer">
         <option value="">Import / Export &#9662;</option>
-        <option value="orca">Import OrcaSlicer File(s) (.json)...</option>
-        <option value="orca_dir">Import Whole OrcaSlicer Folder...</option>
         <option value="orca_diff">Compare with OrcaSlicer (Diff)...</option>
-        <option value="orca_exp">Export Profiles to OrcaSlicer (.json)...</option>
-        <option value="bat_export">Download Windows Exporter (.bat)</option>
+        <option value="orca_net_all" data-mode="network">Write All to Network Share</option>
+        <option value="orca">Import OrcaSlicer File(s) (.json)...</option>
+        <option value="orca_dir" data-mode="local">Import Whole OrcaSlicer Folder...</option>
+        <option value="orca_exp" data-mode="local">Export Profiles to OrcaSlicer (.json)...</option>
+        <option value="bat_export" data-mode="local">Download Windows Exporter (.bat)</option>
         <option value="backup">Download Full Database Backup (.json)</option>
       </select>
       <input id="orcaFile" type="file" accept=".json" multiple style="display:none" onchange="openOrcaPreviewFromFiles(this.files);this.value=''"><input id="orcaDir" type="file" webkitdirectory directory multiple style="display:none" onchange="openOrcaPreviewFromFiles(this.files);this.value=''">
@@ -280,6 +281,7 @@ function runAction(v){
   if(v==='orca')document.getElementById('orcaFile').click();
   else if(v==='orca_dir')document.getElementById('orcaDir').click();
   else if(v==='orca_diff')openOrcaDiffSmart();
+  else if(v==='orca_net_all'&&typeof syncAllToOrcaNetwork==='function')syncAllToOrcaNetwork();
   else if(v==='orca_exp')openOrcaExportModal();
   else if(v==='bat')window.location.href='api/download_bat';
   else if(v==='bat_export')window.location.href='api/download_export_bat?lang='+encodeURIComponent(typeof CUR_LANG!=='undefined'?CUR_LANG:(SETTINGS.lang||'auto'));
@@ -359,7 +361,15 @@ async function checkOrcaNetDir(){
     st.textContent=r.ok?('OK – folder writable ('+r.count+' JSON files)'):'Folder not found or not writable';
   }
 }
-function applySettingsUI(){const sm=$('setModal');if(sm&&sm.classList.contains('open'))return;if($('sOrcaMode')){$('sOrcaMode').value=SETTINGS.orca_sync_mode||'local';toggleOrcaModeUI();}if($('sOrcaNetDir'))$('sOrcaNetDir').value=SETTINGS.orca_net_dir||'/mnt/omv_media/OrcaSlicer_Filaments';
+function updateImpExpMenuForMode(){
+  const mode=(typeof SETTINGS!=='undefined'&&SETTINGS.orca_sync_mode==='network')?'network':'local';
+  document.querySelectorAll('#actionMenu option[data-mode]').forEach(opt=>{
+    const m=opt.getAttribute('data-mode');
+    opt.style.display=(m===mode)?'':'none';
+    opt.disabled=(m!==mode);
+  });
+}
+function applySettingsUI(){updateImpExpMenuForMode();const sm=$('setModal');if(sm&&sm.classList.contains('open'))return;if($('sOrcaMode')){$('sOrcaMode').value=SETTINGS.orca_sync_mode||'local';toggleOrcaModeUI();}if($('sOrcaNetDir'))$('sOrcaNetDir').value=SETTINGS.orca_net_dir||'/mnt/omv_media/OrcaSlicer_Filaments';
   const sel=document.getElementById('f_type');
   Array.from(sel.options).forEach(o=>{o.hidden=false;const bv=o.getAttribute('data-base')||o.value.replace(/\s*\([^)]*\)\s*$/g,'');o.setAttribute('data-base',bv);o.value=bv;const v=bv.toUpperCase();const ext=((v.includes('-CF')||v.includes('-GF'))&&!SETTINGS.allow_cf)||(v==='PLA GLOW'&&!SETTINGS.allow_glow)||((v==='TPU 85A'||v==='TPE')&&!SETTINGS.allow_soft);const l=(document.documentElement.lang||localStorage.getItem('cfs_editor_lang')||'de').slice(0,2).toLowerCase();const m=(window.__CFS_I18N_MAP&&window.__CFS_I18N_MAP[l])||{};const lbl=m['External only']||(l==='de'?'Nur extern':'External only');o.text=bv+(ext?' ('+lbl+')':'');});
   const hasHost=!!(SETTINGS.spoolman_host&&SETTINGS.spoolman_host.trim());
@@ -385,7 +395,7 @@ let SORT_COL='default',SORT_DIR=-1;
 function setSort(c){
   if(SORT_COL===c)SORT_DIR*=-1;
   else{SORT_COL=c;SORT_DIR=(c==='id'||c==='status')?-1:1}
-  render();
+  render();updateImpExpMenuForMode();
 }
 function sortRows(arr){
   const cols='id status brand name type nozzle bed flow'.split(' ');
