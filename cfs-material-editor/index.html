@@ -503,6 +503,12 @@ function _decorateOrcaOnlyGroups(){
       p.insertBefore(h, p.firstChild);
     }
   });
+  document.querySelectorAll('#otab_filament > label input, #otab_filament > label select').forEach(el => {
+    el.style.borderLeft = '3px solid #16a34a';
+  });
+  document.querySelectorAll('#otab_filament_extra input, #otab_filament_extra select').forEach(el => {
+    el.style.borderLeft = '3px solid #0284c7';
+  });
 }
 function _switchOrcaTab(tab){
   document.querySelectorAll('.otab-pane').forEach(el=>el.style.display='none');
