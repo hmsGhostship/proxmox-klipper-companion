@@ -775,3 +775,19 @@ async function checkOrcaDiffOnStartup() {
 setTimeout(checkOrcaDiffOnStartup, 1400);
 
 if (typeof load === 'function') { const _origLoad = load; load = async function(){ await _origLoad.apply(this, arguments); setTimeout(checkOrcaDiffOnStartup, 200); }; }
+
+
+(function _bootOrcaNetAutoDiff() {
+  let tries = 0;
+  const iv = setInterval(() => {
+    tries++;
+    if (typeof SETTINGS !== 'undefined' && Array.isArray(typeof ITEMS !== 'undefined' ? ITEMS : null) && ITEMS.length > 0 && document.getElementById('orcaDiffQuickStatus')) {
+      clearInterval(iv);
+      if (SETTINGS.orca_sync_mode === 'network' && typeof autoCheckOrcaNetworkDiff === 'function') {
+        autoCheckOrcaNetworkDiff();
+      }
+    } else if (tries > 50) {
+      clearInterval(iv);
+    }
+  }, 200);
+})();
