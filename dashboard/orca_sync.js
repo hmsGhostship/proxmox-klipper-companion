@@ -268,7 +268,7 @@ async function runOrcaDiffFromFiles(fileArr) {
         const v = cfg[k];
         orcaFlat[k] = Array.isArray(v) ? (v.length ? String(v[0]) : '') : (v !== null && v !== undefined ? String(v) : '');
       });
-      parsedEntries.push({ raw, brand, fullName, mtype, noz, noz1, bed, flow, dens, orca: orcaFlat, blocked: _checkCfsAllowed(probe) });
+      parsedEntries.push({ raw, fileName: raw.fileName || '', brand, fullName, mtype, noz, noz1, bed, flow, dens, orca: orcaFlat, blocked: _checkCfsAllowed(probe) });
     } catch (e) {}
   }
   const tsNow = new Date().toLocaleString();
@@ -277,6 +277,60 @@ async function runOrcaDiffFromFiles(fileArr) {
   }
   _renderOrcaDiffFromEntries(parsedEntries, tsNow);
 }
+async function applySingleDiffParam(idx, rIdx, dir) {
+  const r = ORCA_DIFF_ROWS[idx];
+  const d = r && r.rowsDetail ? r.rowsDetail[rIdx] : null;
+  if (!r || !d || !d.key || !r.k) return;
+  if (dir === 'to_k1c') {
+    const it = (typeof ITEMS !== 'undefined'
+      ? ITEMS.find(x => String(x.id) === String(r.k.id)) : null) || r.k;
+    const orcaMerge = Object.assign({}, it.orca || {}, { [d.key]: d.rawOrca });
+    const payload = {
+      id: it.id, brand: it.brand, name: it.name, type: it.type,
+      nozzle_temp: d.key === 'nozzle_temperature' ? d.rawOrca : (it.nozzle_temp || 220),
+      nozzle_init: d.key === 'nozzle_temperature_initial_layer'
+        ? d.rawOrca : (it.nozzle_init || it.nozzle_temp || 220),
+      bed_temp: d.key === 'textured_plate_temp' ? d.rawOrca : (it.bed_temp || 60),
+      max_vol: d.key === 'filament_max_volumetric_speed' ? d.rawOrca : (it.max_vol || 18),
+      density: d.key === 'filament_density' ? d.rawOrca : (it.density || 1.24),
+      dry_temp: it.dry_temp || 55, dry_time: it.dry_time || 6, orca: orcaMerge
+    };
+    const res = await fetch('api/save', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const jr = await res.json();
+    if (!jr.ok) { alert(jr.error || 'Error'); return; }
+    if (typeof load === 'function') await load();
+    d.rawK1c = d.rawOrca; d.k1c = d.orca; d.diff = false;
+  } else if (dir === 'to_orca' && r.o && r.o.raw && r.o.raw.cfg) {
+    const cfg = r.o.raw.cfg;
+    cfg[d.key] = Array.isArray(cfg[d.key]) ? [String(d.rawK1c)] : String(d.rawK1c);
+    if (r.o.orca) r.o.orca[d.key] = String(d.rawK1c);
+    const fn = r.o.fileName || `${r.o.brand} ${r.o.fullName}.json`;
+    const fh = window.__ORCA_FILE_HANDLES && window.__ORCA_FILE_HANDLES[fn];
+    let saved = false;
+    if (fh && fh.createWritable) {
+      try {
+        if ((await fh.requestPermission({ mode: 'readwrite' })) === 'granted') {
+          const w = await fh.createWritable();
+          await w.write(JSON.stringify(cfg, null, 4));
+          await w.close(); saved = true;
+        }
+      } catch (_) {}
+    }
+    if (!saved) {
+      const b = new Blob([JSON.stringify(cfg, null, 4)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = fn; a.click();
+    }
+    d.rawOrca = d.rawK1c; d.orca = d.k1c; d.diff = false;
+  }
+  r.diffs = r.rowsDetail.filter(x => x.diff)
+    .map(x => `${x.param}: ${x.orca} vs ${x.k1c}`);
+  if (!r.diffs.length) r.status = 'same';
+  renderOrcaDiffRows(); openOrcaDiffDetail(idx);
+}
 function openOrcaDiffDetail(idx) {
   const r = ORCA_DIFF_ROWS[idx];
   if (!r || !r.rowsDetail) return;
@@ -284,24 +338,60 @@ function openOrcaDiffDetail(idx) {
   if (!m) {
     m = document.createElement('div');
     m.id = 'orcaDiffDetailModal';
-    m.className = 'modal';
-    m.style.zIndex = '950';
+    m.className = 'modal'; m.style.zIndex = '10100';
     m.onclick = (e) => { if (e.target === m) m.classList.remove('open'); };
-    m.innerHTML = `<div class="box" style="max-width:640px;max-height:84vh;display:flex;flex-direction:column"><h3 id="oddTitle" style="margin:0 0 6px"></h3><div id="oddSub" style="font-size:12px;color:#9ca3af;margin-bottom:10px"></div><div style="overflow-y:auto;flex:1;border:1px solid #1f2937;border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead style="position:sticky;top:0;background:#1b202b"><tr style="border-bottom:1px solid #374151;color:#9ca3af;text-align:left"><th style="padding:7px">Parameter</th><th style="padding:7px">OrcaSlicer</th><th style="padding:7px">${_tr('K1C Printer')}</th></tr></thead><tbody id="oddBody"></tbody></table></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="ok" onclick="document.getElementById('orcaDiffDetailModal').classList.remove('open')">${_tr('Close')}</button></div></div>`;
+    m.innerHTML =
+      '<div class="box" style="max-width:740px;max-height:84vh;display:flex;flex-direction:column">' +
+      '<h3 id="oddTitle" style="margin:0 0 6px"></h3>' +
+      '<div id="oddSub" style="font-size:12px;color:#9ca3af;margin-bottom:10px"></div>' +
+      '<div style="overflow-y:auto;flex:1;border:1px solid #1f2937;border-radius:8px">' +
+      '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
+      '<thead style="position:sticky;top:0;background:#1b202b">' +
+      '<tr style="border-bottom:1px solid #374151;color:#9ca3af;text-align:left">' +
+      '<th style="padding:7px">Parameter</th><th style="padding:7px">OrcaSlicer</th>' +
+      '<th style="padding:7px;text-align:center">Sync</th>' +
+      `<th style="padding:7px">${_tr('K1C Printer')}</th></tr></thead>` +
+      '<tbody id="oddBody"></tbody></table></div>' +
+      '<div style="display:flex;justify-content:flex-end;margin-top:12px">' +
+      '<button type="button" class="ok" ' +
+      'onclick="document.getElementById(\'orcaDiffDetailModal\').classList.remove(\'open\')">' +
+      `${_tr('Close')}</button></div></div>`;
     document.body.appendChild(m);
   }
-  document.getElementById('oddTitle').innerHTML = `${r.o.brand} ${r.o.fullName} <code style="font-size:12px">ID ${r.k.id}</code>`;
-  document.getElementById('oddSub').textContent = r.diffs.length ? `${r.diffs.length} ${_tr('difference(s) found')}` : _tr('All compared values match');
-  const grpNames = { filament: 'Filament', cooling: _tr('Cooling'), overrides: _tr('Setting Overrides'), advanced: _tr('Advanced') };
+  const t0 = r.o ? `${r.o.brand} ${r.o.fullName}` : `${r.k.brand} ${r.k.name}`;
+  const t1 = r.k ? ` <span style="font-size:12px;color:#9ca3af">ID ${r.k.id}</span>` : '';
+  document.getElementById('oddTitle').innerHTML = t0 + t1;
+  document.getElementById('oddSub').textContent = r.diffs.length
+    ? `${r.diffs.length} ${_tr('difference(s) found')}` : _tr('All compared values match');
+  const grpNames = {
+    filament: 'Filament', cooling: _tr('Cooling'),
+    overrides: _tr('Setting Overrides'), advanced: _tr('Advanced')
+  };
   let lastGrp = '';
-  document.getElementById('oddBody').innerHTML = r.rowsDetail.map(d => {
+  document.getElementById('oddBody').innerHTML = r.rowsDetail.map((d, rIdx) => {
     let hdr = '';
-    if (d.grp && d.grp !== lastGrp) { lastGrp = d.grp; hdr = `<tr style="background:#111827;color:#93c5fd;font-weight:700"><td colspan="3" style="padding:6px 8px">${grpNames[d.grp] || d.grp}</td></tr>`; }
-    const bg = d.diff ? 'background:rgba(245,158,11,0.14);color:#fde68a;font-weight:600;' : 'color:#cbd5e1;';
-    return hdr + `<tr style="border-bottom:1px solid #1f2937;${bg}"><td style="padding:6px 8px">${d.param}</td><td style="padding:6px 8px">${d.orca}</td><td style="padding:6px 8px">${d.k1c}</td></tr>`;
+    if (d.grp && d.grp !== lastGrp) {
+      lastGrp = d.grp;
+      hdr = '<tr style="background:#111827;color:#93c5fd;font-weight:700">' +
+        `<td colspan="4" style="padding:6px 8px">${grpNames[d.grp] || d.grp}</td></tr>`;
+    }
+    const bg = d.diff
+      ? 'background:rgba(245,158,11,0.14);color:#fde68a;font-weight:600;' : 'color:#cbd5e1;';
+    const btns = (d.diff && d.key && r.k && r.o)
+      ? '<div style="display:inline-flex;gap:4px">' +
+        '<button type="button" style="padding:2px 6px;font-size:11px;background:#1d4ed8;color:#fff" ' +
+        `onclick="applySingleDiffParam(${idx},${rIdx},'to_k1c')">→ K1C</button>` +
+        '<button type="button" style="padding:2px 6px;font-size:11px;background:#047857;color:#fff" ' +
+        `onclick="applySingleDiffParam(${idx},${rIdx},'to_orca')">← Orca</button></div>`
+      : '';
+    return hdr + `<tr style="border-bottom:1px solid #1f2937;${bg}">` +
+      `<td style="padding:6px 8px">${d.param}</td><td style="padding:6px 8px">${d.orca}</td>` +
+      `<td style="padding:4px 6px;text-align:center;white-space:nowrap">${btns}</td>` +
+      `<td style="padding:6px 8px">${d.k1c}</td></tr>`;
   }).join('');
   m.classList.add('open');
 }
+
 function _renderOrcaDiffFromEntries(entries, tsLabel) {
   _renderOrcaDiffBanner();
   const listEl = document.getElementById('orcaDiffList');
@@ -384,7 +474,7 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
           isD = Math.abs(parseFloat(ov) - parseFloat(kv)) >= 0.01;
         }
         const fmtV = v => (v === '' || v === 'nil') ? _tr('Default (Printer)') : v;
-        rowsDetail.push({ param: _tr(sLbl || sk), orca: fmtV(ov), k1c: fmtV(kv), diff: isD, grp: sGrp || 'filament' });
+        rowsDetail.push({ key: sk, rawOrca: ov, rawK1c: kv, param: _tr(sLbl || sk), orca: fmtV(ov), k1c: fmtV(kv), diff: isD, grp: sGrp || 'filament' });
       });
       rowsDetail.forEach(d => { if (d.diff) diffs.push(`${d.param}: ${d.orca} vs ${d.k1c}`); });
       if (diffs.length && k.custom) {
