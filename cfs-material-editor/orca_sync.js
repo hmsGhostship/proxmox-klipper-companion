@@ -327,9 +327,10 @@ async function confirmOrcaDiffDetail() {
     .map(x => `${x.param}: ${x.orca} vs ${x.k1c}`);
   r.status = r.diffs.length ? 'diff' : 'same';
   r.selected = true;
-  renderOrcaDiffRows();
   const dm = document.getElementById('orcaDiffDetailModal');
   if (dm) dm.classList.remove('open');
+  const cb = document.querySelector(`.orcaDiffCb[data-idx="${idx}"]`);
+  if (cb) cb.checked = true;
 }
 function closeOrcaDiffDetail() {
   const idx = window.__ODD_ACTIVE_IDX;
