@@ -214,19 +214,24 @@
     </div>
     <div style="flex:1;overflow-y:auto;padding-right:4px;align-content:start">
     <div id="otab_filament" class="grid otab-pane">
-      <div class="full" style="background:#052e16;border:1px solid #166534;color:#86efac;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600">🖨️ Drucker &amp; OrcaSlicer — Kerndaten (Änderung lädt CFS-Dienst neu)</div>
-      <label>ID (Auto)<input id="f_id" placeholder="04303" readonly style="opacity:0.75;cursor:not-allowed"></label>
-      <label>Material Type<select id="f_type" onchange="if(!document.getElementById('f_id').disabled){const nid=_calcNextTypeId(this.value);document.getElementById('f_id').value=nid;document.getElementById('f_id').placeholder=nid;}_updateCfsWarn(this.value);if(document.getElementById('mTitle').textContent==='New Filament')_applyOrcaDefaultsToModal(false);"><option>PLA</option><option>PLA+</option><option>PLA Pro</option><option>PLA Matte</option><option>PLA-Silk</option><option>PLA HighSpeed</option><option>PLA Tough</option><option>PLA Wood</option><option>PLA Marble</option><option>PLA Glow</option><option>PLA Transparent</option><option>PLA Aero</option><option>PLA-CF</option><option>PLA-GF</option><option>PETG</option><option>PETG+</option><option>PETG Pro</option><option>PETG Matte</option><option>PETG HighSpeed</option><option>PETG Transparent</option><option>PCTG</option><option>PETG-CF</option><option>PETG-GF</option><option>ABS</option><option>ABS+</option><option>ABS Pro</option><option>ABS HighSpeed</option><option>ABS-CF</option><option>ABS-GF</option><option>ASA</option><option>ASA HighSpeed</option><option>ASA-CF</option><option>ASA-GF</option><option>TPU</option><option>TPU 95A</option><option>TPU 85A</option><option>TPU 98A</option><option>TPU HighSpeed</option><option>TPE</option><option>PA</option><option>PA6</option><option>PA12</option><option>PAHT</option><option>PA-CF</option><option>PA6-CF</option><option>PA12-CF</option><option>PA-GF</option><option>PC</option><option>PC-ABS</option><option>PC-PBT</option><option>PC-CF</option><option>PET</option><option>PET-CF</option><option>HIPS</option><option>PP</option><option>PP-CF</option><option>PP-GF</option><option>PVA</option><option>BVOH</option><option>POM</option><option>PVB</option></select></label>
-      <label>Brand / Vendor<input id="f_brand" placeholder="Sunlu"></label>
-      <label>Profile Name<input id="f_name" placeholder="HighSpeed PLA"></label>
-      <div id="otab_filament_extra" class="full grid" style="margin-top:0"></div>
-      <label>Drying Temp (°C)<input id="f_dryt" type="number" value="55"></label>
-      <label>Drying Time (h)<input id="f_dryh" type="number" value="6"></label>
+      <div class="full grid" style="border:1.5px solid #16a34a;background:rgba(5,46,22,.28);border-radius:10px;padding:12px">
+        <div class="full" style="color:#86efac;font-size:12.5px;font-weight:700;margin-bottom:2px">🖨️ Drucker &amp; OrcaSlicer — Kerndaten (Änderung lädt CFS-Dienst neu)</div>
+        <label>ID (Auto)<input id="f_id" placeholder="04303" readonly style="opacity:0.75;cursor:not-allowed"></label>
+        <label>Material Type<select id="f_type" onchange="if(!document.getElementById('f_id').disabled){const nid=_calcNextTypeId(this.value);document.getElementById('f_id').value=nid;document.getElementById('f_id').placeholder=nid;}_updateCfsWarn(this.value);if(document.getElementById('mTitle').textContent==='New Filament')_applyOrcaDefaultsToModal(false);"><option>PLA</option><option>PLA+</option><option>PLA Pro</option><option>PLA Matte</option><option>PLA-Silk</option><option>PLA HighSpeed</option><option>PLA Tough</option><option>PLA Wood</option><option>PLA Marble</option><option>PLA Glow</option><option>PLA Transparent</option><option>PLA Aero</option><option>PLA-CF</option><option>PLA-GF</option><option>PETG</option><option>PETG+</option><option>PETG Pro</option><option>PETG Matte</option><option>PETG HighSpeed</option><option>PETG Transparent</option><option>PCTG</option><option>PETG-CF</option><option>PETG-GF</option><option>ABS</option><option>ABS+</option><option>ABS Pro</option><option>ABS HighSpeed</option><option>ABS-CF</option><option>ABS-GF</option><option>ASA</option><option>ASA HighSpeed</option><option>ASA-CF</option><option>ASA-GF</option><option>TPU</option><option>TPU 95A</option><option>TPU 85A</option><option>TPU 98A</option><option>TPU HighSpeed</option><option>TPE</option><option>PA</option><option>PA6</option><option>PA12</option><option>PAHT</option><option>PA-CF</option><option>PA6-CF</option><option>PA12-CF</option><option>PA-GF</option><option>PC</option><option>PC-ABS</option><option>PC-PBT</option><option>PC-CF</option><option>PET</option><option>PET-CF</option><option>HIPS</option><option>PP</option><option>PP-CF</option><option>PP-GF</option><option>PVA</option><option>BVOH</option><option>POM</option><option>PVB</option></select></label>
+        <label>Brand / Vendor<input id="f_brand" placeholder="Sunlu"></label>
+        <label>Profile Name<input id="f_name" placeholder="HighSpeed PLA"></label>
+        <label>Drying Temp (°C)<input id="f_dryt" type="number" value="55"></label>
+        <label>Drying Time (h)<input id="f_dryh" type="number" value="6"></label>
+      </div>
+      <div class="full" style="border:1.5px solid #0284c7;background:rgba(12,74,110,.22);border-radius:10px;padding:12px;margin-top:4px">
+        <div style="color:#7dd3fc;font-size:12.5px;font-weight:700;margin-bottom:8px">🐋 Nur OrcaSlicer — Slicer-Feinwerte (kein Einfluss auf Drucker / kein CFS-Reload)</div>
+        <div id="otab_filament_extra" class="grid" style="margin-top:0"></div>
+      </div>
       <input id="f_noz" type="hidden"><input id="f_nozi" type="hidden"><input id="f_bed" type="hidden"><input id="f_vol" type="hidden">
     </div>
-    <div id="otab_cooling" class="grid otab-pane" style="display:none"></div>
-    <div id="otab_overrides" class="grid otab-pane" style="display:none"></div>
-    <div id="otab_advanced" class="grid otab-pane" style="display:none"></div>
+    <div id="otab_cooling" class="grid otab-pane" style="display:none;border:1.5px solid #0284c7;background:rgba(12,74,110,.22);border-radius:10px;padding:12px"></div>
+    <div id="otab_overrides" class="grid otab-pane" style="display:none;border:1.5px solid #0284c7;background:rgba(12,74,110,.22);border-radius:10px;padding:12px"></div>
+    <div id="otab_advanced" class="grid otab-pane" style="display:none;border:1.5px solid #0284c7;background:rgba(12,74,110,.22);border-radius:10px;padding:12px"></div>
     </div>
     <div style="flex-shrink:0;display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #2a3140">
       <button onclick="closeM()">Cancel</button>
