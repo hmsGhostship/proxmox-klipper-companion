@@ -385,7 +385,7 @@ let SORT_COL='default',SORT_DIR=-1;
 function setSort(c){
   if(SORT_COL===c)SORT_DIR*=-1;
   else{SORT_COL=c;SORT_DIR=(c==='id'||c==='status')?-1:1}
-  render();if(typeof autoCheckOrcaNetworkDiff==='function')autoCheckOrcaNetworkDiff();
+  render();
 }
 function sortRows(arr){
   const cols='id status brand name type nozzle bed flow'.split(' ');
@@ -423,6 +423,7 @@ async function load(){
   $('fBrand').innerHTML='<option value="">All Brands</option>'+brands.map(b=>`<option>${b}</option>`).join('');
   $('fType').innerHTML='<option value="">All Types</option>'+types.map(t=>`<option>${t}</option>`).join('');
   render();
+  if(typeof autoCheckOrcaNetworkDiff==='function'&&!window.__NET_DIFF_RAN){window.__NET_DIFF_RAN=true;autoCheckOrcaNetworkDiff();}
 }
 async function revertItem(id){
   const r = await (await fetch('api/revert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})).json();
