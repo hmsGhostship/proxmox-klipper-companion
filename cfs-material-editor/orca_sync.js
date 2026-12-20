@@ -134,32 +134,39 @@ function _tr(s) {
   if (typeof t === 'function') { const r = t(s); if (r && r !== s) return r; }
   return s;
 }
-function showOrcaNetToast(count) {
-  let t = document.getElementById('orcaNetToast');
-  if (!t) {
-    t = document.createElement('div');
-    t.id = 'orcaNetToast';
-    t.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#064e3b;border:2px solid #10b981;color:#ecfdf5;padding:12px 18px;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.65);max-width:640px;width:92%;font-size:13.5px;line-height:1.45;display:flex;align-items:flex-start;justify-content:space-between;gap:12px';
-    document.body.appendChild(t);
-  }
-  t.innerHTML = '<div><div style="font-weight:700;font-size:14.5px;color:#6ee7b7;margin-bottom:3px">✅ ' + count + ' Profil(e) ins Netzlaufwerk geschrieben!</div>' +
-    '<div style="color:#fef3c7;font-weight:600">⚠ Hinweis: Falls OrcaSlicer geöffnet ist, bitte jetzt neu starten (und dort vorher nicht speichern), damit die neuen Werte geladen werden.</div></div>' +
-    '<button type="button" onclick="this.parentNode.style.display=\'none\'" style="background:transparent;border:none;color:#a7f3d0;font-size:18px;font-weight:700;cursor:pointer;padding:0 4px">✕</button>';
-  t.style.display = 'flex';
-  clearTimeout(window.__ORCA_TOAST_TMR);
-  window.__ORCA_TOAST_TMR = setTimeout(() => { if (t) t.style.display = 'none'; }, 9000);
+function confirmOrcaNetWrite(count) {
+  return new Promise(resolve => {
+    let m = document.getElementById('orcaNetConfirmModal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'orcaNetConfirmModal';
+      m.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,.82);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+      document.body.appendChild(m);
+    }
+    m.innerHTML = '<div style="background:#0f172a;border:2px solid #f59e0b;border-radius:12px;max-width:480px;width:100%;padding:20px;color:#f8fafc;box-shadow:0 16px 40px rgba(0,0,0,.75)">' +
+      '<div style="font-size:16px;font-weight:700;color:#fbbf24;margin-bottom:8px">⚠ OrcaSlicer-Profile ins Netzlaufwerk schreiben?</div>' +
+      '<div style="font-size:13.5px;color:#e2e8f0;line-height:1.5;margin-bottom:16px">Es werden <b>' + count + ' Profil(e)</b> direkt in deinen OrcaSlicer-Ordner geschrieben.<br><br><span style="color:#fde68a">Falls <b>OrcaSlicer</b> gerade geöffnet ist, bitte zuerst schließen (oder danach neu starten und dort vorher nicht speichern), damit nichts überschrieben wird.</span></div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:10px">' +
+      '<button type="button" id="btnOrcaNetCancel" style="background:#334155;color:#f8fafc;border:none;border-radius:6px;padding:8px 14px;cursor:pointer">Abbrechen</button>' +
+      '<button type="button" id="btnOrcaNetOk" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-weight:700;cursor:pointer">Jetzt schreiben</button>' +
+      '</div></div>';
+    m.style.display = 'flex';
+    document.getElementById('btnOrcaNetCancel').onclick = () => { m.style.display = 'none'; resolve(false); };
+    document.getElementById('btnOrcaNetOk').onclick = () => { m.style.display = 'none'; resolve(true); };
+  });
 }
 
 async function syncAllToOrcaNetwork() {
   const r = await (await fetch('api/export_orca_json')).json();
   if (!r.ok || !Array.isArray(r.files)) return alert(r.error || 'Export failed');
+  if (!(await confirmOrcaNetWrite(r.files.length))) return;
   const w = await (await fetch('api/orca_net_write', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({files: r.files})
   })).json();
   if (!w.ok) return alert(w.error || 'Write failed');
-  showOrcaNetToast(w.written);
+  if (typeof msg === 'function') msg('✓ ' + w.written + ' Profil(e) ins Netzlaufwerk geschrieben');
   await openOrcaDiffSmart();
 }
 
@@ -721,6 +728,7 @@ async function applySelectedOrcaDiffs() {
     }
     if (outFiles.length) {
       if (typeof SETTINGS !== 'undefined' && SETTINGS.orca_sync_mode === 'network') {
+        if (!(await confirmOrcaNetWrite(outFiles.length))) return;
         await fetch('api/orca_net_write', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({files: outFiles}) });
       } else {
         const a = document.createElement('a');
@@ -732,7 +740,7 @@ async function applySelectedOrcaDiffs() {
   }
   if (!ORCA_DIFF_ROWS.some(r => r.selToK1c || r.selected)) {
     document.getElementById('orcaDiffModal').classList.remove('open');
-    showOrcaNetToast(toOrcaRows.length);
+    if (typeof msg === 'function') msg('✓ ' + toOrcaRows.length + ' Profil(e) ins Netzlaufwerk geschrieben');
     if (typeof autoCheckOrcaNetworkDiff === 'function') autoCheckOrcaNetworkDiff();
     return;
   }
