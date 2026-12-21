@@ -69,3 +69,16 @@ def install_service(svc, extra=None):
         open("/tmp/cfs-material-editor.service", "w").write(unit)
         cmds += ["sudo mv /tmp/cfs-material-editor.service /etc/systemd/system/cfs-material-editor.service", "sudo systemctl daemon-reload", "sudo systemctl enable --now cfs-material-editor"]
         run_bg(" && ".join(cmds))
+    elif svc == "esp32-ext-rfid":
+        import json
+        host = str(extra.get("host", "k1c-ext.local")).strip() or "k1c-ext.local"
+        host = host.replace("http://", "").replace("https://", "").rstrip("/")
+        cfg = {
+            "host": host,
+            "path_home": "/",
+            "path_config": "/?open=config",
+            "path_lll": "/?open=lll",
+            "path_update": "/?open=db",
+            "path_log": "/log"
+        }
+        open(f"{HOME}/companion-dashboard/esp32_rfid.json", "w").write(json.dumps(cfg, indent=2) + "\n")

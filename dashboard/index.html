@@ -81,7 +81,8 @@ const LABELS = {
   "spoolman": "🧵 Spoolman",
   "manyfold": "🗂️ Manyfold",
   "diun": "🔄 Update-Watcher (Diun)",
-  "cfs-material-editor": "🎨 CFS Material Editor (K1C)"
+  "cfs-material-editor": "🎨 CFS Material Editor (K1C)",
+  "esp32-ext-rfid": "🏷️ ESP32-C3 RFID & FLY-LLL Plus"
 };
 function nice(n) { return LABELS[n] || n.replace(/_\d+$/, "").replace(/[_-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase()); }
 let curKey = "";
@@ -104,9 +105,25 @@ const SCHEMA = {
     {k:"language", l:t("f_lang"), t:"text", sec:"general"},
     {k:"moonraker_uri", l:t("f_muri"), t:"text", sec:"printer"},
     {k:"snapshot_uri", l:t("f_suri"), t:"text", sec:"printer"}
+  ],
+  "cfs-editor": [
+    {k:"printer_ip", l:"Drucker IP-Adresse oder Hostname (K1C)", t:"text", sec:"__json__"},
+    {k:"moonraker_port", l:"Moonraker Port (Standard: 7126 / 7125)", t:"number", sec:"__json__"},
+    {k:"bridge_port", l:"K1C DB-Bridge Port (Standard: 8089)", t:"number", sec:"__json__"}
+  ],
+  "esp32-ext-rfid": [
+    {k:"host", l:"ESP32 Hostname oder IP-Adresse (z. B. k1c-ext.local)", t:"text", sec:"__json__"},
+    {k:"path_home", l:"Pfad: Startseite (RFID & Spoolman)", t:"text", sec:"__json__"},
+    {k:"path_config", l:"Pfad: Setup & WLAN-Einstellungen", t:"text", sec:"__json__"},
+    {k:"path_lll", l:"Pfad: FLY-LLL Plus Konfigurator", t:"text", sec:"__json__"},
+    {k:"path_update", l:"Pfad: Database Updater", t:"text", sec:"__json__"},
+    {k:"path_log", l:"Pfad: Live-Konsole", t:"text", sec:"__json__"}
   ]
 };
 function getVal(txt, sec, key) {
+  if (sec === "__json__") {
+    try { const o = JSON.parse(txt || "{}"); return o[key] !== undefined ? String(o[key]) : ""; } catch (e) { return ""; }
+  }
   let inSec = false;
   for (let l of txt.split("\n")) {
     let t = l.trim();
@@ -117,6 +134,14 @@ function getVal(txt, sec, key) {
   return "";
 }
 function setVal(txt, sec, key, val) {
+  if (sec === "__json__") {
+    try {
+      const o = JSON.parse(txt || "{}");
+      const fDef = (SCHEMA[curKey] || []).find(x => x.k === key);
+      o[key] = (fDef && fDef.t === "number" && val !== "" && !isNaN(Number(val))) ? Number(val) : val;
+      return JSON.stringify(o, null, 2);
+    } catch (e) { return txt; }
+  }
   let lines = txt.split("\n"), inSec = false, secIdx = -1, sep = curKey === "obico" ? " = " : ": ";
   for (let i = 0; i < lines.length; i++) {
     let t = lines[i].trim();
@@ -147,13 +172,19 @@ const AVAIL = [
   {id:"octoapp", cname:"octoapp_companion", n:"🐙 OctoApp Companion", d:"Push-Benachrichtigungen"},
   {id:"mobileraker", cname:"mobileraker_companion", n:"📱 Mobileraker Companion", d:"Push-Benachrichtigungen"},
   {id:"telegram", cname:"moonraker-telegram-bot", n:"🤖 Telegram Bot", d:"Druckfotos & Steuerung", ask:true},
-  {id:"cfs-material-editor", cname:"cfs-material-editor", n:"🎨 CFS Material Editor", d:"Creality K1C / CFS-C Filament-DB (Port 8088)"}
+  {id:"cfs-material-editor", cname:"cfs-material-editor", n:"🎨 CFS Material Editor", d:"Creality K1C / CFS-C Filament-DB (Port 8088)"},
+  {id:"esp32-ext-rfid", cname:"esp32-ext-rfid", n:"🏷️ ESP32-C3 RFID & FLY-LLL Plus", d:"Externer Spulenhalter RFID-Reader & Buffer-Steuerung", askHost:true}
 ];
-async function instSvc(id, ask) {
+async function instSvc(id, ask, askHost) {
   let body = {service: id};
   if (ask) {
     body.token = prompt("Telegram Bot Token:"); if (!body.token) return;
     body.chatid = prompt("Telegram Chat ID:"); if (!body.chatid) return;
+  }
+  if (askHost) {
+    const hVal = prompt("ESP32 Hostname oder IP-Adresse:", "k1c-ext.local");
+    if (!hVal) return;
+    body.host = hVal.trim();
   }
   document.getElementById("inst").innerHTML = `<div class='card'>${t('installing')}</div>`;
   await fetch("/api/install", {method:"POST", body:JSON.stringify(body)});
@@ -225,6 +256,32 @@ async function load() {
   }
   const upds = d.updates || {};
   document.getElementById("grid").innerHTML = d.services.map(s => {
+    if (s.type === "esp32") {
+      const eh = s.host || "k1c-ext.local";
+      const ep = s.paths || {};
+      const lll = s.lll || {};
+      let statusBadges = "";
+      if (s.active) {
+        const filBadge = lll.present
+          ? `<span class="badge" style="background:#2e7d32;color:#fff">🧵 Filament: EINGELEGT</span>`
+          : `<span class="badge" style="background:#455a64;color:#cfd8dc">🧵 Filament: LEER</span>`;
+        const sidBadge = (Number(lll.activeSpoolId) > 0)
+          ? ` <span class="badge" style="background:#1565c0;color:#fff">Spoolman #${lll.activeSpoolId}</span>`
+          : "";
+        const scanBadge = lll.scanActive
+          ? ` <span class="badge" style="background:#f57f17;color:#fff">📡 RFID-Scan...</span>`
+          : "";
+        statusBadges = `<div style="margin-top:6px">${filBadge}${sidBadge}${scanBadge}</div>`;
+      }
+      const btnS = "display:inline-block;margin:6px 6px 0 0;padding:6px 10px;color:#fff;border-radius:6px;text-decoration:none;font-size:13px";
+      return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span> <small style="color:#aaa">(${eh})</small>${statusBadges}<br>` +
+        `<a href="http://${eh}${ep.path_home||'/'}" target="_blank" style="${btnS};background:#2e7d32">🌐 ${t("open")}</a>` +
+        `<a href="http://${eh}${ep.path_config||'/?open=config'}" target="_blank" style="${btnS};background:#1565c0">⚙️ Setup</a>` +
+        `<a href="http://${eh}${ep.path_lll||'/?open=lll'}" target="_blank" style="${btnS};background:#00838f">🎛️ FLY-LLL Plus</a>` +
+        `<a href="http://${eh}${ep.path_update||'/?open=db'}" target="_blank" style="${btnS};background:#4527a0">🗄️ DB-Updater</a>` +
+        `<a href="http://${eh}${ep.path_log||'/log'}" target="_blank" style="${btnS};background:#37474f">📟 Konsole</a>` +
+        `<button onclick="if(confirm('ESP32-Eintrag entfernen?'))act(this,'esp32','esp32-ext-rfid','remove')" style="background:#b71c1c;margin-top:6px">🗑️ Entfernen</button></div>`;
+    }
     const hasU = upds[s.name];
     const uBadge = hasU ? ` <span class="badge" style="background:#f57f17;color:#fff">${t("updAvail")}</span>` : "";
     const uBtn = hasU ? `<button class="save" onclick="doUpd('${s.name}')">${t("updBtn")}</button>` : "";
@@ -240,7 +297,7 @@ async function load() {
   }).join("");
   const running = d.services.map(x => x.name);
   const missing = AVAIL.filter(a => !running.includes(a.cname));
-  document.getElementById("inst").innerHTML = missing.length ? missing.map(a => `<div class="card"><b>${a.n}</b><br><small style="color:#aaa">${a.d}</small><br><button class="save" onclick="instSvc('${a.id}',${!!a.ask})">${t("install")}</button></div>`).join("") : "<div class='card'>✅ Alle verfügbaren Dienste sind installiert!</div>";
+  document.getElementById("inst").innerHTML = missing.length ? missing.map(a => `<div class="card"><b>${a.n}</b><br><small style="color:#aaa">${a.d}</small><br><button class="save" onclick="instSvc('${a.id}',${!!a.ask},${!!a.askHost})">${t("install")}</button></div>`).join("") : "<div class='card'>✅ Alle verfügbaren Dienste sind installiert!</div>";
   const keys = Object.keys(d.configs).filter(k => d.configs[k]);
   document.getElementById("tabs").innerHTML = keys.map(k => `<button class="${k===curKey?'active':''}" onclick="openCfg('${k}')">${k}</button>`).join("");
   if (!curKey && keys.length) openCfg(keys[0]);

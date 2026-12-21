@@ -566,11 +566,18 @@ def sync_all_targets(data):
     cfs_payload = dict(data)
     if isinstance(cfs_payload.get("result"), dict):
         cfs_payload["result"] = dict(cfs_payload["result"], list=cfs_list)
+    raw_cfs_bytes = json.dumps(cfs_payload, separators=(",", ":")).encode("utf-8")
+    if len(raw_cfs_bytes) > 240 * 1024:
+        raise ValueError(f"cfs_payload zu groß ({len(raw_cfs_bytes) // 1024} KB > 240 KB Limit für nexusp)")
+
     def _push_k1c(payload_obj):
         if _is_printer_busy():
             return
         try:
-            req = _ureq.Request(K1C_BRIDGE_URL + "/sync_targets", data=json.dumps(payload_obj, separators=(",", ":")).encode("utf-8"), method="POST")
+            body = raw_cfs_bytes if payload_obj is cfs_payload else json.dumps(payload_obj, separators=(",", ":")).encode("utf-8")
+            if len(body) > 240 * 1024:
+                return
+            req = _ureq.Request(K1C_BRIDGE_URL + "/sync_targets", data=body, method="POST")
             req.add_header("Content-Type", "application/json")
             _ureq.urlopen(req, timeout=3.0)
         except Exception:

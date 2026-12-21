@@ -11,7 +11,8 @@ CONFIGS = {
     "telegram": (f"{HOME}/companions/telegram-bot/config/telegram.conf", "docker", "moonraker-telegram-bot"),
     "mobileraker": (f"{HOME}/companions/mobileraker/mobileraker.conf", "docker", "mobileraker_companion"),
     "obico": (f"{HOME}/moonraker-obico.cfg", "systemd", "moonraker-obico"),
-    "cfs-editor": (f"{HOME}/cfs-material-editor/printer.json", "systemd", "cfs-material-editor")
+    "cfs-editor": (f"{HOME}/cfs-material-editor/printer.json", "systemd", "cfs-material-editor"),
+    "esp32-ext-rfid": (f"{HOME}/companion-dashboard/esp32_rfid.json", "esp32", "esp32-ext-rfid")
 }
 SYSTEMD_SVCS = ["moonraker-obico", "octoeverywhere-companion", "oe-remote-agent", "tailscaled", "cfs-material-editor"]
 
@@ -30,6 +31,32 @@ def get_status():
         en = run(f"systemctl is-enabled {s} 2>/dev/null")
         if (st and st != "inactive") or os.path.exists(f"/etc/systemd/system/{s}.service"):
             res.append({"name": s, "type": "systemd", "active": st == "active", "state": st or "inactive", "enabled": en == "enabled"})
+    esp_cfg_p = f"{HOME}/companion-dashboard/esp32_rfid.json"
+    if os.path.exists(esp_cfg_p):
+        try:
+            ec = json.load(open(esp_cfg_p))
+            ehost = str(ec.get("host", "k1c-ext.local")).strip()
+            import urllib.request
+            ok = False
+            lll_info = {}
+            try:
+                resp = urllib.request.urlopen(f"http://{ehost}/lll/status", timeout=1.2)
+                lll_info = json.loads(resp.read().decode("utf-8"))
+                ok = True
+            except Exception:
+                ok = False
+            res.append({
+                "name": "esp32-ext-rfid",
+                "type": "esp32",
+                "active": ok,
+                "state": "online" if ok else "offline",
+                "enabled": True,
+                "host": ehost,
+                "paths": ec,
+                "lll": lll_info
+            })
+        except Exception:
+            pass
     return res
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -85,6 +112,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_json({"ok": True})
         if self.path == "/api/action":
             t, n, a = d["type"], d["name"], d["action"]
+            if t == "esp32" and a == "remove":
+                ep = f"{HOME}/companion-dashboard/esp32_rfid.json"
+                if os.path.exists(ep): os.remove(ep)
+                return self.send_json({"ok": True})
             if a == "disable":
                 run(f"sudo docker update --restart=no {n} && sudo docker stop {n}" if t == "docker" else f"sudo systemctl disable --now {n}")
             elif a == "enable":
@@ -95,54 +126,56 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path == "/api/download_link_bat":
             st_p = f"{HOME}/cfs-material-editor/settings.json"
             st = json.load(open(st_p)) if os.path.exists(st_p) else {}
-            vm_ip = run("hostname -I | awk '{print $1}'") or "192.168.178.191"
+            vm_ip = run("hostname -I | awk '{print $1}'") or "localhost"
             unc = st.get("orca_win_unc") or f"\\\\{vm_ip}\\orca_filaments"
-            bat = (
-                "@echo off\r\n"
-                "setlocal EnableDelayedExpansion\r\n"
-                "net session >nul 2>&1 || (powershell -Command "Start-Process '%~f0' -Verb RunAs" & exit /b)\r\n"
-                f"set "TARGET={unc}"\r\n"
-                "echo ========================================================\r\n"
-                "echo  OrcaSlicer Network Share Linker (CFS Material Editor)\r\n"
-                "echo  Target: %TARGET%\r\n"
-                "echo ========================================================\r\n"
-                ":checkorca\r\n"
-                "tasklist /FI "IMAGENAME eq orca-slicer.exe" 2>NUL | find /I "orca-slicer.exe" >NUL\r\n"
-                "if %errorlevel%==0 (\r\n"
-                "  echo [WARNUNG] OrcaSlicer laeuft noch! Bitte zuerst schliessen.\r\n"
-                "  pause\r\n"
-                "  goto checkorca\r\n"
-                ")\r\n"
-                "if not exist "%TARGET%" (\r\n"
-                "  echo [FEHLER] Netzwerkordner %TARGET% ist nicht erreichbar!\r\n"
-                "  echo Bitte zuerst im Windows Explorer einmal oeffnen / anmelden.\r\n"
-                "  pause\r\n"
-                "  exit /b 1\r\n"
-                ")\r\n"
-                "set "BASE=%APPDATA%\OrcaSlicer\user"\r\n"
-                "set "FOUND=0"\r\n"
-                "for /d %%D in ("%BASE%\*") do (\r\n"
-                "  if /I not "%%~nxD"=="default" (\r\n"
-                "    set "FOUND=1"\r\n"
-                "    set "FIL=%%D\filament"\r\n"
-                "    if exist "!FIL!" (\r\n"
-                "      fsutil reparsepoint query "!FIL!" >nul 2>&1\r\n"
-                "      if errorlevel 1 (\r\n"
-                "        echo Verschiebe vorhandene Profile nach %TARGET% ...\r\n"
-                "        xcopy "!FIL!\*" "%TARGET%\" /E /I /Y /Q >nul\r\n"
-                "        rmdir /S /Q "!FIL!"\r\n"
-                "      ) else (\r\n"
-                "        rmdir "!FIL!"\r\n"
-                "      )\r\n"
-                "    )\r\n"
-                "    mklink /D "!FIL!" "%TARGET%"\r\n"
-                "  )\r\n"
-                ")\r\n"
-                "if "%FOUND%"=="0" echo [HINWEIS] Kein OrcaSlicer-Benutzerordner unter %BASE% gefunden.\r\n"
-                "echo.\r\n"
-                "echo Fertig! OrcaSlicer nutzt jetzt direkt den Netzwerk-Ordner.\r\n"
-                "pause\r\n"
-            )
+            bat_lines = [
+                "@echo off",
+                "setlocal EnableDelayedExpansion",
+                'net session >nul 2>&1 || (powershell -Command "Start-Process \'%~f0\' -Verb RunAs" & exit /b)',
+                f'set "TARGET={unc}"',
+                "echo ========================================================",
+                "echo  OrcaSlicer Network Share Linker (CFS Material Editor)",
+                "echo  Target: %TARGET%",
+                "echo ========================================================",
+                ":checkorca",
+                'tasklist /FI "IMAGENAME eq orca-slicer.exe" 2>NUL | find /I "orca-slicer.exe" >NUL',
+                "if %errorlevel%==0 (",
+                "  echo [WARNUNG] OrcaSlicer laeuft noch! Bitte zuerst schliessen.",
+                "  pause",
+                "  goto checkorca",
+                ")",
+                'if not exist "%TARGET%" (',
+                "  echo [FEHLER] Netzwerkordner %TARGET% ist nicht erreichbar!",
+                "  echo Bitte zuerst im Windows Explorer einmal oeffnen / anmelden.",
+                "  pause",
+                "  exit /b 1",
+                ")",
+                r'set "BASE=%APPDATA%\OrcaSlicer\user"',
+                'set "FOUND=0"',
+                'for /d %%D in ("%BASE%\\*") do (',
+                '  if /I not "%%~nxD"=="default" (',
+                '    set "FOUND=1"',
+                r'    set "FIL=%%D\filament"',
+                '    if exist "!FIL!" (',
+                '      fsutil reparsepoint query "!FIL!" >nul 2>&1',
+                "      if errorlevel 1 (",
+                "        echo Verschiebe vorhandene Profile nach %TARGET% ...",
+                '        xcopy "!FIL!\\*" "%TARGET%\\" /E /I /Y /Q >nul',
+                '        rmdir /S /Q "!FIL!"',
+                "      ) else (",
+                '        rmdir "!FIL!"',
+                "      )",
+                "    )",
+                '    mklink /D "!FIL!" "%TARGET%"',
+                "  )",
+                ")",
+                'if "%FOUND%"=="0" echo [HINWEIS] Kein OrcaSlicer-Benutzerordner unter %BASE% gefunden.',
+                "echo.",
+                "echo Fertig! OrcaSlicer nutzt jetzt direkt den Netzwerk-Ordner.",
+                "pause",
+                "",
+            ]
+            bat = "\r\n".join(bat_lines)
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
             self.send_header("Content-Disposition", "attachment; filename=Link_Orca_Network_Share.bat")
