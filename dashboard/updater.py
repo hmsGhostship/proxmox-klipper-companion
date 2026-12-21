@@ -47,7 +47,7 @@ def check_all():
     if os.path.isfile(f"{HOME}/cfs-material-editor/server.py"):
         import hashlib, urllib.request
         try:
-            res["cfs-material-editor"] = any(hashlib.sha256(open(f"{HOME}/cfs-material-editor/{fn}", "rb").read()).hexdigest() != hashlib.sha256(urllib.request.urlopen(f"https://githubusercontent.com/{fn}", timeout=5).read()).hexdigest() for fn in ["orca_defaults.py", "server.py", "index.html", "i18n.js", "orca_sync.js"] if os.path.exists(f"{HOME}/cfs-material-editor/{fn}"))
+            res["cfs-material-editor"] = any(hashlib.sha256(open(f"{HOME}/cfs-material-editor/{fn}", "rb").read()).hexdigest() != hashlib.sha256(urllib.request.urlopen(f"https://githubusercontent.com/{fn}", timeout=5).read()).hexdigest() for fn in ["server.py", "index.html", "i18n.js", "orca_sync.js"] if os.path.exists(f"{HOME}/cfs-material-editor/{fn}"))
         except Exception: res["cfs-material-editor"] = False
     json.dump(res, open(CACHE, "w"))
     c = get_cfg()
@@ -64,7 +64,7 @@ def apply_update(cname):
     elif cname == "cfs-material-editor":
         d = f"{HOME}/cfs-material-editor"
         base = "https://githubusercontent.com/server.py"
-        files = ["orca_defaults.py", "server.py", "index.html", "i18n.js", "orca_sync.js", "Get_Orca_Filaments.bat", "Send_Filament_to_K1C.bat", "material_database/K1C_CFS-C.json"]
+        files = ["server.py", "index.html", "i18n.js", "orca_sync.js", "Get_Orca_Filaments.bat", "Send_Filament_to_K1C.bat", "material_database/K1C_CFS-C.json"]
         cmd = " && ".join([f"curl -fsSL {base}/{fn} -o {d}/{fn}" for fn in files]) + " && sudo systemctl restart cfs-material-editor"
         subprocess.Popen(cmd, shell=True)
     c = get_cached()
