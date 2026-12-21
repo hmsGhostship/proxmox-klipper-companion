@@ -205,15 +205,15 @@ async function loadPrn() {
   document.getElementById("printers").innerHTML = d.printers.map(x => {
     const brBadge = x.online
       ? (x.bridge_ok
-          ? ` <span class="badge" style="background:#1b5e20;color:#c8e6c9">Bridge :8089</span>`
-          : ` <span class="badge" style="background:#b71c1c;color:#ffcdd2">Bridge offline</span>`)
+          ? `<span class="badge" style="background:#1b5e20;color:#c8e6c9">Bridge :8089</span>`
+          : `<span class="badge" style="background:#b71c1c;color:#ffcdd2">Bridge offline</span>`)
       : "";
     const modeBadge = (x.online && x.ext_mode !== null)
       ? (x.ext_mode
-          ? ` <span class="badge" style="background:#ef6c00;color:#fff">🧵 Extern-Spule</span>`
-          : ` <span class="badge" style="background:#1565c0;color:#fff">📦 CFS-C aktiv</span>`)
+          ? `<span class="badge" style="background:#ef6c00;color:#fff">🧵 Extern-Spule</span>`
+          : `<span class="badge" style="background:#1565c0;color:#fff">📦 CFS-C aktiv</span>`)
       : "";
-    return `<div class="card"><b>🖨️ ${x.name==="Main Printer"?t("mainPrn"):x.name}</b> <span class="badge ${x.online?'on':'off'}">${x.online?'online':'offline'}</span>${brBadge}${modeBadge}<br><small style="color:#aaa">${x.ip}:${x.port} (Cam :${x.cam})</small><br><a href="http://${x.ip}" target="_blank" style="color:#81d4fa;font-size:13px">🌐 ${t("open")}</a></div>`;
+    return `<div class="card"><b>🖨️ ${x.name==="Main Printer"?t("mainPrn"):x.name}</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><span class="badge ${x.online?'on':'off'}">${x.online?'online':'offline'}</span>${brBadge}${modeBadge}</div><small style="color:#aaa">${x.ip}:${x.port} (Cam :${x.cam})</small><br><a href="http://${x.ip}" target="_blank" style="color:#81d4fa;font-size:13px">${t("open")}</a></div>`;
   }).join("");
 }
 async function addPrn() {
