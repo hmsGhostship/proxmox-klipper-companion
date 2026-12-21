@@ -270,30 +270,46 @@ async function load() {
       const eh = s.host || "k1c-ext.local";
       const ep = s.paths || {};
       const lll = s.lll || {};
-      let statusBadges = "";
-      if (s.active) {
-        const filBadge = lll.present
-          ? `<span class="badge" style="background:#2e7d32;color:#fff">🧵 Filament: EINGELEGT</span>`
-          : `<span class="badge" style="background:#455a64;color:#cfd8dc">🧵 Filament: LEER</span>`;
-        const sidBadge = (Number(lll.activeSpoolId) > 0)
-          ? ` <span class="badge" style="background:#1565c0;color:#fff">Spoolman #${lll.activeSpoolId}</span>`
-          : "";
-        const scanBadge = lll.scanActive
-          ? ` <span class="badge" style="background:#f57f17;color:#fff">📡 RFID-Scan...</span>`
-          : "";
-        statusBadges = `<div style="margin-top:6px">${filBadge}${sidBadge}${scanBadge}</div>`;
-      }
-      const btnS = "display:inline-block;margin:6px 6px 0 0;padding:6px 10px;color:#fff;border-radius:6px;text-decoration:none;font-size:13px";
-      return `<div class="card"><b>${nice(s.name)}</b> <span class="badge ${s.active?'on':'off'}">${s.state}</span> <small style="color:#aaa">(${eh})</small>${statusBadges}<br>` +
-        `<a href="http://${eh}${ep.path_home||'/'}" target="_blank" style="${btnS};background:#2e7d32">🌐 ${t("open")}</a>` +
-        `<a href="http://${eh}${ep.path_config||'/?open=config'}" target="_blank" style="${btnS};background:#1565c0">⚙️ Setup</a>` +
-        `<a href="http://${eh}${ep.path_lll||'/?open=lll'}" target="_blank" style="${btnS};background:#00838f">🎛️ FLY-LLL Plus</a>` +
-        `<a href="http://${eh}${ep.path_update||'/?open=db'}" target="_blank" style="${btnS};background:#4527a0">🗄️ DB-Updater</a>` +
-        `<a href="http://${eh}${ep.path_log||'/log'}" target="_blank" style="${btnS};background:#37474f">📟 Konsole</a>` +
-        (s.active ? `<button onclick="lllQuick(this,'push')" style="background:#00695c;margin-top:6px">⏩ Push</button>` +
-        `<button onclick="lllQuick(this,'retract')" style="background:#ef6c00;margin-top:6px">⏪ Retract</button>` +
-        `<button onclick="lllQuick(this,'off')" style="background:#546e7a;margin-top:6px">⏹️ Stop</button>` : "") +
-        `<button onclick="if(confirm('ESP32-Eintrag entfernen?'))act(this,'esp32','esp32-ext-rfid','remove')" style="background:#b71c1c;margin-top:6px">🗑️ Entfernen</button></div>`;
+      const filBadge = s.active
+        ? (lll.present
+            ? `<span class="badge" style="background:#2e7d32;color:#fff">🧵 EINGELEGT</span>`
+            : `<span class="badge" style="background:#374151;color:#d1d5db">🧵 LEER</span>`)
+        : "";
+      const sidBadge = (s.active && Number(lll.activeSpoolId) > 0)
+        ? `<span class="badge" style="background:#1565c0;color:#fff">Spool #${lll.activeSpoolId}</span>`
+        : "";
+      const scanBadge = (s.active && lll.scanActive)
+        ? `<span class="badge" style="background:#f57f17;color:#fff">📡 Scan...</span>`
+        : "";
+      const navS = "flex:1 1 auto;text-align:center;padding:5px 8px;background:#262b36;border:1px solid #374151;color:#e5e7eb;border-radius:6px;text-decoration:none;font-size:12px;white-space:nowrap";
+      const lllBar = s.active ? `
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid #2d3340;display:flex;align-items:center;gap:6px">
+          <span style="font-size:11px;color:#9ca3af;margin-right:auto">FLY-LLL Plus:</span>
+          <button onclick="lllQuick(this,'push')" style="padding:4px 10px;font-size:12px;background:#00695c;margin:0">⏩ Push</button>
+          <button onclick="lllQuick(this,'retract')" style="padding:4px 10px;font-size:12px;background:#d84315;margin:0">⏪ Retract</button>
+          <button onclick="lllQuick(this,'off')" style="padding:4px 10px;font-size:12px;background:#455a64;margin:0">⏹️ Stop</button>
+        </div>` : "";
+      return `<div class="card" style="display:flex;flex-direction:column;justify-content:space-between">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <b>${nice(s.name)}</b>
+            <button onclick="if(confirm('ESP32-Eintrag entfernen?'))act(this,'esp32','esp32-ext-rfid','remove')" title="Eintrag entfernen" style="background:transparent;border:none;color:#9ca3af;padding:2px 6px;margin:0;font-size:14px;cursor:pointer">🗑️</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px">
+            <span class="badge ${s.active?'on':'off'}">${s.state}</span>
+            ${filBadge}${sidBadge}${scanBadge}
+            <small style="color:#9ca3af">${eh}</small>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:10px">
+            <a href="http://${eh}${ep.path_home||'/'}" target="_blank" style="${navS};background:#1f3a2e;border-color:#2e7d32">🌐 WebUI</a>
+            <a href="http://${eh}${ep.path_config||'/?open=config'}" target="_blank" style="${navS}">⚙️ Setup</a>
+            <a href="http://${eh}${ep.path_lll||'/?open=lll'}" target="_blank" style="${navS}">🎛️ LLL-Config</a>
+            <a href="http://${eh}${ep.path_update||'/?open=db'}" target="_blank" style="${navS}">🗄️ DB</a>
+            <a href="http://${eh}${ep.path_log||'/log'}" target="_blank" style="${navS}">📟 Log</a>
+          </div>
+        </div>
+        ${lllBar}
+      </div>`;
     }
     const hasU = upds[s.name];
     const uBadge = hasU ? ` <span class="badge" style="background:#f57f17;color:#fff">${t("updAvail")}</span>` : "";
