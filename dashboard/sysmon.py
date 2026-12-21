@@ -36,12 +36,19 @@ def make_backup():
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".tar.gz").name
     items = [
         f"{home}/companion-dashboard/printers.json",
+        f"{home}/companion-dashboard/esp32_rfid.json",
+        f"{home}/companion-dashboard/updates.json",
         f"{home}/companions/telegram-bot/config",
         f"{home}/companions/mobileraker/mobileraker.conf",
         f"{home}/companions/spoolman/data",
+        f"{home}/spoolman.db",
         f"{home}/companions/manyfold/config",
         f"{home}/cfs-material-editor/material_database.json",
-        f"{home}/cfs-material-editor/settings.json"
+        f"{home}/cfs-material-editor/settings.json",
+        f"{home}/cfs-material-editor/printer.json",
+        f"{home}/cfs-material-editor/orca_profiles.json",
+        f"{home}/cfs-material-editor/cfs_gate_state.json",
+        f"{home}/cfs-material-editor/ext_spool_state.json"
     ]
     for fn in os.listdir(home):
         if fn.startswith("moonraker-obico") and fn.endswith(".cfg"):
