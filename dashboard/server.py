@@ -75,7 +75,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 x["online"] = printers.check_online(x["ip"], x["port"])
                 x["bridge_ok"] = False
                 x["ext_mode"] = None
+                x["web_uis"] = []
                 if x["online"]:
+                    for ui_name, ui_port in [("Fluidd", 4408), ("Mainsail", 4409), ("WebUI", 80)]:
+                        if printers.check_online(x["ip"], ui_port):
+                            x["web_uis"].append({"name": ui_name, "port": ui_port})
                     try:
                         urllib.request.urlopen(f"http://{x['ip']}:8089/box_info", timeout=1.0)
                         x["bridge_ok"] = True
