@@ -69,8 +69,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(json.dumps(data).encode())
     def do_GET(self):
         if self.path == "/api/printers":
+            import urllib.request
             lst = printers.load_printers()
-            for x in lst: x["online"] = printers.check_online(x["ip"], x["port"])
+            for x in lst:
+                x["online"] = printers.check_online(x["ip"], x["port"])
+                x["bridge_ok"] = False
+                x["ext_mode"] = None
+                if x["online"]:
+                    try:
+                        urllib.request.urlopen(f"http://{x['ip']}:8089/box_info", timeout=1.0)
+                        x["bridge_ok"] = True
+                    except Exception:
+                        pass
+                    try:
+                        mr = urllib.request.urlopen(f"http://{x['ip']}:{x['port']}/printer/objects/query?gcode_macro%20_LLL_WATCHER_STATE", timeout=1.0)
+                        st = json.loads(mr.read().decode("utf-8")).get("result", {}).get("status", {})
+                        w = st.get("gcode_macro _LLL_WATCHER_STATE")
+                        if isinstance(w, dict) and "nexusp_paused" in w:
+                            x["ext_mode"] = (int(w.get("nexusp_paused", 0)) == 1)
+                    except Exception:
+                        pass
             return self.send_json({"printers": lst})
         if self.path.startswith("/api/logs/"):
             parts = self.path.split("/")
