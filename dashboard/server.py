@@ -110,6 +110,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path == "/api/install":
             installer.install_service(d["service"], d)
             return self.send_json({"ok": True})
+        if self.path == "/api/lll_cmd":
+            cmd = str(d.get("cmd", "")).strip()
+            if cmd not in ("push", "retract", "off", "hold", "regular"):
+                return self.send_json({"ok": False, "error": "Invalid cmd"}, 400)
+            ep = f"{HOME}/companion-dashboard/esp32_rfid.json"
+            if not os.path.exists(ep):
+                return self.send_json({"ok": False, "error": "ESP32 not configured"}, 404)
+            ehost = str(json.load(open(ep)).get("host", "k1c-ext.local")).strip()
+            try:
+                import urllib.request, urllib.parse
+                data = urllib.parse.urlencode({"cmd": cmd}).encode("utf-8")
+                req = urllib.request.Request(f"http://{ehost}/lll/cmd", data=data, method="POST")
+                res = urllib.request.urlopen(req, timeout=2.0).read().decode("utf-8", errors="ignore")
+                return self.send_json({"ok": True, "reply": res})
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)}, 502)
         if self.path == "/api/action":
             t, n, a = d["type"], d["name"], d["action"]
             if t == "esp32" and a == "remove":

@@ -175,6 +175,16 @@ const AVAIL = [
   {id:"cfs-material-editor", cname:"cfs-material-editor", n:"🎨 CFS Material Editor", d:"Creality K1C / CFS-C Filament-DB (Port 8088)"},
   {id:"esp32-ext-rfid", cname:"esp32-ext-rfid", n:"🏷️ ESP32-C3 RFID & FLY-LLL Plus", d:"Externer Spulenhalter RFID-Reader & Buffer-Steuerung", askHost:true}
 ];
+async function lllQuick(btn, cmd) {
+  const orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = "⏳";
+  try {
+    const r = await fetch("/api/lll_cmd", {method:"POST", body:JSON.stringify({cmd})});
+    const j = await r.json();
+    btn.innerHTML = j.ok ? "✅" : "❌";
+  } catch (e) { btn.innerHTML = "❌"; }
+  setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; load(); }, 900);
+}
 async function instSvc(id, ask, askHost) {
   let body = {service: id};
   if (ask) {
@@ -280,6 +290,9 @@ async function load() {
         `<a href="http://${eh}${ep.path_lll||'/?open=lll'}" target="_blank" style="${btnS};background:#00838f">🎛️ FLY-LLL Plus</a>` +
         `<a href="http://${eh}${ep.path_update||'/?open=db'}" target="_blank" style="${btnS};background:#4527a0">🗄️ DB-Updater</a>` +
         `<a href="http://${eh}${ep.path_log||'/log'}" target="_blank" style="${btnS};background:#37474f">📟 Konsole</a>` +
+        (s.active ? `<button onclick="lllQuick(this,'push')" style="background:#00695c;margin-top:6px">⏩ Push</button>` +
+        `<button onclick="lllQuick(this,'retract')" style="background:#ef6c00;margin-top:6px">⏪ Retract</button>` +
+        `<button onclick="lllQuick(this,'off')" style="background:#546e7a;margin-top:6px">⏹️ Stop</button>` : "") +
         `<button onclick="if(confirm('ESP32-Eintrag entfernen?'))act(this,'esp32','esp32-ext-rfid','remove')" style="background:#b71c1c;margin-top:6px">🗑️ Entfernen</button></div>`;
     }
     const hasU = upds[s.name];
