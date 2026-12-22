@@ -8,6 +8,7 @@ Many 3D printers with built-in Klipper hosts (such as the **Creality K1 / K1C / 
 This script moves all companion services onto a dedicated Proxmox VM — **resulting in 0 MB of additional RAM usage on your 3D printer.**
 
 ---
+
 ## ✨ Features & Included Services
 
 | Service | Description |
@@ -27,6 +28,23 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 | 🏷️ **ESP32-C3 RFID & FLY-LLL Plus** | Live filament sensor status (`/lll/status`), Spoolman ID badge, and 1-click deep-links (`Setup`, `FLY-LLL Plus`, `DB-Updater`, `Console`) for your external spool controller |
   
 ---
+
+## 🖨 Printer Prerequisites & OrcaSlicer Connection
+
+### 1. Printer Setup (Root & Creality Helper Script)
+To connect a **Creality K1 / K1C / K1 Max (2025 Series)** to these companion services (CFS Material Editor bridge, Map & Print upload gate, Remote OctoEverywhere, Moonraker/Spoolman tracking), your printer must have **root access** enabled and the printer-side modules installed via **[Creality-Helper-Script-2025](https://github.com)**.
+
+### 2. OrcaSlicer Fast-Upload Setup (Offloaded Material Editor)
+Instead of sending large G-code files through the printer's Wi-Fi twice (`PC -> Printer :4409 -> VM :8088 -> Printer :7126`), point OrcaSlicer's upload host directly to the Companion VM while keeping the printer's web UI in the Device tab:
+
+1. Open the **Wi-Fi / Connection** settings next to your printer profile in **OrcaSlicer**.
+2. Set **Host Type** to **`Octo/Klipper`**.
+3. Under **Hostname, IP or URL**, enter your Companion VM IP and port **`8088`**:
+   - `<VM-IP>:8088` (e.g., `192.168.178.191:8088`)
+4. Under **Device** (Device UI URL), enter your printer's frontend URL so the Device tab and **Map & Print** dialog work seamlessly:
+   - **Mainsail:** `http://<Printer-IP>:4409`
+   - **Fluidd:** `http://<Printer-IP>:4408`
+5. Leave **API Key** empty and click **Test** -> **OK**.
 
 ## 🚀 Quick Start (Run on Your Proxmox Host)
 
@@ -98,6 +116,19 @@ After the VM finishes installing the background services (`tail -f /var/log/comp
 
 ---
 
+## 📂 Direct OrcaSlicer Network Share Sync (Zero-Click Workflow)
+
+Instead of manually exporting `.json` files or running `.bat` scripts after every edit, **CFS Material Editor** can read and write your OrcaSlicer user filament folder directly over the network (NAS / OpenMediaVault or a built-in Samba share on the Companion VM):
+
+1. **Configure on the VM (Dashboard Port `8080`):**
+   - Open **📂 OrcaSlicer Netzlaufwerk-Sync (SMB / NAS)** on the Companion Web Dashboard (`http://<VM-IP>:8080`).
+   - Choose either **External NAS / SMB Share** (e.g., `//192.168.178.40/Media` + subfolder `OrcaSlicer_Filaments`) or **Built-in Samba Share on this VM** (no NAS required) and click **Einbinden & Aktivieren**.
+2. **Link on Your Windows PC (1-Click `.bat`):**
+   - Close OrcaSlicer, click **⬇ Windows-Einrichtungs-Skript (.bat) herunterladen** inside the Dashboard modal, and run `Link_Orca_Network_Share.bat`.
+   - The script automatically requests Admin rights, locates your `%APPDATA%\OrcaSlicer\user\<UUID>\filament` folder, migrates existing profiles to the network share, and creates a directory symlink (`mklink /D`).
+3. **Done:**
+   - Opening the CFS Material Editor (`http://<VM-IP>:8088`) now automatically checks live differences on page load and writes `← Orca` changes directly into your OrcaSlicer profile folder. *(Tip: Restart OrcaSlicer after syncing changes to it so it reloads the updated `.json` files.)*
+
 ## 🖥️ Companion Web Dashboard (`http://<VM-IP>:8080`)
 
 If **Companion Web Dashboard** is selected (enabled by default), a lightweight multi-language web interface (**EN, DE, FR, ES, IT, PL**) runs automatically on port **`8080`** (`companion-dashboard.service`):
@@ -126,23 +157,6 @@ Run this command inside your existing Companion VM (via SSH) for both installing
 ~/manage-companions.sh
 ```
 
-## 🖨 Printer Prerequisites & OrcaSlicer Connection
-
-### 1. Printer Setup (Root & Creality Helper Script)
-To connect a **Creality K1 / K1C / K1 Max (2025 Series)** to these companion services (CFS Material Editor bridge, Map & Print upload gate, Remote OctoEverywhere, Moonraker/Spoolman tracking), your printer must have **root access** enabled and the printer-side modules installed via **[Creality-Helper-Script-2025](https://github.com)**.
-
-### 2. OrcaSlicer Fast-Upload Setup (Offloaded Material Editor)
-Instead of sending large G-code files through the printer's Wi-Fi twice (`PC -> Printer :4409 -> VM :8088 -> Printer :7126`), point OrcaSlicer's upload host directly to the Companion VM while keeping the printer's web UI in the Device tab:
-
-1. Open the **Wi-Fi / Connection** settings next to your printer profile in **OrcaSlicer**.
-2. Set **Host Type** to **`Octo/Klipper`**.
-3. Under **Hostname, IP or URL**, enter your Companion VM IP and port **`8088`**:
-   - `<VM-IP>:8088` (e.g., `192.168.178.191:8088`)
-4. Under **Device** (Device UI URL), enter your printer's frontend URL so the Device tab and **Map & Print** dialog work seamlessly:
-   - **Mainsail:** `http://<Printer-IP>:4409`
-   - **Fluidd:** `http://<Printer-IP>:4408`
-5. Leave **API Key** empty and click **Test** -> **OK**.
-
 ## ⚙️ Printer Configuration & Notes
 - **Moonraker Permissions:** Make sure your printer's `moonraker.conf` allows your local subnet (e.g., `192.168.178.0/24`) under `[authorization]` -> `trusted_clients:` so the VM can read printer states and trigger emergency pauses.
 - **Check Setup Progress:** You can monitor the background installation inside the newly created VM at any time:
@@ -170,16 +184,3 @@ This installer automates the deployment of third-party open-source tools. Full c
 ## 📄 License
 
 The original scripts and documentation in this repository are released under the **MIT License**. All deployed third-party containers and tools remain subject to their respective upstream licenses.
-
-## 📂 Direct OrcaSlicer Network Share Sync (Zero-Click Workflow)
-
-Instead of manually exporting `.json` files or running `.bat` scripts after every edit, **CFS Material Editor** can read and write your OrcaSlicer user filament folder directly over the network (NAS / OpenMediaVault or a built-in Samba share on the Companion VM):
-
-1. **Configure on the VM (Dashboard Port `8080`):**
-   - Open **📂 OrcaSlicer Netzlaufwerk-Sync (SMB / NAS)** on the Companion Web Dashboard (`http://<VM-IP>:8080`).
-   - Choose either **External NAS / SMB Share** (e.g., `//192.168.178.40/Media` + subfolder `OrcaSlicer_Filaments`) or **Built-in Samba Share on this VM** (no NAS required) and click **Einbinden & Aktivieren**.
-2. **Link on Your Windows PC (1-Click `.bat`):**
-   - Close OrcaSlicer, click **⬇ Windows-Einrichtungs-Skript (.bat) herunterladen** inside the Dashboard modal, and run `Link_Orca_Network_Share.bat`.
-   - The script automatically requests Admin rights, locates your `%APPDATA%\OrcaSlicer\user\<UUID>\filament` folder, migrates existing profiles to the network share, and creates a directory symlink (`mklink /D`).
-3. **Done:**
-   - Opening the CFS Material Editor (`http://<VM-IP>:8088`) now automatically checks live differences on page load and writes `← Orca` changes directly into your OrcaSlicer profile folder. *(Tip: Restart OrcaSlicer after syncing changes to it so it reloads the updated `.json` files.)*
