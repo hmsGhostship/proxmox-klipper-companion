@@ -109,6 +109,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.wfile.write(data)
         if self.path == "/api/status":
             return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}, "updates": updater.get_cached(), "update_cfg": updater.get_cfg(), "update_cfg": updater.get_cfg(), "sys": sysmon.get_stats()})
+        if self.path == "/api/apt_check":
+            return self.send_json(sysmon.check_apt_updates())
+        if self.path == "/api/apt_status":
+            return self.send_json(sysmon.get_apt_status())
         if self.path.startswith("/api/config/"):
             k = self.path.split("/")[-1]
             p = CONFIGS.get(k, ("",))[0]

@@ -23,9 +23,94 @@ def get_logs(stype, name):
     cmd = f"sudo docker logs --tail 60 {name} 2>&1" if stype == "docker" else f"sudo journalctl -u {name} -n 60 --no-pager 2>&1"
     return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout or "Keine Logs vorhanden."
 
+import json, threading, time
+
+APT_STATE_FILE = "/tmp/apt_progress.json"
+
+def _write_apt_state(state):
+    try:
+        with open(APT_STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump(state, f)
+    except Exception:
+        pass
+
+def check_apt_updates():
+    try:
+        out = subprocess.run(["apt-get", "-s", "upgrade"], capture_output=True, text=True, timeout=8).stdout
+        pkgs = [l.split()[1] for l in out.splitlines() if l.startswith("Inst ")]
+        return {"count": len(pkgs), "packages": pkgs[:15]}
+    except Exception:
+        return {"count": -1, "packages": []}
+
+def get_apt_status():
+    try:
+        if os.path.exists(APT_STATE_FILE):
+            with open(APT_STATE_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+    except Exception:
+        pass
+    return {"running": False, "pct": 0, "phase": "", "detail": "", "done": False, "error": False}
+
+def _run_apt_worker():
+    st = {"running": True, "pct": 5, "phase_key": "apt_upd", "phase": "Paketlisten werden aktualisiert (apt-get update)...", "detail": "Starte apt-get update...", "done": False, "error": False, "updated_at": time.time()}
+    _write_apt_state(st)
+    try:
+        p1 = subprocess.Popen(["sudo", "apt-get", "update"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        hits = 0
+        for line in p1.stdout:
+            ln = line.strip()
+            if not ln: continue
+            hits += 1
+            st["pct"] = min(35, 5 + hits)
+            st["detail"] = ln[:120]
+            st["updated_at"] = time.time()
+            _write_apt_state(st)
+        rc1 = p1.wait()
+        if rc1 != 0:
+            st.update({"running": False, "done": True, "error": True, "phase_key": "apt_err", "phase": "Fehler bei apt-get update", "updated_at": time.time()})
+            _write_apt_state(st)
+            return
+
+        st.update({"pct": 38, "phase_key": "apt_dl", "phase": "Pakete werden heruntergeladen & installiert (apt-get upgrade)...", "detail": "Prüfe aktualisierbare Pakete...", "updated_at": time.time()})
+        _write_apt_state(st)
+        env = os.environ.copy()
+        env["DEBIAN_FRONTEND"] = "noninteractive"
+        p2 = subprocess.Popen(["sudo", "apt-get", "upgrade", "-y"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
+        steps = 0
+        for line in p2.stdout:
+            ln = line.strip()
+            if not ln: continue
+            steps += 1
+            if ln.startswith(("Get:", "Hol:")):
+                st["phase_key"] = "apt_dl"; st["phase"] = "Pakete werden heruntergeladen..."
+                st["pct"] = min(65, 38 + steps // 2)
+            elif any(k in ln for k in ("Unpacking", "Entpacken", "Preparing to unpack", "Vorbereitung zum Entpacken")):
+                st["phase_key"] = "apt_unp"; st["phase"] = "Pakete werden entpackt..."
+                st["pct"] = min(82, max(st["pct"], 65 + steps // 3))
+            elif any(k in ln for k in ("Setting up", "Einrichten von", "Processing triggers", "Trigger für")):
+                st["phase_key"] = "apt_cfg"; st["phase"] = "Pakete werden eingerichtet..."
+                st["pct"] = min(97, max(st["pct"], 82 + steps // 3))
+            else:
+                st["pct"] = min(97, max(st["pct"], 40 + steps // 4))
+            st["detail"] = ln[:120]
+            st["updated_at"] = time.time()
+            _write_apt_state(st)
+        rc2 = p2.wait()
+        if rc2 != 0:
+            st.update({"running": False, "done": True, "error": True, "phase_key": "apt_err", "phase": "Fehler bei apt-get upgrade", "updated_at": time.time()})
+        else:
+            st.update({"running": False, "pct": 100, "done": True, "error": False, "phase_key": "apt_done", "phase": "✅ System-Updates erfolgreich abgeschlossen!", "detail": st.get("detail") or "Alle Pakete sind auf dem neuesten Stand.", "updated_at": time.time()})
+        _write_apt_state(st)
+    except Exception as e:
+        st.update({"running": False, "done": True, "error": True, "phase_key": "apt_err", "phase": "Update-Fehler", "detail": str(e)[:120], "updated_at": time.time()})
+        _write_apt_state(st)
+
 def sys_action(act):
     if act == "apt":
-        subprocess.Popen("sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get upgrade -y", shell=True)
+        cur = get_apt_status()
+        if cur.get("running") and (time.time() - float(cur.get("updated_at", 0))) < 300:
+            return
+        threading.Thread(target=_run_apt_worker, daemon=True).start()
     elif act == "reboot":
         subprocess.Popen("sleep 2 && sudo reboot", shell=True)
 
