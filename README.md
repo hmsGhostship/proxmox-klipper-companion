@@ -126,6 +126,23 @@ Run this command inside your existing Companion VM (via SSH) for both installing
 ~/manage-companions.sh
 ```
 
+## 🖨 Printer Prerequisites & OrcaSlicer Connection
+
+### 1. Printer Setup (Root & Creality Helper Script)
+To connect a **Creality K1 / K1C / K1 Max (2025 Series)** to these companion services (CFS Material Editor bridge, Map & Print upload gate, Remote OctoEverywhere, Moonraker/Spoolman tracking), your printer must have **root access** enabled and the printer-side modules installed via **[Creality-Helper-Script-2025](https://github.com)**.
+
+### 2. OrcaSlicer Fast-Upload Setup (Offloaded Material Editor)
+Instead of sending large G-code files through the printer's Wi-Fi twice (`PC -> Printer :4409 -> VM :8088 -> Printer :7126`), point OrcaSlicer's upload host directly to the Companion VM while keeping the printer's web UI in the Device tab:
+
+1. Open the **Wi-Fi / Connection** settings next to your printer profile in **OrcaSlicer**.
+2. Set **Host Type** to **`Octo/Klipper`**.
+3. Under **Hostname, IP or URL**, enter your Companion VM IP and port **`8088`**:
+   - `<VM-IP>:8088` (e.g., `192.168.178.191:8088`)
+4. Under **Device** (Device UI URL), enter your printer's frontend URL so the Device tab and **Map & Print** dialog work seamlessly:
+   - **Mainsail:** `http://<Printer-IP>:4409`
+   - **Fluidd:** `http://<Printer-IP>:4408`
+5. Leave **API Key** empty and click **Test** -> **OK**.
+
 ## ⚙️ Printer Configuration & Notes
 - **Moonraker Permissions:** Make sure your printer's `moonraker.conf` allows your local subnet (e.g., `192.168.178.0/24`) under `[authorization]` -> `trusted_clients:` so the VM can read printer states and trigger emergency pauses.
 - **Check Setup Progress:** You can monitor the background installation inside the newly created VM at any time:
