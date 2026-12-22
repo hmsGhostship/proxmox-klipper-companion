@@ -76,7 +76,17 @@ def _cfs_match_and_cmds(gcode_bytes):
             return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)) if len(h) == 6 else None
         def _cmatch(c1, c2):
             a, b = _rgb(c1), _rgb(c2)
-            return True if (not a or not b) else (abs(a[0] - b[0]) <= 65 and abs(a[1] - b[1]) <= 65 and abs(a[2] - b[2]) <= 65)
+            if not a or not b:
+                return True
+            dist = ((a[0] - b[0])**2 + (a[1] - b[1])**2 + (a[2] - b[2])**2) ** 0.5
+            if dist <= 115:
+                return True
+            def _dom(rgb):
+                mx = max(rgb)
+                s = sorted(rgb)
+                return rgb.index(mx) if (mx - s[1]) >= 55 else -1
+            da, db = _dom(a), _dom(b)
+            return (da != -1 and da == db)
         reqs = []
         for t in used:
             m = types[t].strip() if t < len(types) and types[t].strip() else (types[0].strip() if types else "")
@@ -97,6 +107,17 @@ def _cfs_match_and_cmds(gcode_bytes):
                         sm_rem[_s.get("slot")] = float(_s["remaining_weight"])
         except Exception:
             sm_rem = {}
+        id_to_type = {}
+        try:
+            for _it in load_db().get("result", {}).get("list", []):
+                _b = _it.get("base", {})
+                _pid = str(_b.get("id", "")).strip()
+                _mt = str(_b.get("meterialType", "")).strip()
+                if _pid and _mt:
+                    id_to_type[_pid] = _mt
+                    id_to_type[_pid.zfill(6)] = _mt
+        except Exception:
+            pass
         avail = []
         for bid in sorted(raw_boxes.keys()):
             bdata = raw_boxes.get(bid)
@@ -104,10 +125,13 @@ def _cfs_match_and_cmds(gcode_bytes):
                 continue
             bnum = int(bid.lstrip("T") or "1")
             for idx, sl in enumerate(bdata.get("list", [])):
-                if sl.get("enable") == 1 and str(sl.get("type", "")).strip():
+                if sl.get("enable") == 1:
+                    raw_t = str(sl.get("type", "")).strip() or id_to_type.get(str(sl.get("material_id", "")).strip(), "")
+                    if not raw_t:
+                        continue
                     sid = f"{bnum}{chr(65 + idx)}"
                     tn = (bnum - 1) * 4 + idx
-                    avail.append([_base_mat(sl.get("type", "")), _cfs_color_to_hex(sl.get("color", "")), sm_rem.get(sid), tn])
+                    avail.append([_base_mat(raw_t), _cfs_color_to_hex(sl.get("color", "")), sm_rem.get(sid), tn])
         pool = [list(x) for x in avail]
         cmds = []
         ws_upds = []
@@ -362,20 +386,19 @@ def _forward_upload_no_autoprint(handler, target_path="/server/files/upload"):
                         fout.write(hdr_raw + b"\r\n\r\n")
                         has_crlf = val.endswith(b"\r\n")
                         raw_val = val[:-2] if has_crlf else val
-                        g_in = out_path + ".gin"
-                        g_out = out_path + ".gout"
-                        with open(g_in, "wb") as gf:
-                            gf.write(raw_val)
+                        # Nur Kopf- und Fussbereich (je 256 KB) auf Nicht-ASCII bereinigen statt 40+ MB umzukopieren
+                        if len(raw_val) <= 524288:
+                            clean_val = raw_val.decode("utf-8", errors="ignore").encode("ascii", errors="ignore")
+                            fout.write(clean_val)
+                        else:
+                            head_b = raw_val[:262144].decode("utf-8", errors="ignore").encode("ascii", errors="ignore")
+                            tail_b = raw_val[-262144:].decode("utf-8", errors="ignore").encode("ascii", errors="ignore")
+                            fout.write(head_b)
+                            fout.write(memoryview(raw_val)[262144:-262144])
+                            fout.write(tail_b)
                         del raw_val, val
-                        gc.collect()
-                        use_f = g_out if _sanitize_gcode_file(g_in, g_out) else g_in
-                        with open(use_f, "rb") as gf:
-                            shutil.copyfileobj(gf, fout, length=65536)
                         if has_crlf:
                             fout.write(b"\r\n")
-                        for tf in (g_in, g_out):
-                            if os.path.exists(tf):
-                                os.remove(tf)
                     else:
                         fout.write(part)
             del parts
@@ -387,13 +410,15 @@ def _forward_upload_no_autoprint(handler, target_path="/server/files/upload"):
             qs["print"] = ["false"]
         fwd_path = urlunsplit(("", "", sp.path or target_path, urlencode(qs, doseq=True), ""))
         out_sz = os.path.getsize(out_path)
-        conn = http.client.HTTPConnection(K1C_IP, K1C_MR_PORT, timeout=60)
+        conn = http.client.HTTPConnection(K1C_IP, K1C_MR_PORT, timeout=300)
         headers = {"Content-Length": str(out_sz)}
         if ctype:
             headers["Content-Type"] = ctype
-        conn.request("POST", fwd_path, body=open(out_path, "rb"), headers=headers)
+        with open(out_path, "rb") as f_out:
+            conn.request("POST", fwd_path, body=f_out, headers=headers)
         resp = conn.getresponse()
         st, rbody, rct = resp.status, resp.read(), resp.getheader("Content-Type", "application/json")
+        conn.close()
         conn.close()
         if st in (200, 201) and (want_print or q_print) and not should_intercept and uploaded_name:
             try:
@@ -1578,6 +1603,22 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 pass
             self._send_json(200, {"ok": True, "lang": langs.get("mainsail") or langs.get("fluidd") or "", **langs})
+            return
+        _gp = urlparse(self.path).path
+        if _gp.startswith(("/server/", "/printer/", "/access/", "/machine/")) or _gp in ("/api/version", "/api/server", "/api/printer"):
+            try:
+                _mr_url = f"http://{K1C_IP}:{K1C_MR_PORT}{self.path}"
+                with _ureq.urlopen(_mr_url, timeout=10.0) as _resp:
+                    _raw = _resp.read()
+                    _ct = _resp.headers.get("Content-Type", "application/json")
+                    self.send_response(_resp.status)
+                    self.send_header("Content-Type", _ct)
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Content-Length", str(len(_raw)))
+                    self.end_headers()
+                    self.wfile.write(_raw)
+            except Exception as _e:
+                self._send_json(502, {"error": str(_e)})
             return
         idx = os.path.join(WEB_ROOT, "index.html")
         with open(idx, "rb") as f: html = f.read()
