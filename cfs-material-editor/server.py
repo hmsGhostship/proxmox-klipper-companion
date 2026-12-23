@@ -805,6 +805,7 @@ def import_from_spoolman(sm_ids=None, body=None):
     tpl = next((i for i in items if i.get("base", {}).get("id") == "01001"), items[0])
     odb = load_orca_db()
     imported = 0
+    imported_pids = []
     for f in _sm_req(u, "/filament"):
         fid = f.get("id")
         if fid not in sel:
@@ -863,9 +864,9 @@ def import_from_spoolman(sm_ids=None, body=None):
                     break
             if not replaced:
                 items.append(entry)
-            mark_pending(pid)
 
         imported += 1
+        imported_pids.append(pid)
         new_cmt = _upsert_db_id_comment(cmt, pid)
         if new_cmt != cmt.strip():
             try:
@@ -884,6 +885,8 @@ def import_from_spoolman(sm_ids=None, body=None):
 
     save_orca_db(odb)
     save_db(data)
+    if imported_pids:
+        mark_pending(imported_pids)
     sync_all_targets(data)
     return {"imported": imported}
 
@@ -1063,8 +1066,8 @@ def _is_printer_busy():
 
 def _get_auto_restart_queued():
     try:
-        if os.path.exists(PENDING_PATH):
-            d = json.load(open(PENDING_PATH, encoding="utf-8"))
+        if os.path.exists(PENDING_FILE):
+            d = json.load(open(PENDING_FILE, encoding="utf-8"))
             if isinstance(d, dict):
                 return bool(d.get("auto_restart_queued"))
     except Exception:
@@ -1074,8 +1077,8 @@ def _get_auto_restart_queued():
 def _set_auto_restart_queued(flag):
     try:
         pids = sorted(get_pending())
-        os.makedirs(os.path.dirname(PENDING_PATH), exist_ok=True)
-        with open(PENDING_PATH, "w", encoding="utf-8") as f:
+        os.makedirs(os.path.dirname(PENDING_FILE), exist_ok=True)
+        with open(PENDING_FILE, "w", encoding="utf-8") as f:
             json.dump({"ids": pids, "auto_restart_queued": bool(flag)}, f)
     except Exception:
         pass
@@ -1348,7 +1351,7 @@ class Handler(BaseHTTPRequestHandler):
                     if sz > 65536:
                         gf.seek(max(0, sz - 262144))
                         tail = gf.read(262144)
-                matched, cmds = _cfs_match_and_cmds(head + b"\n" + tail)
+                matched, cmds, _ = _cfs_match_and_cmds(head + b"\n" + tail)
                 if matched and cmds:
                     _cfs_apply_cmds_to_klipper(cmds)
             except Exception:
@@ -1702,7 +1705,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             data = load_db()
             items = data.get("result", {}).get("list", [])
-            tpl = next((i for i in items if i.get("base", {}).get("id") == "01001"), items)
+            tpl = next((i for i in items if i.get("base", {}).get("id") == "01001"), items[0] if items else None)
             if p == "/api/save":
                 pid = str(body.get("id", "")).strip()
                 raw_mtype = str(body.get("type", "PLA")).strip() or "PLA"
@@ -2123,7 +2126,7 @@ def _load_ext_spool():
 def _is_lll_plus_detected():
     for port in (7126,):
         try:
-            qr = _ureq.urlopen(f"http://192.168.178.58:{port}/printer/objects/query?filament_switch_sensor%20lll_plus_sensor", timeout=1.5)
+            qr = _ureq.urlopen(f"http://{K1C_IP}:{K1C_MR_PORT}/printer/objects/query?filament_switch_sensor%20lll_plus_sensor", timeout=1.5)
             qd = json.loads(qr.read().decode("utf-8", "ignore"))
             st = (((qd.get("result") or {}).get("status") or {}).get("filament_switch_sensor lll_plus_sensor") or {})
             if "filament_detected" in st:
@@ -2320,7 +2323,7 @@ def _start_spoolman_slot_watcher():
                         lm = None
                         if on: _flush_q(cfg)
             except Exception: pass
-            time.sleep(5)
+            time.sleep(15)
     threading.Thread(target=_w, daemon=True).start()
 
 def _ensure_presets_on_boot():
@@ -2362,6 +2365,5 @@ if __name__ == "__main__":
     _ensure_presets_on_boot()
     _sync_spoolman_nav(load_settings())
     ensure_moonraker_spoolman()
-    _start_gcode_ascii_watcher()
     _start_spoolman_slot_watcher()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

@@ -73,7 +73,10 @@
   </div>
   <div id="rebootBanner" style="display:none;margin:10px 0;padding:10px 14px;border-radius:8px;background:#422006;border:1px solid #d97706;color:#fde68a;font-size:13px;align-items:center;justify-content:space-between;gap:12px">
   <span id="rebootBannerText">CFS service reload required to activate new profiles.</span>
-  <button id="btnReloadCfs" class="warn" onclick="reloadCfsService()">Reload CFS Service</button>
+  <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+    <button id="btnRevertAll" style="background:#78350f;border:1px solid #d97706;color:#fde68a;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600" onclick="revertAllPending()"><span class="ico">↩️</span> <span data-i18n="Revert All">Revert All</span></button>
+    <button id="btnReloadCfs" class="warn" onclick="reloadCfsService()">Reload CFS Service</button>
+  </div>
 </div>
 <table>
     <thead><tr>
@@ -508,10 +511,29 @@ async function load(){
   render();
   if(typeof autoCheckOrcaNetworkDiff==='function')autoCheckOrcaNetworkDiff();
 }
+async function revertAllPending(){
+  const pend = (ITEMS || []).filter(x => x.pending).map(x => x.id);
+  if (!pend.length) return;
+  const tr = (typeof t === 'function') ? t : (x => x);
+  if (!confirm(tr('Revert all pending changes?') + ' (' + pend.length + ')')) return;
+  for (const id of pend) {
+    const r = await (await fetch('api/revert', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id})
+    })).json();
+    if (!r.ok) {
+      alert(r.error || ('Revert failed for ID ' + id));
+      break;
+    }
+  }
+  if (typeof msg === 'function') msg(tr('All pending changes reverted'));
+  load();
+}
 async function revertItem(id){
   const r = await (await fetch('api/revert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})).json();
   if(!r.ok) return alert(r.error||'Revert failed');
-  if(typeof msg==='function') msg('Änderung für ID '+id+' zurückgesetzt');
+  if(typeof msg==='function') msg(((typeof t==='function')?t('Revert'):'Revert') + ' (ID ' + id + ')');
   load();
 }
 function render(){
@@ -519,12 +541,12 @@ function render(){
   const custCnt=ITEMS.filter(x=>x.custom).length;const st=$('dbStats');if(st)st.textContent=`${ITEMS.length} profiles in database (${custCnt} custom)`;const rows=sortRows(ITEMS.filter(x=>(!fb||x.brand===fb)&&(!ft||x.type===ft)&&(!fs||(fs==='custom'?x.custom:!x.custom))&&(!q||`${x.id} ${x.brand} ${x.name} ${x.type}`.toLowerCase().includes(q))));
   $('tb').innerHTML=rows.map(x=>`<tr style="${x.pending?'background:#2b1d08;box-shadow:inset 3px 0 0 #f59e0b':''}">
     <td><code>${x.id}</code></td>
-    <td><span class="tag ${x.custom?'t-cust':'t-stock'}">${x.custom?'Custom':'Stock'}</span>${x.pending?' <span class="tag" style="background:#422006;color:#fbbf24;border:1px solid #d97706">Pending Reboot</span>':(x.custom?' <span class="tag" style="background:#14532d;color:#86efac">Active</span>':'')}</td>
-    <td><b>${x.brand}</b></td><td>${x.name}</td><td>${x.type}</td>
-    <td>${_renderColorBadge(x.color)}</td>
-    <td>${x.nozzle_temp}°C</td><td>${x.bed_temp}°C</td><td>${x.max_vol} mm³/s</td>
-    <td style="display:flex;gap:6px">
-      ${x.pending?`<button style="background:#78350f;border-color:#d97706;color:#fde68a" onclick="revertItem('${x.id}')" title="Änderung vor Neustart verwerfen">↩️ Revert</button>`:""}
+    <td style="white-space:nowrap"><span class="tag ${x.custom?'t-cust':'t-stock'}">${x.custom?'Custom':'Stock'}</span>${x.pending?' <span class="tag" style="background:#422006;color:#fbbf24;border:1px solid #d97706">Pending Reboot</span>':(x.custom?' <span class="tag" style="background:#14532d;color:#86efac">Active</span>':'')}</td>
+    <td><b>${x.brand}</b></td><td>${x.name}</td><td style="white-space:nowrap">${x.type}</td>
+    <td style="white-space:nowrap">${_renderColorBadge(x.color)}</td>
+    <td style="white-space:nowrap">${x.nozzle_temp}°C</td><td style="white-space:nowrap">${x.bed_temp}°C</td><td style="white-space:nowrap">${x.max_vol} mm³/s</td>
+    <td style="display:flex;gap:6px;white-space:nowrap;align-items:center">
+      ${x.pending?`<button style="background:#78350f;border-color:#d97706;color:#fde68a" onclick="revertItem('${x.id}')" title="Änderung vor Neustart verwerfen"><span class="ico">↩️</span> <span data-i18n="Revert">${(typeof t==="function")?t("Revert"):"Revert"}</span></button>`:""}
       ${(x.custom||SETTINGS.allow_edit_stock)?`<button onclick="openEditById('${x.id}',false)">Edit</button>`:""}
       <button onclick="openEditById('${x.id}',true)">Clone</button>
       ${x.custom?`<button class="del" onclick="delItem('${x.id}')">Delete</button>`:''}
