@@ -1047,7 +1047,11 @@ PENDING_FILE = os.path.join(WEB_ROOT, "pending_ids.json")
 def get_pending():
     if os.path.exists(PENDING_FILE):
         try:
-            return set(json.load(open(PENDING_FILE, "r", encoding="utf-8")))
+            d = json.load(open(PENDING_FILE, "r", encoding="utf-8"))
+            if isinstance(d, dict):
+                return set(str(x) for x in (d.get("ids") or []))
+            if isinstance(d, list):
+                return set(str(x) for x in d)
         except Exception:
             pass
     return set()
@@ -1801,8 +1805,9 @@ class Handler(BaseHTTPRequestHandler):
                 save_db(data)
                 cur = get_pending()
                 cur.discard(pid)
+                keep_q = bool(cur) and _get_auto_restart_queued()
                 with open(PENDING_FILE, "w", encoding="utf-8") as f:
-                    json.dump(sorted(cur), f)
+                    json.dump({"ids": sorted(cur), "auto_restart_queued": keep_q}, f)
                 self._send_json(200, {"ok": True})
             elif p == "/api/import_pack7":
                 sel_ids = [str(x) for x in (body.get("ids") or [r[0] for r in PRESET_PACK_7])]
