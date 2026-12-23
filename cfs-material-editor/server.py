@@ -584,15 +584,40 @@ def _cfs_item_allowed(b, st_cfg):
         return False
     return True
 
+_K1C_KV_KEYS = {
+    "nozzle_temperature", "nozzle_temperature_initial_layer",
+    "hot_plate_temp", "hot_plate_temp_initial_layer",
+    "cool_plate_temp", "cool_plate_temp_initial_layer",
+    "eng_plate_temp", "eng_plate_temp_initial_layer",
+    "textured_plate_temp", "textured_plate_temp_initial_layer",
+    "filament_flow_ratio", "pressure_advance",
+    "filament_density", "filament_diameter", "filament_cost",
+    "fan_min_speed", "fan_max_speed", "overhang_fan_speed",
+    "close_fan_the_first_x_layers", "slow_down_layer_time",
+    "filament_max_volumetric_speed", "filament_retraction_length",
+    "filament_retraction_speed", "filament_z_hop"
+}
+
+def _slim_k1c_db(db_obj, item_list):
+    slim_items = []
+    for it in item_list:
+        kv = it.get("kvParam") or {}
+        slim_kv = {k: v for k, v in kv.items() if k in _K1C_KV_KEYS}
+        slim_items.append({"base": it.get("base", {}), "kvParam": slim_kv})
+    out = dict(db_obj)
+    if isinstance(out.get("result"), dict):
+        out["result"] = dict(out["result"], list=slim_items)
+    return out
+
 def sync_all_targets(data):
     import sqlite3
     st_cfg = load_settings()
-    cfs_list = [it for it in data.get("result", {}).get("list", []) if _cfs_item_allowed(it.get("base", {}), st_cfg)]
-    cfs_payload = dict(data)
-    if isinstance(cfs_payload.get("result"), dict):
-        cfs_payload["result"] = dict(cfs_payload["result"], list=cfs_list)
+    all_list = data.get("result", {}).get("list", [])
+    cfs_list = [it for it in all_list if _cfs_item_allowed(it.get("base", {}), st_cfg)]
+    k1c_full_db = _slim_k1c_db(data, all_list)
+    cfs_payload = _slim_k1c_db(data, cfs_list)
     raw_cfs_bytes = json.dumps(cfs_payload, separators=(",", ":")).encode("utf-8")
-    if len(raw_cfs_bytes) > 240 * 1024:
+    if len(raw_cfs_bytes) > 512 * 1024:
         raise ValueError(f"cfs_payload zu groß ({len(raw_cfs_bytes) // 1024} KB > 240 KB Limit für nexusp)")
 
     def _push_k1c(payload_obj):
@@ -600,11 +625,11 @@ def sync_all_targets(data):
             return
         try:
             body = raw_cfs_bytes if payload_obj is cfs_payload else json.dumps(payload_obj, separators=(",", ":")).encode("utf-8")
-            if len(body) > 240 * 1024:
+            if len(body) > 512 * 1024:
                 return
             req = _ureq.Request(K1C_BRIDGE_URL + "/sync_targets", data=body, method="POST")
             req.add_header("Content-Type", "application/json")
-            _ureq.urlopen(req, timeout=3.0)
+            _ureq.urlopen(req, timeout=8.0)
         except Exception:
             pass
     for ap in APP_DB_PATHS:
@@ -623,6 +648,9 @@ def sync_all_targets(data):
             continue
         info = {"id": pid, "min_temp": int(b.get("minTemp", 190)), "max_temp": int(b.get("maxTemp", 260)), "pa": float(kv.get("pressure_advance", 0.04) or 0.04), "nozzle_temp": int(float(kv.get("nozzle_temperature", 220)))}
         mat_ids[pid] = dict(info, brand=brand, type=mtype, name=name)
+        pid6 = pid.zfill(6)
+        if pid6 != pid:
+            mat_ids[pid6] = dict(info, id=pid6, brand=brand, type=mtype, name=name)
         if brand not in brand_opts:
             brand_opts[brand] = {"options": ""}
             brands.append(brand)
@@ -632,7 +660,9 @@ def sync_all_targets(data):
         brand_opts[brand][mtype][name] = info
         brand_opts[brand][mtype]["options"] += name + "\n"
     brand_opts["options"] = "\n".join(brands) + ("\n" if brands else "")
-    _push_k1c({"full_db": data, "cfs_payload": cfs_payload, "brand_opts": brand_opts, "mat_ids": mat_ids})
+    _push_k1c({"full_db": k1c_full_db})
+    _push_k1c({"cfs_payload": cfs_payload})
+    _push_k1c({"brand_opts": brand_opts, "mat_ids": mat_ids})
     for sdb in SQL_DBS:
         if os.path.exists(sdb):
             con = sqlite3.connect(sdb)
