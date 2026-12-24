@@ -98,7 +98,7 @@ def _cfs_match_and_cmds(gcode_bytes):
             return True, [], []
         raw_boxes = _k1c_get_box_info()
         if not raw_boxes:
-            return False, []
+            return False, [], []
         sm_rem = {}
         try:
             if load_settings().get("spoolman_host"):
@@ -1985,20 +1985,39 @@ def _save_sm_queue(q):
 
 def ensure_moonraker_spoolman(cfg=None):
     cfg = cfg or load_settings()
-    if not os.path.exists(MOONRAKER_CONF): return
+    mr_base = f"http://{K1C_IP}:{K1C_MR_PORT}"
     h = str(cfg.get("spoolman_host") or "").strip().replace("http://","").replace("https://","").split("/")[0].strip()
     pt = str(cfg.get("spoolman_port") or 7912).strip()
     if ":" in h: h, pt = h.rsplit(":", 1)
-    txt = open(MOONRAKER_CONF).read()
+    try:
+        with _ureq.urlopen(f"{mr_base}/server/files/config/moonraker.conf", timeout=5) as r:
+            txt = r.read().decode("utf-8")
+    except Exception:
+        return
     if not h:
         ntxt = _re.sub(r"\n?\[spoolman\][\s\S]*?(?=\n\[|$)", "", txt).rstrip() + "\n"
     else:
         blk = f"[spoolman]\nserver: http://{h}:{pt}\nsync_rate: 5"
         ntxt = _re.sub(r"\[spoolman\][\s\S]*?(?=\n\[|$)", blk, txt, 1) if "[spoolman]" in txt else txt.rstrip() + "\n\n" + blk + "\n"
     if ntxt != txt:
-        open(MOONRAKER_CONF, "w").write(ntxt)
-        try: _ureq.urlopen(_ureq.Request(f"http://{K1C_IP}:{K1C_MR_PORT}/server/restart", data=b"{}", method="POST"), timeout=3)
-        except Exception: pass
+        boundary = "----CFSCompanionSpoolmanSync"
+        parts = [
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"root\"\r\n\r\nconfig\r\n",
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"moonraker.conf\"\r\nContent-Type: text/plain\r\n\r\n{ntxt}\r\n",
+            f"--{boundary}--\r\n",
+        ]
+        body = "".join(parts).encode("utf-8")
+        try:
+            req = _ureq.Request(
+                f"{mr_base}/server/files/upload",
+                data=body,
+                headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+                method="POST",
+            )
+            _ureq.urlopen(req, timeout=8).read()
+            _ureq.urlopen(_ureq.Request(f"{mr_base}/server/restart", data=b"{}", method="POST"), timeout=3).read()
+        except Exception:
+            pass
 
 
 def _auto_match_spool_for_slot(sl, spools):
