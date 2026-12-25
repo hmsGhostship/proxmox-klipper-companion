@@ -263,7 +263,7 @@ async function autoCheckOrcaNetworkDiff() {
   await runOrcaDiffFromFiles(fakeFiles, true);
   const stEl = document.getElementById('orcaDiffQuickStatus') || Array.from(document.querySelectorAll('span,div')).find(el => el.children.length === 0 && /Noch nicht mit OrcaSlicer verglichen|Not compared with OrcaSlicer/i.test(el.textContent));
   if (stEl && Array.isArray(ORCA_DIFF_ROWS)) {
-    const diffs = ORCA_DIFF_ROWS.filter(x => x.status === 'diff' || x.status === 'new').length;
+    const diffs = ORCA_DIFF_ROWS.filter(x => x.status === 'diff' || x.status === 'new' || x.status === 'k1only').length;
     const total = ORCA_DIFF_ROWS.length;
     stEl.id = 'orcaDiffQuickStatus';
     stEl.style.color = diffs ? '#fbbf24' : '#4ade80';
@@ -570,11 +570,13 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
   let nDiff = 0, nNew = 0, nMissing = 0, nOk = 0;
   const k1ById = new Map();
   const k1ByName = new Map();
-  const normN = (str) => String(str || '').toLowerCase().replace(/\s*\(\d{5}\)\s*$/g, '').replace(/\s*@.*$/g, '').trim();
+  const normN = (str) => String(str || '').toLowerCase().replace(/\s*\(\d{5}\)\s*$/g, '').replace(/\s*@.*$/g, '').replace(/[-_/]+/g, ' ').replace(/\b(high\s*speed|hyperspeed|hyper|rapid|fast)\b/g, 'hs').replace(/\s+/g, ' ').trim();
   for (const obj of k1Map.values()) {
     if (obj.id) k1ById.set(String(obj.id), obj);
+    const nb = String(obj.brand || '').toLowerCase().trim();
     const nk = normN(obj.name);
-    if (nk && (!k1ByName.has(nk) || obj.custom)) k1ByName.set(nk, obj);
+    const nbk = `${nb}|${nk}`;
+    if (nk && (!k1ByName.has(nbk) || obj.custom)) k1ByName.set(nbk, obj);
     if (nk === 'cr-hyper pla' || nk === 'hyper pla' || String(obj.id) === '01001') { k1ByName.set('hyper pla', obj); k1ByName.set('creality hyper pla', obj); }
   }
   for (const [key, o] of orcaMap.entries()) {
@@ -582,7 +584,8 @@ function _renderOrcaDiffFromEntries(entries, tsLabel) {
     const extractedId = idMatch ? idMatch[1] : '';
     const oClean = normN(o.fullName);
     const cleanKey = `${String(o.brand||'').toLowerCase()}|${oClean}`;
-    const k = (extractedId && k1ById.get(extractedId)) || k1Map.get(key) || k1Map.get(cleanKey) || k1ByName.get(oClean) || k1ByName.get(`${String(o.brand||'').toLowerCase()} ${oClean}`.trim());
+    const oBrand = String(o.brand || '').toLowerCase().trim();
+    const k = (extractedId && k1ById.get(extractedId)) || k1Map.get(key) || k1Map.get(cleanKey) || k1ByName.get(`${oBrand}|${oClean}`) || k1ByName.get(`|${oClean}`);
     if (!k) {
       if (o.blocked || (o.brand.toLowerCase()==='generic' && ['bvoh','hips','pet','pva'].includes(o.fullName.toLowerCase()))) continue;
       nNew++;
