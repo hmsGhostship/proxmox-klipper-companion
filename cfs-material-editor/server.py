@@ -1,3 +1,16 @@
+
+def _resolve_item_color(pid, b=None, orca=None):
+    b = b or {}
+    orca = orca or {}
+    for src in (b, orca):
+        for k in ("color", "colour", "color_hex", "filament_colour", "default_filament_colour"):
+            v = src.get(k)
+            if isinstance(v, list) and v:
+                v = v[0]
+            if v and str(v).strip():
+                return str(v).strip()
+    return ""
+
 import re
 import threading
 
@@ -819,23 +832,6 @@ def import_from_spoolman(sm_ids=None, body=None):
         chex = str(f.get("color_hex") or "").strip().lstrip("#").upper()
         color = _detect_sm_variant(nm, chex)
         cmt = str(f.get("comment") or "")
-        st_cfg = load_settings()
-        chk_str = f"{raw_mtype} {nm}".upper()
-        if not st_cfg.get("allow_cf") and re.search(r"-(CF|GF)\b|CARBON|GLASS", chk_str):
-            continue
-        if not st_cfg.get("allow_glow") and re.search(r"\bGLOW\b", chk_str):
-            continue
-        if not st_cfg.get("allow_soft") and re.search(r"\b(TPU|TPE)\b", chk_str):
-            continue
-        # _sm_block_guard
-        st_cfg = load_settings()
-        chk_str = f"{raw_mtype} {nm}".upper()
-        if not st_cfg.get("allow_cf") and re.search(r"-(CF|GF)\b|CARBON|GLASS", chk_str):
-            continue
-        if not st_cfg.get("allow_glow") and re.search(r"\bGLOW\b", chk_str):
-            continue
-        if not st_cfg.get("allow_soft") and re.search(r"\b(TPU|TPE)\b", chk_str):
-            continue
         existing_pid = _find_existing_db_id(items, br, nm, cmt, color)
         if existing_pid or br.lower() == "creality":
             continue
@@ -890,41 +886,60 @@ def import_from_spoolman(sm_ids=None, body=None):
     sync_all_targets(data)
     return {"imported": imported}
 
+def _norm_sm_key(vendor, name):
+    import re
+    v = str(vendor or "").strip().lower()
+    s = str(name or "").strip().lower()
+    s = re.sub(r"[()]+", " ", s)
+    s = re.sub(r"[-_/]+", " ", s)
+    s = re.sub(r"\b(high\s*speed|hyperspeed|hyper|rapid|fast)\b", "hs", s)
+    tokens = sorted(t for t in s.split() if t)
+    return (v, " ".join(tokens))
+
+
 def spoolman_preview(body=None):
     u = _sm_url(load_settings(), body)
-    exist = {(str((f.get("vendor") or {}).get("name","")).strip().lower(), str(f.get("name","")).strip().lower()) for f in _sm_req(u, "/filament")}
+    exist = {_norm_sm_key((f.get("vendor") or {}).get("name",""), f.get("name","")) for f in _sm_req(u, "/filament")}
     out = []
     for it in load_db().get("result", {}).get("list", []):
         b, kv = it.get("base", {}), it.get("kvParam", {})
         pid = str(b.get("id", "")).strip()
         br = str(b.get("brand") or kv.get("filament_vendor") or "Generic").strip()
         nm = str(b.get("name") or "PLA").strip()
-        out.append({"id": pid, "custom": _is_custom_id(pid), "brand": br, "name": nm, "type": str(b.get("meterialType") or "PLA"), "nozzle": str(kv.get("nozzle_temperature") or "210"), "bed": str(kv.get("textured_plate_temp") or "60"), "exists": (br.lower(), nm.lower()) in exist})
+        out.append({"id": pid, "custom": _is_custom_id(pid), "brand": br, "name": nm, "type": str(b.get("meterialType") or "PLA"), "nozzle": str(kv.get("nozzle_temperature") or "210"), "bed": str(kv.get("textured_plate_temp") or "60"), "exists": _norm_sm_key(br, nm) in exist})
     return out
 
 def _sm_material_type(base_mat, prof_name):
     import re
-    nm = str(prof_name or "").strip()
+    txt = f"{base_mat or ''} {prof_name or ''}"
+    txt = re.sub(r"\s*\([^)]*\)", "", txt).strip()
     for pat, label in [
         (r"\bPLA-CF\b", "PLA-CF"), (r"\bPLA-GF\b", "PLA-GF"),
         (r"\bPLA\s*Matte\b", "PLA Matte"), (r"\bPLA[- ]?Silk\b", "PLA-Silk"),
         (r"PLA\+", "PLA+"), (r"\bPETG-CF\b", "PETG-CF"), (r"\bPETG-GF\b", "PETG-GF"),
         (r"\bPETG\s*Matte\b", "PETG Matte"), (r"PETG\+", "PETG+"),
-        (r"\bABS-CF\b", "ABS-CF"), (r"\bABS-GF\b", "ABS-GF"), (r"ABS\+", "ABS+"),
+        (r"\bABS-CF\b", "ABS-CF"), (r"\bABS-GF\b", "ABS-GF"),
+        (r"\bABS\s*Pro\b", "ABS Pro"), (r"ABS\+", "ABS+"),
         (r"\bASA-CF\b", "ASA-CF"), (r"\bASA-GF\b", "ASA-GF"),
-        (r"\bPA6-CF\b", "PA6-CF"), (r"\bPA12-CF\b", "PA12-CF"), (r"\bPA-CF\b", "PA-CF"),
+        (r"\bPA6-CF\b", "PA6-CF"), (r"\bPA12-CF\b", "PA12-CF"),
+        (r"\bPA-CF\b", "PA-CF"), (r"\bPA6\b", "PA6"),
         (r"\bPC-CF\b", "PC-CF"), (r"\bPC-ABS\b", "PC-ABS"),
+        (r"\bTPU\s*85A\b", "TPU 85A"), (r"\bTPU\s*95A\b", "TPU 95A"),
+        (r"\bTPU\s*98A\b", "TPU 98A"), (r"\bTPU\b", "TPU"),
+        (r"\bTPE\b", "TPE"),
     ]:
-        if re.search(pat, nm, re.I):
+        if re.search(pat, txt, re.I):
             return label
-    return str(base_mat or "PLA")
+    base = re.sub(r"\s*\([^)]*\)", "", str(base_mat or "PLA")).strip()
+    return base or "PLA"
+
 
 def sync_to_spoolman(ids=None, body=None):
     u = _sm_url(load_settings(), body)
     sel = {str(x).strip() for x in (ids or [])}
     if not sel: return {"added": 0, "updated": 0}
     vendors = {str(v.get("name","")).strip().lower(): v.get("id") for v in _sm_req(u, "/vendor")}
-    exist_map = {(str((f.get("vendor") or {}).get("name","")).strip().lower(), str(f.get("name","")).strip().lower()): f.get("id") for f in _sm_req(u, "/filament")}
+    exist_map = {_norm_sm_key((f.get("vendor") or {}).get("name",""), f.get("name","")): f.get("id") for f in _sm_req(u, "/filament")}
     added = updated = 0
     for it in load_db().get("result", {}).get("list", []):
         b, kv = it.get("base", {}), it.get("kvParam", {})
@@ -938,7 +953,7 @@ def sync_to_spoolman(ids=None, body=None):
         payload = {"name": nm, "vendor_id": vid, "material": _sm_material_type(b.get("meterialType"), nm), "density": float(b.get("density") or 1.24), "diameter": float(b.get("diameter") or 1.75), "weight": 1000, "spool_weight": 200, "settings_extruder_temp": int(float(kv.get("nozzle_temperature") or 210)), "settings_bed_temp": int(float(kv.get("textured_plate_temp") or 60)), "comment": f"Creality DB ID: {pid}"}
         if len(col_val) == 6:
             payload["color_hex"] = col_val.upper()
-        fid = exist_map.get((br.lower(), nm.lower()))
+        fid = exist_map.get(_norm_sm_key(br, nm))
         if fid:
             _sm_req(u, f"/filament/{fid}", "PATCH", payload)
             updated += 1
@@ -1250,6 +1265,80 @@ def load_db():
     with open(DB_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
+EXT_RFID_HOST = "192.168.178.194"
+EXT_RFID_PENDING_FILE = os.path.join(os.path.dirname(DB_PATH), "rfid_sync.pending")
+
+def _build_rfid_idmap(data):
+    lines = []
+    for it in (data.get("result") or {}).get("list", []):
+        b = it.get("base") if isinstance(it.get("base"), dict) else {}
+        fid = str(b.get("id") or "").strip()
+        br = str(b.get("brand") or "").strip()
+        nm = str(b.get("name") or "").strip()
+        if fid and nm:
+            lines.append(f"{fid}|{br}|{nm}")
+    return "\n".join(lines) + "\n"
+
+def _multipart_file_body(field, filename, content_bytes):
+    boundary = "----CFSExtRfidBoundary7MA4YWxkTrZu0gW"
+    head = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="{field}"; filename="{filename}"\r\n'
+        f"Content-Type: application/json\r\n\r\n"
+    ).encode("utf-8")
+    tail = f"\r\n--{boundary}--\r\n".encode("utf-8")
+    return boundary, head + content_bytes + tail
+
+def sync_ext_rfid_reader(data=None):
+    import urllib.request, urllib.parse
+    try:
+        if data is None:
+            with open(DB_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        raw_db = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        idmap_txt = _build_rfid_idmap(data)
+
+        # 1. /idmap aktualisieren
+        idmap_data = urllib.parse.urlencode({"map": idmap_txt}).encode("utf-8")
+        req1 = urllib.request.Request(
+            f"http://{EXT_RFID_HOST}/idmap",
+            data=idmap_data,
+            method="POST",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        with urllib.request.urlopen(req1, timeout=3) as r1:
+            r1.read()
+
+        # 2. /updatedb.html mit material_database.json aktualisieren
+        boundary, mp_body = _multipart_file_body("file", "material_database.json", raw_db)
+        req2 = urllib.request.Request(
+            f"http://{EXT_RFID_HOST}/updatedb.html",
+            data=mp_body,
+            method="POST",
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        )
+        with urllib.request.urlopen(req2, timeout=5) as r2:
+            r2.read()
+
+        if os.path.exists(EXT_RFID_PENDING_FILE):
+            os.remove(EXT_RFID_PENDING_FILE)
+        print(f"[EXT-RFID] Sync OK -> {EXT_RFID_HOST}")
+    except Exception as e:
+        try:
+            with open(EXT_RFID_PENDING_FILE, "w", encoding="utf-8") as pf:
+                pf.write("pending\n")
+        except Exception:
+            pass
+        print(f"[EXT-RFID] Reader offline/nicht erreichbar ({e}) -> rfid_sync.pending gesetzt")
+
+def _ext_rfid_pending_watcher():
+    while True:
+        __import__("time").sleep(60)
+        if os.path.exists(EXT_RFID_PENDING_FILE):
+            sync_ext_rfid_reader(None)
+
+threading.Thread(target=_ext_rfid_pending_watcher, daemon=True).start()
+
 def save_db(data):
     ensure_backup()
     try:
@@ -1269,6 +1358,7 @@ def save_db(data):
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
     threading.Timer(0.8, sync_all_targets, args=(data,)).start()
+    threading.Timer(1.5, sync_ext_rfid_reader, args=(data,)).start()
 
 def build_entry(tpl, pid, brand, name, mtype, t_nozzle, t_init, t_bed, mvol, dens=1.24, dry_t=55, dry_h=6):
     entry = copy.deepcopy(tpl)

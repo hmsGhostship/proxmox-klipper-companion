@@ -208,7 +208,7 @@
   </div>
 </div></div>
 <div id="modal" class="modal" onclick="if(event.target===this)closeM()">
-  <div class="box" style="max-width:740px;height:78vh;max-height:740px;display:flex;flex-direction:column;overflow:hidden">
+  <div class="box" style="max-width:740px;width:95vw;height:80vh;min-height:420px;max-height:94vh;display:flex;flex-direction:column;overflow:auto;resize:vertical;">
     <div style="flex-shrink:0">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
         <h2 id="mTitle" style="margin:0">Edit Filament</h2>
@@ -227,14 +227,14 @@
       <div class="full grid" style="border:1.5px solid #16a34a;background:rgba(5,46,22,.28);border-radius:10px;padding:12px">
         <div class="full" style="color:#86efac;font-size:12.5px;font-weight:700;margin-bottom:2px">🖨️ Drucker &amp; OrcaSlicer — Kerndaten (Änderung lädt CFS-Dienst neu)</div>
         <label>ID (Auto)<input id="f_id" placeholder="04303" readonly style="opacity:0.75;cursor:not-allowed"></label>
-        <label>Material Type<select id="f_type" onchange="if(!document.getElementById('f_id').disabled){const nid=_calcNextTypeId(this.value);document.getElementById('f_id').value=nid;document.getElementById('f_id').placeholder=nid;}_updateCfsWarn(this.value);if(document.getElementById('mTitle').textContent==='New Filament')_applyOrcaDefaultsToModal(false);"><option>PLA</option><option>PLA+</option><option>PLA Pro</option><option>PLA Matte</option><option>PLA-Silk</option><option>PLA HighSpeed</option><option>PLA Tough</option><option>PLA Wood</option><option>PLA Marble</option><option>PLA Glow</option><option>PLA Transparent</option><option>PLA Aero</option><option>PLA-CF</option><option>PLA-GF</option><option>PETG</option><option>PETG+</option><option>PETG Pro</option><option>PETG Matte</option><option>PETG HighSpeed</option><option>PETG Transparent</option><option>PCTG</option><option>PETG-CF</option><option>PETG-GF</option><option>ABS</option><option>ABS+</option><option>ABS Pro</option><option>ABS HighSpeed</option><option>ABS-CF</option><option>ABS-GF</option><option>ASA</option><option>ASA HighSpeed</option><option>ASA-CF</option><option>ASA-GF</option><option>TPU</option><option>TPU 95A</option><option>TPU 85A</option><option>TPU 98A</option><option>TPU HighSpeed</option><option>TPE</option><option>PA</option><option>PA6</option><option>PA12</option><option>PAHT</option><option>PA-CF</option><option>PA6-CF</option><option>PA12-CF</option><option>PA-GF</option><option>PC</option><option>PC-ABS</option><option>PC-PBT</option><option>PC-CF</option><option>PET</option><option>PET-CF</option><option>HIPS</option><option>PP</option><option>PP-CF</option><option>PP-GF</option><option>PVA</option><option>BVOH</option><option>POM</option><option>PVB</option></select></label>
+        <label>Material Type<select id="f_type" onchange="if(!document.getElementById('f_id').disabled){const nid=_calcNextTypeId(this.value);document.getElementById('f_id').value=nid;document.getElementById('f_id').placeholder=nid;}_updateCfsWarn(this.value);if(document.getElementById('mTitle').textContent==='New Filament')_applyOrcaDefaultsToModal(false);_updateProfileNameSuggestions();_syncVariantProfileName(true);"><option>PLA</option><option>PLA+</option><option>PLA Pro</option><option>PLA Matte</option><option>PLA-Silk</option><option>PLA HighSpeed</option><option>PLA Tough</option><option>PLA Wood</option><option>PLA Marble</option><option>PLA Glow</option><option>PLA Transparent</option><option>PLA Aero</option><option>PLA-CF</option><option>PLA-GF</option><option>PETG</option><option>PETG+</option><option>PETG Pro</option><option>PETG Matte</option><option>PETG HighSpeed</option><option>PETG Transparent</option><option>PCTG</option><option>PETG-CF</option><option>PETG-GF</option><option>ABS</option><option>ABS+</option><option>ABS Pro</option><option>ABS HighSpeed</option><option>ABS-CF</option><option>ABS-GF</option><option>ASA</option><option>ASA HighSpeed</option><option>ASA-CF</option><option>ASA-GF</option><option>TPU</option><option>TPU 95A</option><option>TPU 85A</option><option>TPU 98A</option><option>TPU HighSpeed</option><option>TPE</option><option>PA</option><option>PA6</option><option>PA12</option><option>PAHT</option><option>PA-CF</option><option>PA6-CF</option><option>PA12-CF</option><option>PA-GF</option><option>PC</option><option>PC-ABS</option><option>PC-PBT</option><option>PC-CF</option><option>PET</option><option>PET-CF</option><option>HIPS</option><option>PP</option><option>PP-CF</option><option>PP-GF</option><option>PVA</option><option>BVOH</option><option>POM</option><option>PVB</option></select></label>
         <label>Brand / Vendor<input id="f_brand" placeholder="Sunlu"></label>
-        <label>Profile Name<input id="f_name" placeholder="HighSpeed PLA"></label>
+        <label>Profile Name<input id="f_name" list="dl_profile_names" placeholder="HighSpeed PLA" onfocus="_updateProfileNameSuggestions()"><datalist id="dl_profile_names"></datalist></label>
         <label>Drying Temp (°C)<input id="f_dryt" type="number" value="55"></label>
         <label>Drying Time (h)<input id="f_dryh" type="number" value="6"></label>
         <div class="full" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,.55);border:1px solid #2d3748">
           <span style="font-size:12px;color:#cbd5e1;font-weight:600">🏷️ Profil-Variante:</span>
-          <select id="f_color_mode" style="max-width:360px;font-size:12px">
+          <select id="f_color_mode" onchange="_syncVariantProfileName()" style="max-width:360px;font-size:12px">
             <option value="">🌐 Standard (Alle Farben / Universalprofil)</option>
             <option value="#FFFFFF">⚪ Weiß / Hell (eigene Pigment-Werte)</option>
             <option value="#E2E8F080">💧 Transparent / Clear (eigene Werte)</option>
@@ -643,15 +643,62 @@ function _getOrcaDefaultsClient(mtype){
 function _renderOrcaFields(orcaObj){
   const targets={filament:$('otab_filament_extra'),cooling:$('otab_cooling'),overrides:$('otab_overrides'),advanced:$('otab_advanced')};
   Object.values(targets).forEach(el=>{if(el)el.innerHTML='';});
+  const plateBases=[
+    'supertack_plate_temp',
+    'cool_plate_temp',
+    'textured_cool_plate_temp',
+    'eng_plate_temp',
+    'hot_plate_temp',
+    'textured_plate_temp'
+  ];
+  const plateKeys=new Set();
+  plateBases.forEach(b=>{plateKeys.add(b);plateKeys.add(b+'_initial_layer');});
+  const specMap={};
+  (window.ORCA_SPECS||[]).forEach(s=>{specMap[s[0]]=s;});
+  let plateTableDone=false;
+  const tr=(typeof t==='function')?t:(x=>x);
+
   (window.ORCA_SPECS||[]).forEach(([k,defVal,isBool,lbl,grp])=>{
     if(!targets[grp])return;
+    if(grp==='filament' && plateKeys.has(k)){
+      if(plateTableDone)return;
+      plateTableDone=true;
+      const rows=plateBases.map(b=>{
+        const sInit=specMap[b+'_initial_layer'];
+        const sOth=specMap[b];
+        if(!sInit && !sOth)return '';
+        const rawLbl=(sOth?sOth[3]:sInit[3]).replace(/\s*1st Layer\s*/i,' ').replace(/\s*\(°C\)\s*$/,'').trim();
+        const vInit=(orcaObj&&orcaObj[b+'_initial_layer']!==undefined&&orcaObj[b+'_initial_layer']!==null)?String(orcaObj[b+'_initial_layer']):String(sInit?sInit[1]:'');
+        const vOth=(orcaObj&&orcaObj[b]!==undefined&&orcaObj[b]!==null)?String(orcaObj[b]):String(sOth?sOth[1]:'');
+        return `<tr style="border-top:1px solid #1e293b">
+          <td style="padding:6px 8px;color:#cbd5e1;font-size:12.5px">${tr(rawLbl)}</td>
+          <td style="padding:4px 6px;width:120px"><input data-orca-key="${b}_initial_layer" value="${vInit.replace(/"/g,'&quot;')}" style="width:100%;text-align:center"></td>
+          <td style="padding:4px 6px;width:120px"><input data-orca-key="${b}" value="${vOth.replace(/"/g,'&quot;')}" style="width:100%;text-align:center"></td>
+        </tr>`;
+      }).join('');
+      targets[grp].innerHTML+=`<div class="full" style="margin:6px 0;border:1px solid #334155;border-radius:8px;overflow:hidden;background:#0f172a">
+        <table style="width:100%;border-collapse:collapse">
+          <thead>
+            <tr style="background:#1e293b;color:#94a3b8;font-size:12px;text-align:left">
+              <th style="padding:7px 8px">${tr('Build Plate (°C)')}</th>
+              <th style="padding:7px 6px;text-align:center;width:120px">${tr('First Layer')}</th>
+              <th style="padding:7px 6px;text-align:center;width:120px">${tr('Other Layers')}</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+      return;
+    }
     const val=(orcaObj&&orcaObj[k]!==undefined&&orcaObj[k]!==null)?String(orcaObj[k]):String(defVal);
     if(grp==='advanced'){
       targets[grp].innerHTML+=`<label class="full">${lbl}<textarea data-orca-key="${k}" rows="4" style="background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace;font-size:12px">${val.replace(/</g,'&lt;')}</textarea></label>`;
     }else if(isBool){
-      targets[grp].innerHTML+=`<label style="flex-direction:row;align-items:center;gap:8px;color:#e2e8f0;padding-top:18px"><input type="checkbox" data-orca-key="${k}" data-orca-bool="1" ${val==='1'?'checked':''} style="width:16px;height:16px"><span>${lbl}</span></label>`;
+      const fullCls=(k==='adaptive_pressure_advance')?' class="full"':'';
+      targets[grp].innerHTML+=`<label${fullCls} style="flex-direction:row;align-items:center;gap:8px;color:#e2e8f0;padding-top:18px"><input type="checkbox" data-orca-key="${k}" data-orca-bool="1" ${val==='1'?'checked':''} style="width:16px;height:16px"><span>${lbl}</span></label>`;
     }else{
-      targets[grp].innerHTML+=`<label>${lbl}<input data-orca-key="${k}" value="${val.replace(/"/g,'&quot;')}"></label>`;
+      const fullCls=(k==='filament_max_volumetric_speed')?' class="full"':'';
+      targets[grp].innerHTML+=`<label${fullCls}>${lbl}<input data-orca-key="${k}" value="${val.replace(/"/g,'&quot;')}"></label>`;
     }
   });
 }
@@ -776,6 +823,69 @@ async function importOrca(fileList){
 async function importPack7(){const r=await (await fetch('api/import_pack7',{method:'POST'})).json();msg(r.added+' custom presets imported!');load();}
 async function restoreBak(){if(!confirm('Restore original material_database.json (.bak)?'))return;await fetch('api/restore_backup',{method:'POST'});msg('Original database restored');load();}
 load();
+
+function _syncVariantProfileName(forceType) {
+  const nameEl = document.getElementById('f_name');
+  const typeEl = document.getElementById('f_type');
+  const modeEl = document.getElementById('f_color_mode');
+  const titleEl = document.getElementById('mTitle');
+  if (!nameEl || !typeEl || !modeEl) return;
+  const isNew = titleEl && (titleEl.textContent.includes('New') || titleEl.textContent.includes('Neu'));
+  const tagMap = {
+    '#FFFFFF': 'White',
+    '#E2E8F080': 'Transparent',
+    '#FDE68A': 'Silk',
+    '#64748B': 'Matte',
+    '#86EFAC': 'Glow',
+    '#334155': 'CF/GF'
+  };
+  const tag = tagMap[modeEl.value] || '';
+  let baseType = (typeEl.value || 'PLA').trim();
+  const hsMatch = baseType.match(/^(.+?)\s+HighSpeed$/i);
+  if (hsMatch) baseType = `HighSpeed ${hsMatch[1]}`;
+  const buildName = (b) => (tag && !b.toLowerCase().includes(tag.toLowerCase())) ? `${b} (${tag})` : b;
+
+  if (isNew && (forceType || !nameEl.value.trim())) {
+    nameEl.value = buildName(baseType);
+    return;
+  }
+  let cur = (nameEl.value || '').trim();
+  for (const t of Object.values(tagMap)) {
+    const esc = t.replace('/', '\\/');
+    const reParen = new RegExp(`\\s*\\(${esc}\\)\\s*$`, 'i');
+    const rePlain = new RegExp(`\\s*\\b${esc}\\b\\s*$`, 'i');
+    cur = cur.replace(reParen, '').replace(rePlain, '').trim();
+  }
+  nameEl.value = buildName(cur || baseType);
+}
+
+
+function _updateProfileNameSuggestions() {
+  const dl = document.getElementById('dl_profile_names');
+  const typeEl = document.getElementById('f_type');
+  const modeEl = document.getElementById('f_color_mode');
+  if (!dl || !typeEl) return;
+  const tagMap = {
+    '#FFFFFF': 'White',
+    '#E2E8F080': 'Transparent',
+    '#FDE68A': 'Silk',
+    '#64748B': 'Matte',
+    '#86EFAC': 'Glow',
+    '#334155': 'CF/GF'
+  };
+  const base = (typeEl.value || 'PLA').trim();
+  const tag = modeEl ? (tagMap[modeEl.value] || '') : '';
+  const withTag = (s) => (tag && !s.toLowerCase().includes(tag.toLowerCase())) ? `${s} ${tag}` : s;
+  const cands = [
+    withTag(base),
+    withTag(`HighSpeed ${base}`),
+    withTag(`${base} Pro`),
+    withTag(`${base}+`)
+  ];
+  const uniq = [...new Set(cands)];
+  dl.innerHTML = uniq.map(v => `<option value="${v.replace(/"/g, '&quot;')}"></option>`).join('');
+}
+
 </script>
 <script src="i18n.js?v=15"></script>
 <div id="smSlotsModal" class="modal"><div class="box" style="max-width:720px">
