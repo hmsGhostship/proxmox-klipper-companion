@@ -75,7 +75,12 @@
   <span id="rebootBannerText">CFS service reload required to activate new profiles.</span>
   <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
     <button id="btnRevertAll" style="background:#78350f;border:1px solid #d97706;color:#fde68a;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600" onclick="revertAllPending()"><span class="ico">↩️</span> <span data-i18n="Revert All">Revert All</span></button>
-    <button id="btnReloadCfs" class="warn" onclick="reloadCfsService()">Reload CFS Service</button>
+    <button id="btnReloadCfs" class="warn" onclick="reloadCfsService()" style="display:inline-flex;align-items:center;gap:8px;line-height:1.15;text-align:center;padding:5px 12px;">
+      <span style="font-size:18px;line-height:1;" aria-hidden="true">🚀</span>
+      <span id="btnReloadCfsLabel" style="display:flex;flex-direction:column;">
+        <span style="font-weight:700;font-size:13px;">Reload CFS Service</span>
+      </span>
+    </button>
   </div>
 </div>
 <table>
@@ -503,7 +508,22 @@ async function reloadCfsService(){
 async function load(){
   const r=await (await fetch('api/materials')).json();
   if(!r.ok)return alert(r.error);
-  ITEMS=r.items;const b=document.getElementById('rebootBanner'),btn=document.getElementById('btnReloadCfs');if(b)b.style.display=(r.pending_count>0)?'flex':'none';if(btn){btn.disabled=!!r.auto_restart_queued;btn.style.opacity=r.auto_restart_queued?'0.45':'1';}SETTINGS=r.settings||SETTINGS;window.ORCA_SPECS=r.orca_specs||[];window.ORCA_TEMPLATES=r.orca_templates||{};applySettingsUI();checkSpoolmanOnline();$('btnBak').style.display=r.has_backup?'inline-block':'none';const rb=$('rebootBanner');if(rb){const show=(r.pending_count>0||r.auto_restart_queued);rb.style.display=show?'flex':'none';const rbt=$('rebootBannerText');const tr=(typeof t==='function')?t:(x=>x);if(rbt)rbt.textContent=r.auto_restart_queued?tr('Print active – CFS service reload queued for after print.'):tr('CFS service reload required to activate new profiles.');}
+  ITEMS=r.items;const b=document.getElementById('rebootBanner'),btn=document.getElementById('btnReloadCfs');if(b)b.style.display=(r.pending_count>0)?'flex':'none';if(btn){btn.disabled=!!r.auto_restart_queued;btn.style.opacity=r.auto_restart_queued?'0.45':'1';}
+  // btnReloadCfs zweizeilig formatieren (übersetzt aus i18n)
+  (function(){
+    const lbl = document.getElementById('btnReloadCfsLabel');
+    if (!lbl) return;
+    const cur = (lbl.textContent || '').trim();
+    const raw = (cur && cur !== 'Reload CFS Service') ? cur : ((typeof t === 'function' ? t('Reload CFS Service') : 'Reload CFS Service') || 'Reload CFS Service');
+    const idx = raw.indexOf('(');
+    if (idx > 0 && raw.includes(')')) {
+      const l1 = raw.slice(0, idx).trim();
+      const l2 = raw.slice(idx).trim();
+      lbl.innerHTML = '<span style="font-weight:700;font-size:13px;line-height:1.15;">' + l1 + '</span><span style="font-weight:500;font-size:11px;opacity:0.85;line-height:1.15;">' + l2 + '</span>';
+    } else {
+      lbl.innerHTML = '<span style="font-weight:700;font-size:13px;line-height:1.15;">' + raw + '</span>';
+    }
+  })();SETTINGS=r.settings||SETTINGS;window.ORCA_SPECS=r.orca_specs||[];window.ORCA_TEMPLATES=r.orca_templates||{};applySettingsUI();checkSpoolmanOnline();$('btnBak').style.display=r.has_backup?'inline-block':'none';const rb=$('rebootBanner');if(rb){const show=(r.pending_count>0||r.auto_restart_queued);rb.style.display=show?'flex':'none';const rbt=$('rebootBannerText');const tr=(typeof t==='function')?t:(x=>x);if(rbt)rbt.textContent=r.auto_restart_queued?tr('Print active – CFS service reload queued for after print.'):tr('CFS service reload required to activate new profiles.');}
   const brands=[...new Set(ITEMS.map(x=>x.brand))].sort();
   const types=[...new Set(ITEMS.map(x=>x.type))].sort();
   $('fBrand').innerHTML='<option value="">All Brands</option>'+brands.map(b=>`<option>${b}</option>`).join('');
