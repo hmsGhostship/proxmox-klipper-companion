@@ -33,7 +33,7 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 ## 🖨 Printer Prerequisites & OrcaSlicer Connection
 
 ### 1. Printer Setup (Root & Creality Helper Script)
-To connect a **Creality K1 / K1C / K1 Max (2025 Series)** to these companion services (CFS Material Editor bridge, Map & Print upload gate, Remote OctoEverywhere, Moonraker/Spoolman tracking), your printer must have **root access** enabled and the printer-side modules installed via **[Creality-Helper-Script-2025](https://github.com](https://github.com/hmsGhostship/Creality-Helper-Script-2025))**.
+To connect a **Creality K1 / K1C / K1 Max (2025 Series)** to these companion services (CFS Material Editor bridge, Map & Print upload gate, Remote OctoEverywhere, Moonraker/Spoolman tracking), your printer must have **root access** enabled and the printer-side modules installed via **[Creality-Helper-Script-2025](https://github.com/hmsGhostship/Creality-Helper-Script-2025))**.
 
 ### 2. OrcaSlicer Fast-Upload Setup (Offloaded Material Editor)
 Instead of sending large G-code files through the printer's Wi-Fi twice (`PC -> Printer :4409 -> VM :8088 -> Printer :7126`), point OrcaSlicer's upload host directly to the Companion VM while keeping the printer's web UI in the Device tab:
