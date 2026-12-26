@@ -25,14 +25,15 @@ This script moves all companion services onto a dedicated Proxmox VM — **resul
 | 🔒 **Tailscale VPN** | Optional subnet router for secure remote access to your entire home network |
 | 🗂️ **Manyfold** | Self-hosted 3D model library for organizing `.stl`, `.3mf`, and G-code files with browser 3D preview |
 | 📸 **Moonraker Telegram Bot** | Sends real-time print progress photos, timelapses, and lets you monitor or pause prints directly via Telegram commands (`/status`, `/photo`, `/pause`) |
-| 🏷️ **ESP32-C3 RFID & FLY-LLL Plus** | Live filament sensor status (`/lll/status`), Spoolman ID badge, and 1-click deep-links (`Setup`, `FLY-LLL Plus`, `DB-Updater`, `Console`) for your external spool controller |
+| 🏷 **ESP32-C3 RFID & FLY-LLL Plus** | Live filament sensor status (`/lll/status`), Spoolman ID badge, and 1-click deep-links (`Setup`, `FLY-LLL Plus`, `DB-Updater`, `Console`) for the **[ESP32-C3 External Spool & Buffer Hardware](https://github.com/hmsGhostship/esp32-c3-filamentalist-rfid)** |
+
   
 ---
 
 ## 🖨 Printer Prerequisites & OrcaSlicer Connection
 
 ### 1. Printer Setup (Root & Creality Helper Script)
-To connect a **Creality K1 / K1C / K1 Max (2025 Series)** to these companion services (CFS Material Editor bridge, Map & Print upload gate, Remote OctoEverywhere, Moonraker/Spoolman tracking), your printer must have **root access** enabled and the printer-side modules installed via **[Creality-Helper-Script-2025](https://github.com)**.
+To connect a **Creality K1 / K1C / K1 Max (2025 Series)** to these companion services (CFS Material Editor bridge, Map & Print upload gate, Remote OctoEverywhere, Moonraker/Spoolman tracking), your printer must have **root access** enabled and the printer-side modules installed via **[Creality-Helper-Script-2025]([https://github.com](https://github.com/hmsGhostship/Creality-Helper-Script-2025))**.
 
 ### 2. OrcaSlicer Fast-Upload Setup (Offloaded Material Editor)
 Instead of sending large G-code files through the printer's Wi-Fi twice (`PC -> Printer :4409 -> VM :8088 -> Printer :7126`), point OrcaSlicer's upload host directly to the Companion VM while keeping the printer's web UI in the Device tab:
@@ -138,7 +139,8 @@ If **Companion Web Dashboard** is selected (enabled by default), a lightweight m
 - **Service Control & Live Logs:** Start, stop, restart, or inspect live logs (`docker logs` / `journalctl`) for every container and `systemd` service directly in your browser.
 - **Built-in Update Manager:** Check all installed Docker containers and Git clients for new releases and apply updates with a single click.
 - **1-Click Service Installer:** Install missing companion services (Spoolman, Manyfold, CFS Material Editor, OctoApp, Mobileraker, Telegram Bot) later without using the terminal.
-- **ESP32-C3 & FLY-LLL Plus Hub:** Live status polling (`/lll/status`) and deep-link management for external spool RFID readers and filament buffers.
+- **ESP32-C3 & FLY-LLL Plus Hub:** Live status polling (`/lll/status`) and deep-link management for the **[ESP32-C3 RFID & FLY-LLL Plus External Spool Controller]([https://github.com](https://github.com/hmsGhostship/esp32-c3-filamentalist-rfid))** (including firmware, KiCad PCB, and 3D-printable rewinder mounts).
+
 - **Visual Settings Editor:** Configure Telegram notifications, Obico camera settings, Mobileraker options, and CFS Material Editor printer settings (`printer.json`) using checkboxes and form fields (plus a raw text editor).
 
 <img width="1000" height="490" alt="grafik" src="https://github.com/user-attachments/assets/a59a899c-f3ee-4171-8c6b-5d88a50277db" />
