@@ -139,7 +139,7 @@ If **Companion Web Dashboard** is selected (enabled by default), a lightweight m
 - **Service Control & Live Logs:** Start, stop, restart, or inspect live logs (`docker logs` / `journalctl`) for every container and `systemd` service directly in your browser.
 - **Built-in Update Manager:** Check all installed Docker containers and Git clients for new releases and apply updates with a single click.
 - **1-Click Service Installer:** Install missing companion services (Spoolman, Manyfold, CFS Material Editor, OctoApp, Mobileraker, Telegram Bot) later without using the terminal.
-- **ESP32-C3 & FLY-LLL Plus Hub:** Live status polling (`/lll/status`) and deep-link management for the **[ESP32-C3 RFID & FLY-LLL Plus External Spool Controller]([https://github.com](https://github.com/hmsGhostship/esp32-c3-filamentalist-rfid))** (including firmware, KiCad PCB, and 3D-printable rewinder mounts).
+- **ESP32-C3 & FLY-LLL Plus Hub:** Live status polling (`/lll/status`) and deep-link management for the **[ESP32-C3 RFID & FLY-LLL Plus External Spool Controller](https://github.com/hmsGhostship/esp32-c3-filamentalist-rfid)** (including firmware, KiCad PCB, and 3D-printable rewinder mounts).
 
 - **Visual Settings Editor:** Configure Telegram notifications, Obico camera settings, Mobileraker options, and CFS Material Editor printer settings (`printer.json`) using checkboxes and form fields (plus a raw text editor).
 
