@@ -11,13 +11,66 @@ CONFIGS = {
     "telegram": (f"{HOME}/companions/telegram-bot/config/telegram.conf", "docker", "moonraker-telegram-bot"),
     "mobileraker": (f"{HOME}/companions/mobileraker/mobileraker.conf", "docker", "mobileraker_companion"),
     "obico": (f"{HOME}/moonraker-obico.cfg", "systemd", "moonraker-obico"),
+    "octoeverywhere": (f"{HOME}/.octoeverywhere-companion/octoeverywhere.conf", "systemd", "octoeverywhere-companion"),
+    "octoapp": (f"{HOME}/companions/octoapp/docker-compose.yml", "docker-compose", "octoapp_companion"),
     "cfs-editor": (f"{HOME}/cfs-material-editor/printer.json", "systemd", "cfs-material-editor"),
-    "esp32-ext-rfid": (f"{HOME}/companion-dashboard/esp32_rfid.json", "esp32", "esp32-ext-rfid")
+    "esp32-ext-rfid": (f"{HOME}/companion-dashboard/esp32_rfid.json", "esp32", "esp32-ext-rfid"),
+    "diun": (f"{HOME}/companions/diun/docker-compose.yml", "docker-compose", "diun"),
+    "spoolman": (f"{HOME}/companions/spoolman/docker-compose.yml", "docker-compose", "spoolman"),
+    "manyfold": (f"{HOME}/companions/manyfold/docker-compose.yml", "docker-compose", "manyfold"),
+    "obico-notif": ("__obico_apprise__", "obico-apprise", "obico-server_web_1")
 }
 SYSTEMD_SVCS = ["moonraker-obico", "octoeverywhere-companion", "oe-remote-agent", "tailscaled", "cfs-material-editor"]
 
 def run(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout.strip()
+
+
+_OBICO_APPRISE_CACHE = None
+
+def get_obico_apprise(force=False):
+    global _OBICO_APPRISE_CACHE
+    if _OBICO_APPRISE_CACHE is not None and not force:
+        return _OBICO_APPRISE_CACHE
+    cmd = (
+        "docker exec obico-server_web_1 python manage.py shell -c "
+        "\"import json; from app.models import NotificationSetting; "
+        "s = NotificationSetting.objects.filter(name='apprise').first(); "
+        "raw = s.config_json if s else {}; "
+        "cfg = json.loads(raw) if isinstance(raw, str) and raw.strip() else (raw or {}); "
+        "url = cfg.get('apprise_url', '') if isinstance(cfg, dict) else ''; "
+        "print(json.dumps({'apprise_url': url}, indent=2))\""
+    )
+    out = run(cmd)
+    for line in out.splitlines()[::-1]:
+        if line.strip().startswith("{"):
+            _OBICO_APPRISE_CACHE = out[out.rfind("{"):]
+            return _OBICO_APPRISE_CACHE
+    return '{\n  "apprise_url": ""\n}'
+
+def set_obico_apprise(content):
+    global _OBICO_APPRISE_CACHE
+    try:
+        data = json.loads(content)
+        url = data.get("apprise_url", "").strip()
+    except Exception:
+        return False
+    py = (
+        "import json; from app.models import NotificationSetting; "
+        "s = NotificationSetting.objects.filter(name='apprise').first(); "
+        "raw = s.config_json if s else {}; "
+        "was_str = isinstance(raw, str); "
+        "cfg = json.loads(raw) if was_str and raw.strip() else (dict(raw or {}) if isinstance(raw, dict) else {}); "
+        f"cfg['apprise_url'] = {url!r}; "
+        "s.config_json = json.dumps(cfg) if was_str else cfg; "
+        "s.save() if s else None; "
+        "print('OK')"
+    )
+    cmd = f'docker exec obico-server_web_1 python manage.py shell -c "{py}"'
+    ok = "OK" in run(cmd)
+    if ok:
+        _OBICO_APPRISE_CACHE = json.dumps({"apprise_url": url}, indent=2)
+    return ok
 
 def get_status():
     res = []
@@ -108,7 +161,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return self.wfile.write(data)
         if self.path == "/api/status":
-            return self.send_json({"services": get_status(), "configs": {k: os.path.exists(v[0]) for k, v in CONFIGS.items()}, "updates": updater.get_cached(), "update_cfg": updater.get_cfg(), "update_cfg": updater.get_cfg(), "sys": sysmon.get_stats()})
+            return self.send_json({"services": get_status(), "configs": {k: (True if v[0] == "__obico_apprise__" else os.path.exists(v[0])) for k, v in CONFIGS.items()}, "updates": updater.get_cached(), "update_cfg": updater.get_cfg(), "update_cfg": updater.get_cfg(), "sys": sysmon.get_stats()})
         if self.path == "/api/apt_check":
             return self.send_json(sysmon.check_apt_updates())
         if self.path == "/api/apt_status":
@@ -116,6 +169,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith("/api/config/"):
             k = self.path.split("/")[-1]
             p = CONFIGS.get(k, ("",))[0]
+            if p == "__obico_apprise__":
+                return self.send_json({"key": k, "content": get_obico_apprise()})
             return self.send_json({"key": k, "content": open(p).read() if p and os.path.exists(p) else ""})
         return super().do_GET()
     def do_POST(self):
@@ -296,10 +351,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({"ok": True, "dir": target_dir, "win_unc": win_unc})
         if self.path == "/api/config":
             p, t, svc = CONFIGS.get(d["key"], ("", "", ""))
-            if p:
+            if p == "__obico_apprise__":
+                set_obico_apprise(d["content"])
+            elif p:
                 open(p, "w").write(d["content"])
                 if d.get("restart") and svc:
-                    run(f"sudo docker restart {svc}" if t == "docker" else f"sudo systemctl restart {svc}")
+                    if t == "docker-compose":
+                        run(f"cd {os.path.dirname(p)} && sudo docker compose up -d")
+                    elif t == "docker":
+                        run(f"sudo docker restart {svc}")
+                    else:
+                        run(f"sudo systemctl restart {svc}")
             return self.send_json({"ok": True})
 
 http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
