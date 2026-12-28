@@ -1265,7 +1265,33 @@ def load_db():
     with open(DB_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
-EXT_RFID_HOST = "192.168.178.194"
+EXT_RFID_HOST = "192.168.178.196"
+
+def get_ext_rfid_host():
+    try:
+        cfg = load_settings()
+        h = str(cfg.get("ext_rfid_host", "")).strip()
+        if h:
+            return h
+    except Exception:
+        pass
+    return (globals().get("EXT_RFID_HOST") or "").strip()
+
+def set_ext_rfid_host(ip):
+    ip = str(ip or "").strip()
+    if not ip or ip.startswith("127.") or ip == "::1":
+        return
+    if globals().get("EXT_RFID_HOST") == ip:
+        return
+    globals()["EXT_RFID_HOST"] = ip
+    try:
+        cfg = load_settings()
+        if str(cfg.get("ext_rfid_host", "")).strip() != ip:
+            cfg["ext_rfid_host"] = ip
+            save_settings(cfg)
+            print(f"[EXT-RFID] Auto-learned host -> {ip}")
+    except Exception:
+        pass
 EXT_RFID_PENDING_FILE = os.path.join(os.path.dirname(DB_PATH), "rfid_sync.pending")
 
 def _build_rfid_idmap(data):
@@ -1301,7 +1327,7 @@ def sync_ext_rfid_reader(data=None):
         # 1. /idmap aktualisieren
         idmap_data = urllib.parse.urlencode({"map": idmap_txt}).encode("utf-8")
         req1 = urllib.request.Request(
-            f"http://{EXT_RFID_HOST}/idmap",
+            f"http://{get_ext_rfid_host()}/idmap",
             data=idmap_data,
             method="POST",
             headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -1312,7 +1338,7 @@ def sync_ext_rfid_reader(data=None):
         # 2. /updatedb.html mit material_database.json aktualisieren
         boundary, mp_body = _multipart_file_body("file", "material_database.json", raw_db)
         req2 = urllib.request.Request(
-            f"http://{EXT_RFID_HOST}/updatedb.html",
+            f"http://{get_ext_rfid_host()}/updatedb.html",
             data=mp_body,
             method="POST",
             headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
@@ -1322,7 +1348,7 @@ def sync_ext_rfid_reader(data=None):
 
         if os.path.exists(EXT_RFID_PENDING_FILE):
             os.remove(EXT_RFID_PENDING_FILE)
-        print(f"[EXT-RFID] Sync OK -> {EXT_RFID_HOST}")
+        print(f"[EXT-RFID] Sync OK -> {get_ext_rfid_host()}")
     except Exception as e:
         try:
             with open(EXT_RFID_PENDING_FILE, "w", encoding="utf-8") as pf:
@@ -1758,6 +1784,24 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         _pp = urlparse(self.path).path
+        if _pp == "/ext/retract":
+            host = get_ext_rfid_host()
+            res = {"ok": False, "skipped": True}
+            if host:
+                try:
+                    url = f"http://{host}/lll/cmd"
+                    with _ureq.urlopen(_ureq.Request(url, data=b"cmd=retract", headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST"), timeout=0.8) as _r:
+                        res = {"ok": True, "status": _r.status}
+                except Exception as _e:
+                    res = {"ok": False, "error": str(_e)}
+            body = json.dumps(res).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if _pp in ("/server/files/upload", "/api/files/local"):
             _forward_upload_no_autoprint(self, _pp)
             return
