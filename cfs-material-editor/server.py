@@ -1423,6 +1423,64 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        if urlparse(self.path).path == "/api/esp32/config":
+            client_ip = (self.headers.get("X-Real-IP") or (self.client_address[0] if self.client_address else "")).strip()
+            if client_ip and not client_ip.startswith("127.") and client_ip != "::1":
+                set_ext_rfid_host(client_ip)
+            mod_file = os.path.expanduser("~/companion-dashboard/modules.json")
+            mods = {"cfs_enabled": True, "ext_spool_enabled": True, "lll_plus_enabled": True, "spoolman_enabled": True, "auto_push_ms": 30000}
+            try:
+                if os.path.exists(mod_file):
+                    with open(mod_file, "r", encoding="utf-8") as mf:
+                        mods.update(json.load(mf))
+            except Exception:
+                pass
+            if client_ip and not client_ip.startswith("127.") and client_ip != "::1":
+                try:
+                    mods["esp32_host"] = client_ip
+                    mods["esp32_last_seen"] = time.time()
+                    os.makedirs(os.path.dirname(mod_file), exist_ok=True)
+                    with open(mod_file, "w", encoding="utf-8") as mf:
+                        json.dump(mods, mf, indent=2)
+                except Exception:
+                    pass
+            prn_ip = K1C_IP
+            try:
+                prn_file = os.path.expanduser("~/companion-dashboard/printers.json")
+                if os.path.exists(prn_file):
+                    plst = json.load(open(prn_file, "r", encoding="utf-8"))
+                    if plst and plst[0].get("ip"):
+                        prn_ip = str(plst[0]["ip"]).strip()
+            except Exception:
+                pass
+            vm_ip = (self.headers.get("Host") or "").split(":")[0].strip()
+            if not vm_ip or vm_ip.startswith("127."):
+                try:
+                    import socket
+                    s_tmp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                    s_tmp.connect((prn_ip or "8.8.8.8", 80))
+                    vm_ip = s_tmp.getsockname()[0]
+                    s_tmp.close()
+                except Exception:
+                    vm_ip = "192.168.178.191"
+            cfg = load_settings()
+            sm_host = str(cfg.get("spoolman_host") or vm_ip).strip()
+            sm_port = str(cfg.get("spoolman_port") or "7912").strip()
+            sm_on = bool(mods.get("spoolman_enabled", True))
+            self._send_json(200, {
+                "ok": True,
+                "printer_host": prn_ip,
+                "k1c_host": prn_ip,
+                "companion_host": vm_ip + ":8088",
+                "spoolman_enabled": sm_on,
+                "spoolman_host": sm_host if sm_on else "",
+                "spoolman_port": sm_port if sm_on else "",
+                "cfs_enabled": bool(mods.get("cfs_enabled", True)),
+                "ext_spool_enabled": bool(mods.get("ext_spool_enabled", True)),
+                "lll_plus_enabled": bool(mods.get("lll_plus_enabled", True)),
+                "auto_push_ms": int(mods.get("auto_push_ms", 30000)),
+            })
+            return
         if urlparse(self.path).path == "/api/ext_spool":
             self._send_json(200, {"ok": True, "ext_spool": _load_ext_spool(), "cfs_slots": _load_cfs_box_slots()})
             return

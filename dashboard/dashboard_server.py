@@ -8,6 +8,7 @@ import http.server, json, os, subprocess
 PORT = 8080
 HOME = os.path.expanduser("~")
 CONFIGS = {
+    "system-hub": (f"{HOME}/companion-dashboard/modules.json", "system-hub", "system-hub"),
     "telegram": (f"{HOME}/companions/telegram-bot/config/telegram.conf", "docker", "moonraker-telegram-bot"),
     "mobileraker": (f"{HOME}/companions/mobileraker/mobileraker.conf", "docker", "mobileraker_companion"),
     "obico": (f"{HOME}/moonraker-obico.cfg", "systemd", "moonraker-obico"),
@@ -112,15 +113,223 @@ def get_status():
             pass
     return res
 
+MODULES_DB = f"{HOME}/companion-dashboard/modules.json"
+DEFAULT_MODULES = {
+    "printer_ip": "192.168.178.58",
+    "printer_port": 7126,
+    "printer_cam": 8082,
+    "bridge_port": 8089,
+    "esp32_host": "192.168.178.196",
+    "spoolman_host": "192.168.178.191",
+    "spoolman_port": 7912,
+    "auto_push_ms": 30000,
+    "cfs_enabled": True,
+    "ext_spool_enabled": True,
+    "lll_plus_enabled": True,
+    "spoolman_enabled": True
+}
+
+def load_modules():
+    data = dict(DEFAULT_MODULES)
+    if os.path.exists(MODULES_DB):
+        try:
+            data.update(json.load(open(MODULES_DB, encoding="utf-8")))
+        except Exception:
+            pass
+    if not data.get("esp32_host"):
+        try:
+            sp_srv = f"{HOME}/cfs-material-editor/server.py"
+            if os.path.exists(sp_srv):
+                import re as _re
+                m = _re.search(r'EXT_RFID_HOST\s*=\s*"([^"]+)"', open(sp_srv, encoding="utf-8").read())
+                if m:
+                    data["esp32_host"] = m.group(1)
+        except Exception:
+            pass
+    return data
+
+def save_modules_and_sync(new_data):
+    cur = load_modules()
+    cur.update(new_data or {})
+    os.makedirs(os.path.dirname(MODULES_DB), exist_ok=True)
+    json.dump(cur, open(MODULES_DB, "w", encoding="utf-8"), indent=2)
+    vm_ip = run("hostname -I | awk '{print $1}'") or "192.168.178.191"
+    plst = printers.load_printers()
+    prn_ip = str(cur.get("printer_ip") or (plst[0]["ip"] if plst else "")).strip()
+    prn_port = str(cur.get("printer_port") or (plst[0]["port"] if plst else "7126")).strip()
+    prn_cam = str(cur.get("printer_cam") or (plst[0]["cam"] if plst else "8080")).strip()
+    if prn_ip and plst:
+        plst[0]["ip"] = prn_ip
+        plst[0]["port"] = prn_port
+        plst[0]["cam"] = prn_cam
+        printers.save_printers(plst)
+    # Sync cfs-material-editor printer.json & settings.json
+    try:
+        ed_prn = f"{HOME}/cfs-material-editor/printer.json"
+        if prn_ip:
+            json.dump({"printer_ip": prn_ip, "moonraker_port": int(prn_port or 7126), "bridge_port": 8089}, open(ed_prn, "w", encoding="utf-8"), indent=2)
+        ed_set = f"{HOME}/cfs-material-editor/settings.json"
+        st = json.load(open(ed_set, encoding="utf-8")) if os.path.exists(ed_set) else {}
+        if prn_ip:
+            st["k1c_ip"] = prn_ip
+        if cur.get("spoolman_enabled", True):
+            st["spoolman_host"] = str(cur.get("spoolman_host") or st.get("spoolman_host") or vm_ip).strip()
+            st["spoolman_port"] = str(cur.get("spoolman_port") or st.get("spoolman_port") or "7912").strip()
+        else:
+            st["spoolman_host"] = ""
+        if cur.get("esp32_host"):
+            st["ext_rfid_host"] = str(cur["esp32_host"]).strip()
+        json.dump(st, open(ed_set, "w", encoding="utf-8"), indent=2)
+    except Exception:
+        pass
+    # Sync existing mobileraker & obico configs if printer_ip changed
+    try:
+        import re as _re
+        mr_p = f"{HOME}/companions/mobileraker/mobileraker.conf"
+        if prn_ip and os.path.exists(mr_p):
+            mtxt = open(mr_p, encoding="utf-8").read()
+            mtxt2 = _re.sub(r'(moonraker_uri:\s*ws://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_port}', mtxt)
+            mtxt2 = _re.sub(r'(snapshot_uri:\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', mtxt2)
+            if mtxt2 != mtxt:
+                open(mr_p, "w", encoding="utf-8").write(mtxt2)
+                run("sudo docker restart mobileraker_companion 2>/dev/null || true")
+        for fn in os.listdir(HOME):
+            if fn.startswith("moonraker-obico") and fn.endswith(".cfg"):
+                op = os.path.join(HOME, fn)
+                otxt = open(op, encoding="utf-8").read()
+                otxt2 = _re.sub(r'(?m)^(\s*host\s*=\s*)\S+', f'\\g<1>{prn_ip}', otxt)
+                otxt2 = _re.sub(r'(?m)^(\s*port\s*=\s*)\d+', f'\\g<1>{prn_port}', otxt2)
+                otxt2 = _re.sub(r'(snapshot_url\s*=\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', otxt2)
+                if otxt2 != otxt:
+                    open(op, "w", encoding="utf-8").write(otxt2)
+    except Exception:
+        pass
+    # Sync telegram.conf, octoeverywhere.conf & octoapp if present
+    try:
+        import re as _re
+        tg_p = f"{HOME}/companions/telegram-bot/config/telegram.conf"
+        if prn_ip and os.path.exists(tg_p):
+            ttxt = open(tg_p, encoding="utf-8").read()
+            ttxt2 = _re.sub(r'(?m)^(\s*host\s*=\s*)\S+', f'\\g<1>{prn_ip}:{prn_port}', ttxt)
+            ttxt2 = _re.sub(r'(snapshot_url\s*=\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', ttxt2)
+            if ttxt2 != ttxt:
+                open(tg_p, "w", encoding="utf-8").write(ttxt2)
+        oe_p = f"{HOME}/.octoeverywhere-companion/octoeverywhere.conf"
+        if prn_ip and os.path.exists(oe_p):
+            etxt = open(oe_p, encoding="utf-8").read()
+            etxt2 = _re.sub(r'(?m)^(\s*ip_or_hostname\s*=\s*)\S+', f'\\g<1>{prn_ip}', etxt)
+            etxt2 = _re.sub(r'(?m)^(\s*Port\s*=\s*)\d+', f'\\g<1>{prn_port}', etxt2)
+            if etxt2 != etxt:
+                open(oe_p, "w", encoding="utf-8").write(etxt2)
+        oa_p = f"{HOME}/companions/octoapp/docker-compose.yml"
+        if prn_ip and os.path.exists(oa_p):
+            atxt = open(oa_p, encoding="utf-8").read()
+            atxt2 = _re.sub(r'(MOONRAKER_HOST\s*[:=]\s*)\S+', f'\\g<1>{prn_ip}', atxt)
+            atxt2 = _re.sub(r'(MOONRAKER_PORT\s*[:=]\s*)\d+', f'\\g<1>{prn_port}', atxt2)
+            if atxt2 != atxt:
+                open(oa_p, "w", encoding="utf-8").write(atxt2)
+    except Exception:
+        pass
+    # Sync telegram.conf, octoeverywhere.conf & octoapp if present
+    try:
+        import re as _re
+        tg_p = f"{HOME}/companions/telegram-bot/config/telegram.conf"
+        if prn_ip and os.path.exists(tg_p):
+            ttxt = open(tg_p, encoding="utf-8").read()
+            ttxt2 = _re.sub(r'(?m)^(\s*host\s*=\s*)\S+', f'\\g<1>{prn_ip}:{prn_port}', ttxt)
+            ttxt2 = _re.sub(r'(snapshot_url\s*=\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', ttxt2)
+            if ttxt2 != ttxt:
+                open(tg_p, "w", encoding="utf-8").write(ttxt2)
+        oe_p = f"{HOME}/.octoeverywhere-companion/octoeverywhere.conf"
+        if prn_ip and os.path.exists(oe_p):
+            etxt = open(oe_p, encoding="utf-8").read()
+            etxt2 = _re.sub(r'(?m)^(\s*Host\s*=\s*)\S+', f'\\g<1>{prn_ip}', etxt)
+            etxt2 = _re.sub(r'(?m)^(\s*Port\s*=\s*)\d+', f'\\g<1>{prn_port}', etxt2)
+            if etxt2 != etxt:
+                open(oe_p, "w", encoding="utf-8").write(etxt2)
+        oa_p = f"{HOME}/companions/octoapp/docker-compose.yml"
+        if prn_ip and os.path.exists(oa_p):
+            atxt = open(oa_p, encoding="utf-8").read()
+            atxt2 = _re.sub(r'(MOONRAKER_HOST\s*[:=]\s*)\S+', f'\\g<1>{prn_ip}', atxt)
+            atxt2 = _re.sub(r'(MOONRAKER_PORT\s*[:=]\s*)\d+', f'\\g<1>{prn_port}', atxt2)
+            if atxt2 != atxt:
+                open(oa_p, "w", encoding="utf-8").write(atxt2)
+    except Exception:
+        pass
+    # Sync telegram.conf, octoeverywhere.conf & octoapp if present
+    try:
+        import re as _re
+        tg_p = f"{HOME}/companions/telegram-bot/config/telegram.conf"
+        if prn_ip and os.path.exists(tg_p):
+            ttxt = open(tg_p, encoding="utf-8").read()
+            ttxt2 = _re.sub(r'(?m)^(\s*host\s*=\s*)\S+', f'\\g<1>{prn_ip}:{prn_port}', ttxt)
+            ttxt2 = _re.sub(r'(snapshot_url\s*=\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', ttxt2)
+            if ttxt2 != ttxt:
+                open(tg_p, "w", encoding="utf-8").write(ttxt2)
+        oe_p = f"{HOME}/.octoeverywhere-companion/octoeverywhere.conf"
+        if prn_ip and os.path.exists(oe_p):
+            etxt = open(oe_p, encoding="utf-8").read()
+            etxt2 = _re.sub(r'(?m)^(\s*Host\s*=\s*)\S+', f'\\g<1>{prn_ip}', etxt)
+            etxt2 = _re.sub(r'(?m)^(\s*Port\s*=\s*)\d+', f'\\g<1>{prn_port}', etxt2)
+            if etxt2 != etxt:
+                open(oe_p, "w", encoding="utf-8").write(etxt2)
+        oa_p = f"{HOME}/companions/octoapp/docker-compose.yml"
+        if prn_ip and os.path.exists(oa_p):
+            atxt = open(oa_p, encoding="utf-8").read()
+            atxt2 = _re.sub(r'(MOONRAKER_HOST\s*[:=]\s*)\S+', f'\\g<1>{prn_ip}', atxt)
+            atxt2 = _re.sub(r'(MOONRAKER_PORT\s*[:=]\s*)\d+', f'\\g<1>{prn_port}', atxt2)
+            if atxt2 != atxt:
+                open(oa_p, "w", encoding="utf-8").write(atxt2)
+    except Exception:
+        pass
+    # Sync existing esp32_rfid.json card/tab
+    esp_ip = str(cur.get("esp32_host") or "").strip()
+    try:
+        esp_p = f"{HOME}/companion-dashboard/esp32_rfid.json"
+        if esp_ip and os.path.exists(esp_p):
+            ec = json.load(open(esp_p, encoding="utf-8"))
+            if ec.get("host") != esp_ip:
+                ec["host"] = esp_ip
+                json.dump(ec, open(esp_p, "w", encoding="utf-8"), indent=2)
+    except Exception:
+        pass
+    # Trigger ESP32 config reload if reachable
+    if esp_ip:
+        try:
+            import urllib.request as _ur
+            req = _ur.Request(f"http://{esp_ip}/config/reload", data=b"{}", method="POST")
+            _ur.urlopen(req, timeout=1.5)
+        except Exception:
+            pass
+    return cur
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=f"{HOME}/companion-dashboard", **kwargs)
+
     def send_json(self, data, code=200):
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
         self.wfile.write(json.dumps(data).encode())
     def do_GET(self):
+        if self.path == "/api/modules":
+            m = load_modules()
+            esp_ip = str(m.get("esp32_host") or "").strip()
+            esp_online = False
+            esp_status = {}
+            if esp_ip:
+                try:
+                    import urllib.request as _ur
+                    r = _ur.urlopen(f"http://{esp_ip}/lll/status", timeout=1.0)
+                    esp_status = json.loads(r.read().decode("utf-8", "ignore"))
+                    esp_online = True
+                except Exception:
+                    pass
+            m["esp32_online"] = esp_online
+            m["esp32_status"] = esp_status
+            return self.send_json(m)
         if self.path == "/api/printers":
             import urllib.request
             lst = printers.load_printers()
@@ -168,6 +377,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_json(sysmon.get_apt_status())
         if self.path.startswith("/api/config/"):
             k = self.path.split("/")[-1]
+            if k == "system-hub":
+                return self.send_json({"key": k, "content": json.dumps(load_modules(), indent=2)})
             p = CONFIGS.get(k, ("",))[0]
             if p == "__obico_apprise__":
                 return self.send_json({"key": k, "content": get_obico_apprise()})
@@ -175,6 +386,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
     def do_POST(self):
         d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        if self.path == "/api/modules":
+            res = save_modules_and_sync(d)
+            return self.send_json({"ok": True, "modules": res})
         if self.path == "/api/printers":
             printers.add_printer(d["name"], d["ip"], d["port"], d["cam"])
             return self.send_json({"ok": True})
@@ -351,6 +565,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({"ok": True, "dir": target_dir, "win_unc": win_unc})
         if self.path == "/api/config":
             p, t, svc = CONFIGS.get(d["key"], ("", "", ""))
+            if t == "system-hub":
+                save_modules_and_sync(json.loads(d["content"]))
+                return self.send_json({"ok": True})
             if p == "__obico_apprise__":
                 set_obico_apprise(d["content"])
             elif p:

@@ -103,6 +103,20 @@ const LABELS = {
 function nice(n) { return LABELS[n] || n.replace(/_\d+$/, "").replace(/[_-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase()); }
 let curKey = "";
 const SCHEMA = {
+  "system-hub": [
+    {k:"printer_ip", l:"Hauptdrucker IP / Hostname (K1C)", t:"text", sec:"__json__"},
+    {k:"printer_port", l:"Moonraker Port (K1C)", t:"number", sec:"__json__"},
+    {k:"printer_cam", l:"Snapshot-Kamera Port (MJPEG für Obico/Push, z. B. 8082 USB-Cam)", t:"number", sec:"__json__"},
+    {k:"bridge_port", l:"K1C DB-Bridge Port", t:"number", sec:"__json__"},
+    {k:"esp32_host", l:"ESP32-C3 Spulenhalter Host / IP", t:"text", sec:"__json__"},
+    {k:"spoolman_host", l:"Spoolman Host / IP", t:"text", sec:"__json__"},
+    {k:"spoolman_port", l:"Spoolman Port", t:"number", sec:"__json__"},
+    {k:"auto_push_ms", l:"ESP32 LCD-Guard Intervall (ms)", t:"number", sec:"__json__"},
+    {k:"cfs_enabled", l:"Modul aktiv: CFS-C Multi-Material", t:"bool", sec:"__json__"},
+    {k:"ext_spool_enabled", l:"Modul aktiv: Externer Spulenhalter (ESP32)", t:"bool", sec:"__json__"},
+    {k:"lll_plus_enabled", l:"Modul aktiv: FLY-LLL Plus Buffer", t:"bool", sec:"__json__"},
+    {k:"spoolman_enabled", l:"Modul aktiv: Spoolman-Sync", t:"bool", sec:"__json__"}
+  ],
   telegram: [
     {k:"bot_token", l:"Telegram Bot-Token", t:"text", sec:"bot"},
     {k:"chat_id", l:"Telegram Chat-ID", t:"text", sec:"bot"},
@@ -111,31 +125,21 @@ const SCHEMA = {
     {k:"silent_progress", l:t("f_sp"), t:"bool", sec:"telegram_ui"},
     {k:"silent_status", l:t("f_ss"), t:"bool", sec:"telegram_ui"},
     {k:"send_finished_lapse", l:t("f_lap"), t:"bool", sec:"timelapse"},
-    {k:"host", l:t("f_cam"), t:"text", sec:"camera"}
   ],
   obico: [
-    {k:"host", l:t("f_ip"), t:"text", sec:"moonraker"},
-    {k:"port", l:t("f_mp"), t:"number", sec:"moonraker"},
     {k:"disable_video_streaming", l:t("f_novid"), t:"bool", sec:"webcam"},
-    {k:"snapshot_url", l:t("f_cam"), t:"text", sec:"webcam"}
   ],
   mobileraker: [
     {k:"language", l:t("f_lang"), t:"text", sec:"general"},
     {k:"timezone", l:"Zeitzone (z. B. Europe/Berlin)", t:"text", sec:"general"},
     {k:"eta_format", l:"ETA-Format (z. B. %%d.%%m.%%Y, %%H:%%M:%%S)", t:"text", sec:"general"},
     {k:"include_snapshot", l:"Snapshot in Benachrichtigung senden", t:"bool", sec:"general"},
-    {k:"moonraker_uri", l:t("f_muri"), t:"text", sec:"printer"},
-    {k:"snapshot_uri", l:t("f_suri"), t:"text", sec:"printer"},
     {k:"snapshot_rotation", l:"Snapshot-Drehung (0, 90, 180, 270)", t:"number", sec:"printer"},
     {k:"moonraker_api_key", l:"Moonraker API-Key (optional)", t:"text", sec:"printer"}
   ],
   "cfs-editor": [
-    {k:"printer_ip", l:"Drucker IP-Adresse oder Hostname (K1C)", t:"text", sec:"__json__"},
-    {k:"moonraker_port", l:"Moonraker Port (Standard: 7126 / 7125)", t:"number", sec:"__json__"},
-    {k:"bridge_port", l:"K1C DB-Bridge Port (Standard: 8089)", t:"number", sec:"__json__"}
   ],
   "esp32-ext-rfid": [
-    {k:"host", l:"ESP32 Hostname oder IP-Adresse (z. B. k1c-ext.local)", t:"text", sec:"__json__"},
     {k:"path_home", l:"Pfad: Startseite (RFID & Spoolman)", t:"text", sec:"__json__"},
     {k:"path_config", l:"Pfad: Setup & WLAN-Einstellungen", t:"text", sec:"__json__"},
     {k:"path_lll", l:"Pfad: FLY-LLL Plus Konfigurator", t:"text", sec:"__json__"},
@@ -159,8 +163,6 @@ const SCHEMA = {
     {k:"apprise_url", l:"Apprise-URL (tgram://<BOT-TOKEN>/<CHAT-ID>/)", t:"text", sec:"__json__"}
   ],
   octoeverywhere: [
-    {k:"ip_or_hostname", l:"Drucker IP / Hostname", t:"text", sec:"companion"},
-    {k:"port", l:"Moonraker Port", t:"number", sec:"companion"},
     {k:"moonraker_api_key", l:"Moonraker API-Key (optional)", t:"text", sec:"moonraker"},
     {k:"frontend_port", l:"Frontend Port (Mainsail/Fluidd)", t:"number", sec:"relay"},
     {k:"frontend_type_hint", l:"Frontend-Typ (z. B. Mainsail)", t:"text", sec:"relay"},
@@ -168,15 +170,12 @@ const SCHEMA = {
     {k:"webcam_name_to_use_as_primary", l:"Primäre Kamera (Name)", t:"text", sec:"webcam"},
     {k:"auto_settings_detection", l:"Auto-Kameraerkennung", t:"bool", sec:"webcam"},
     {k:"stream_url", l:"Kamera Stream-URL", t:"text", sec:"webcam"},
-    {k:"snapshot_url", l:"Kamera Snapshot-URL", t:"text", sec:"webcam"},
     {k:"flip_horizontally", l:"Horizontal spiegeln", t:"bool", sec:"webcam"},
     {k:"flip_vertically", l:"Vertikal spiegeln", t:"bool", sec:"webcam"},
     {k:"rotate", l:"Kamera-Drehung (0, 90, 180, 270)", t:"number", sec:"webcam"},
     {k:"log_level", l:"Log-Level (DEBUG, INFO, WARNING, ERROR)", t:"text", sec:"logging"}
   ],
   octoapp: [
-    {k:"MOONRAKER_HOST", l:"Drucker IP / Hostname", t:"text", sec:"__env__"},
-    {k:"MOONRAKER_PORT", l:"Moonraker Port", t:"number", sec:"__env__"}
   ]
 };
 function getVal(txt, sec, key) {
@@ -253,8 +252,7 @@ function renderForm() {
     return `<div class="row"><span>${f.l}</span><input type="${f.t}" value="${v}" onchange="upd('${f.sec}','${f.k}',this.value)"></div>`;
   }).join("");
 }
-function upd(sec, k, v) { document.getElementById("cfg").value = setVal(document.getElementById("cfg").value, sec, k, v); }
-const AVAIL = [
+function upd(sec, k, v) { document.getElementById("cfg").value = setVal(document.getElementById("cfg").value, sec, k, v); }const AVAIL = [
   {id:"spoolman", cname:"spoolman", n:"🧵 Spoolman", d:"Filament-Verwaltung (Port 7912)"},
   {id:"manyfold", cname:"manyfold", n:"🗂️ Manyfold", d:"3D-Modell-Bibliothek (Port 3214)"},
   {id:"octoapp", cname:"octoapp_companion", n:"🐙 OctoApp Companion", d:"Push-Benachrichtigungen"},
@@ -516,7 +514,7 @@ async function load() {
   const running = d.services.map(x => x.name);
   const missing = AVAIL.filter(a => !running.includes(a.cname));
   document.getElementById("inst").innerHTML = missing.length ? missing.map(a => `<div class="card"><b>${a.n}</b><br><small style="color:#aaa">${a.d}</small><br><button class="save" onclick="instSvc('${a.id}',${!!a.ask},${!!a.askHost})">${t("install")}</button></div>`).join("") : "<div class='card'>✅ Alle verfügbaren Dienste sind installiert!</div>";
-  const keys = Object.keys(d.configs).filter(k => d.configs[k]);
+  const keys = Object.keys(d.configs).filter(k => d.configs[k] && SCHEMA[k] && SCHEMA[k].length > 0);
   document.getElementById("tabs").innerHTML = keys.map(k => `<button class="${k===curKey?'active':''}" onclick="openCfg('${k}')">${k}</button>`).join("");
   if (!curKey && keys.length) openCfg(keys[0]);
 }
