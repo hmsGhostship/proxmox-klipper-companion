@@ -1183,6 +1183,22 @@ def load_settings():
             cfg.update(json.load(open(SETTINGS_PATH, "r", encoding="utf-8")))
         except Exception:
             pass
+    hub_p = os.path.expanduser("~/companion-dashboard/modules.json")
+    if os.path.exists(hub_p):
+        try:
+            hm = json.load(open(hub_p, "r", encoding="utf-8"))
+            cfg["managed_by_companion"] = True
+            if hm.get("spoolman_enabled", True):
+                if hm.get("spoolman_host"):
+                    cfg["spoolman_host"] = str(hm["spoolman_host"]).strip()
+                if hm.get("spoolman_port"):
+                    cfg["spoolman_port"] = int(hm["spoolman_port"])
+            else:
+                cfg["spoolman_host"] = ""
+        except Exception:
+            cfg["managed_by_companion"] = False
+    else:
+        cfg["managed_by_companion"] = False
     return cfg
 
 def _sync_spoolman_nav(cfg):
