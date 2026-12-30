@@ -1502,7 +1502,7 @@ class Handler(BaseHTTPRequestHandler):
             mods = {"cfs_enabled": True, "ext_spool_enabled": True, "lll_plus_enabled": True, "spoolman_enabled": True}
             try:
                 if os.path.exists(mod_file):
-                    mods.update(json.load(open(mod_file, "r", encoding="utf-8")))
+                    raw_m = json.load(open(mod_file, "r", encoding="utf-8")); mods.update({k: (str(v).lower() not in ("false","0","no","off") if k.endswith("_enabled") else v) for k, v in raw_m.items()})
             except Exception:
                 pass
             self._send_json(200, {"ok": True, "ext_spool": _load_ext_spool(), "cfs_slots": _load_cfs_box_slots(), "modules": mods})
