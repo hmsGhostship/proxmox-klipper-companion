@@ -151,38 +151,43 @@ def load_modules():
 def save_modules_and_sync(new_data):
     cur = load_modules()
     cur.update(new_data or {})
+    for bkey in ("cfs_enabled", "ext_spool_enabled", "lll_plus_enabled", "spoolman_enabled"):
+        if bkey in cur:
+            cur[bkey] = str(cur[bkey]).lower() not in ("false", "0", "no", "off", "")
     os.makedirs(os.path.dirname(MODULES_DB), exist_ok=True)
     json.dump(cur, open(MODULES_DB, "w", encoding="utf-8"), indent=2)
+    synced = ["system-hub"]
     vm_ip = run("hostname -I | awk '{print $1}'") or "192.168.178.191"
     plst = printers.load_printers()
     prn_ip = str(cur.get("printer_ip") or (plst[0]["ip"] if plst else "")).strip()
     prn_port = str(cur.get("printer_port") or (plst[0]["port"] if plst else "7126")).strip()
-    prn_cam = str(cur.get("printer_cam") or (plst[0]["cam"] if plst else "8080")).strip()
+    prn_cam = str(cur.get("printer_cam") or (plst[0]["cam"] if plst else "8082")).strip()
     if prn_ip and plst:
         plst[0]["ip"] = prn_ip
         plst[0]["port"] = prn_port
         plst[0]["cam"] = prn_cam
         printers.save_printers(plst)
-    # Sync cfs-material-editor printer.json & settings.json
+        synced.append("printers")
     try:
         ed_prn = f"{HOME}/cfs-material-editor/printer.json"
         if prn_ip:
-            json.dump({"printer_ip": prn_ip, "moonraker_port": int(prn_port or 7126), "bridge_port": 8089}, open(ed_prn, "w", encoding="utf-8"), indent=2)
+            json.dump({"printer_ip": prn_ip, "moonraker_port": int(prn_port or 7126), "bridge_port": int(cur.get("bridge_port") or 8089)}, open(ed_prn, "w", encoding="utf-8"), indent=2)
         ed_set = f"{HOME}/cfs-material-editor/settings.json"
         st = json.load(open(ed_set, encoding="utf-8")) if os.path.exists(ed_set) else {}
         if prn_ip:
             st["k1c_ip"] = prn_ip
         if cur.get("spoolman_enabled", True):
             st["spoolman_host"] = str(cur.get("spoolman_host") or st.get("spoolman_host") or vm_ip).strip()
-            st["spoolman_port"] = str(cur.get("spoolman_port") or st.get("spoolman_port") or "7912").strip()
+            st["spoolman_port"] = int(cur.get("spoolman_port") or st.get("spoolman_port") or 7912)
         else:
             st["spoolman_host"] = ""
         if cur.get("esp32_host"):
             st["ext_rfid_host"] = str(cur["esp32_host"]).strip()
         json.dump(st, open(ed_set, "w", encoding="utf-8"), indent=2)
+        run("sudo systemctl restart cfs-material-editor 2>/dev/null || true")
+        synced.append("cfs-material-editor")
     except Exception:
         pass
-    # Sync existing mobileraker & obico configs if printer_ip changed
     try:
         import re as _re
         mr_p = f"{HOME}/companions/mobileraker/mobileraker.conf"
@@ -193,20 +198,17 @@ def save_modules_and_sync(new_data):
             if mtxt2 != mtxt:
                 open(mr_p, "w", encoding="utf-8").write(mtxt2)
                 run("sudo docker restart mobileraker_companion 2>/dev/null || true")
-        for fn in ["moonraker-obico.cfg"]:
-            if os.path.exists(os.path.join(HOME, fn)):
-                op = os.path.join(HOME, fn)
-                otxt = open(op, encoding="utf-8").read()
-                otxt2 = _re.sub(r'(?m)^(\s*host\s*=\s*)\S+', f'\\g<1>{prn_ip}', otxt)
-                otxt2 = _re.sub(r'(?m)^(\s*port\s*=\s*)\d+', f'\\g<1>{prn_port}', otxt2)
-                otxt2 = _re.sub(r'(snapshot_url\s*=\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', otxt2)
-                if otxt2 != otxt:
-                    open(op, "w", encoding="utf-8").write(otxt2)
-    except Exception:
-        pass
-    # Sync telegram.conf, octoeverywhere.conf & octoapp if present
-    try:
-        import re as _re
+                synced.append("mobileraker")
+        ob_p = f"{HOME}/moonraker-obico.cfg"
+        if prn_ip and os.path.exists(ob_p):
+            otxt = open(ob_p, encoding="utf-8").read()
+            otxt2 = _re.sub(r'(?m)^(\s*host\s*=\s*)\S+', f'\\g<1>{prn_ip}', otxt)
+            otxt2 = _re.sub(r'(?m)^(\s*port\s*=\s*)\d+', f'\\g<1>{prn_port}', otxt2)
+            otxt2 = _re.sub(r'(snapshot_url\s*=\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', otxt2)
+            if otxt2 != otxt:
+                open(ob_p, "w", encoding="utf-8").write(otxt2)
+                run("sudo systemctl restart moonraker-obico 2>/dev/null || true")
+                synced.append("obico")
         tg_p = f"{HOME}/companions/telegram-bot/config/telegram.conf"
         if prn_ip and os.path.exists(tg_p):
             ttxt = open(tg_p, encoding="utf-8").read()
@@ -214,75 +216,19 @@ def save_modules_and_sync(new_data):
             ttxt2 = _re.sub(r'(snapshot_url\s*=\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', ttxt2)
             if ttxt2 != ttxt:
                 open(tg_p, "w", encoding="utf-8").write(ttxt2)
+                run("sudo docker restart moonraker-telegram-bot 2>/dev/null || true")
+                synced.append("telegram")
         oe_p = f"{HOME}/.octoeverywhere-companion/octoeverywhere.conf"
         if prn_ip and os.path.exists(oe_p):
             etxt = open(oe_p, encoding="utf-8").read()
             etxt2 = _re.sub(r'(?m)^(\s*ip_or_hostname\s*=\s*)\S+', f'\\g<1>{prn_ip}', etxt)
-            etxt2 = _re.sub(r'(?m)^(\s*Port\s*=\s*)\d+', f'\\g<1>{prn_port}', etxt2)
+            etxt2 = _re.sub(r'(?m)^(\s*port\s*=\s*)\d+', f'\\g<1>{prn_port}', etxt2)
             if etxt2 != etxt:
                 open(oe_p, "w", encoding="utf-8").write(etxt2)
-        oa_p = f"{HOME}/companions/octoapp/docker-compose.yml"
-        if prn_ip and os.path.exists(oa_p):
-            atxt = open(oa_p, encoding="utf-8").read()
-            atxt2 = _re.sub(r'(MOONRAKER_HOST\s*[:=]\s*)\S+', f'\\g<1>{prn_ip}', atxt)
-            atxt2 = _re.sub(r'(MOONRAKER_PORT\s*[:=]\s*)\d+', f'\\g<1>{prn_port}', atxt2)
-            if atxt2 != atxt:
-                open(oa_p, "w", encoding="utf-8").write(atxt2)
+                run("sudo systemctl restart octoeverywhere-companion 2>/dev/null || true")
+                synced.append("octoeverywhere")
     except Exception:
         pass
-    # Sync telegram.conf, octoeverywhere.conf & octoapp if present
-    try:
-        import re as _re
-        tg_p = f"{HOME}/companions/telegram-bot/config/telegram.conf"
-        if prn_ip and os.path.exists(tg_p):
-            ttxt = open(tg_p, encoding="utf-8").read()
-            ttxt2 = _re.sub(r'(?m)^(\s*host\s*=\s*)\S+', f'\\g<1>{prn_ip}:{prn_port}', ttxt)
-            ttxt2 = _re.sub(r'(snapshot_url\s*=\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', ttxt2)
-            if ttxt2 != ttxt:
-                open(tg_p, "w", encoding="utf-8").write(ttxt2)
-        oe_p = f"{HOME}/.octoeverywhere-companion/octoeverywhere.conf"
-        if prn_ip and os.path.exists(oe_p):
-            etxt = open(oe_p, encoding="utf-8").read()
-            etxt2 = _re.sub(r'(?m)^(\s*Host\s*=\s*)\S+', f'\\g<1>{prn_ip}', etxt)
-            etxt2 = _re.sub(r'(?m)^(\s*Port\s*=\s*)\d+', f'\\g<1>{prn_port}', etxt2)
-            if etxt2 != etxt:
-                open(oe_p, "w", encoding="utf-8").write(etxt2)
-        oa_p = f"{HOME}/companions/octoapp/docker-compose.yml"
-        if prn_ip and os.path.exists(oa_p):
-            atxt = open(oa_p, encoding="utf-8").read()
-            atxt2 = _re.sub(r'(MOONRAKER_HOST\s*[:=]\s*)\S+', f'\\g<1>{prn_ip}', atxt)
-            atxt2 = _re.sub(r'(MOONRAKER_PORT\s*[:=]\s*)\d+', f'\\g<1>{prn_port}', atxt2)
-            if atxt2 != atxt:
-                open(oa_p, "w", encoding="utf-8").write(atxt2)
-    except Exception:
-        pass
-    # Sync telegram.conf, octoeverywhere.conf & octoapp if present
-    try:
-        import re as _re
-        tg_p = f"{HOME}/companions/telegram-bot/config/telegram.conf"
-        if prn_ip and os.path.exists(tg_p):
-            ttxt = open(tg_p, encoding="utf-8").read()
-            ttxt2 = _re.sub(r'(?m)^(\s*host\s*=\s*)\S+', f'\\g<1>{prn_ip}:{prn_port}', ttxt)
-            ttxt2 = _re.sub(r'(snapshot_url\s*=\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', ttxt2)
-            if ttxt2 != ttxt:
-                open(tg_p, "w", encoding="utf-8").write(ttxt2)
-        oe_p = f"{HOME}/.octoeverywhere-companion/octoeverywhere.conf"
-        if prn_ip and os.path.exists(oe_p):
-            etxt = open(oe_p, encoding="utf-8").read()
-            etxt2 = _re.sub(r'(?m)^(\s*Host\s*=\s*)\S+', f'\\g<1>{prn_ip}', etxt)
-            etxt2 = _re.sub(r'(?m)^(\s*Port\s*=\s*)\d+', f'\\g<1>{prn_port}', etxt2)
-            if etxt2 != etxt:
-                open(oe_p, "w", encoding="utf-8").write(etxt2)
-        oa_p = f"{HOME}/companions/octoapp/docker-compose.yml"
-        if prn_ip and os.path.exists(oa_p):
-            atxt = open(oa_p, encoding="utf-8").read()
-            atxt2 = _re.sub(r'(MOONRAKER_HOST\s*[:=]\s*)\S+', f'\\g<1>{prn_ip}', atxt)
-            atxt2 = _re.sub(r'(MOONRAKER_PORT\s*[:=]\s*)\d+', f'\\g<1>{prn_port}', atxt2)
-            if atxt2 != atxt:
-                open(oa_p, "w", encoding="utf-8").write(atxt2)
-    except Exception:
-        pass
-    # Sync existing esp32_rfid.json card/tab
     esp_ip = str(cur.get("esp32_host") or "").strip()
     try:
         esp_p = f"{HOME}/companion-dashboard/esp32_rfid.json"
@@ -293,33 +239,25 @@ def save_modules_and_sync(new_data):
                 json.dump(ec, open(esp_p, "w", encoding="utf-8"), indent=2)
     except Exception:
         pass
-    # Push module flags to K1C Moonraker database & Klipper safety macro
     if prn_ip:
         try:
             import urllib.request as _ur
-            m_payload = {
-                "cfs_enabled": bool(cur.get("cfs_enabled", True)),
-                "ext_spool_enabled": bool(cur.get("ext_spool_enabled", True)),
-                "lll_plus_enabled": bool(cur.get("lll_plus_enabled", True)),
-                "spoolman_enabled": bool(cur.get("spoolman_enabled", True))
-            }
+            m_payload = {k: bool(cur.get(k, True)) for k in ("cfs_enabled", "ext_spool_enabled", "lll_plus_enabled", "spoolman_enabled")}
             db_body = json.dumps({"namespace": "k1c_cluster", "key": "modules", "value": m_payload}).encode("utf-8")
-            req_db = _ur.Request(f"http://{prn_ip}:{prn_port}/server/database/item", data=db_body, headers={"Content-Type": "application/json"}, method="POST")
-            _ur.urlopen(req_db, timeout=1.5)
+            _ur.urlopen(_ur.Request(f"http://{prn_ip}:{prn_port}/server/database/item", data=db_body, headers={"Content-Type": "application/json"}, method="POST"), timeout=1.5)
             gcode = f"SET_GCODE_VARIABLE MACRO=CFS_LLL_SAFETY VARIABLE=ext_enabled VALUE={1 if m_payload['ext_spool_enabled'] else 0}\nSET_GCODE_VARIABLE MACRO=CFS_LLL_SAFETY VARIABLE=lll_enabled VALUE={1 if m_payload['lll_plus_enabled'] else 0}"
-            gc_body = json.dumps({"script": gcode}).encode("utf-8")
-            req_gc = _ur.Request(f"http://{prn_ip}:{prn_port}/printer/gcode/script", data=gc_body, headers={"Content-Type": "application/json"}, method="POST")
-            _ur.urlopen(req_gc, timeout=1.5)
+            _ur.urlopen(_ur.Request(f"http://{prn_ip}:{prn_port}/printer/gcode/script", data=json.dumps({"script": gcode}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST"), timeout=1.5)
+            synced.append("K1C")
         except Exception:
             pass
-    # Trigger ESP32 config reload if reachable
     if esp_ip:
         try:
             import urllib.request as _ur
-            req = _ur.Request(f"http://{esp_ip}/config/reload", data=b"{}", method="POST")
-            _ur.urlopen(req, timeout=1.5)
+            _ur.urlopen(_ur.Request(f"http://{esp_ip}/config/reload", data=b"{}", method="POST"), timeout=1.5)
+            synced.append("ESP32")
         except Exception:
             pass
+    cur["_synced"] = synced
     return cur
 
 
@@ -619,8 +557,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path == "/api/config":
             p, t, svc = CONFIGS.get(d["key"], ("", "", ""))
             if t == "system-hub":
-                save_modules_and_sync(json.loads(d["content"]))
-                return self.send_json({"ok": True})
+                res = save_modules_and_sync(json.loads(d["content"]))
+                return self.send_json({"ok": True, "synced": res.get("_synced", [])})
             if p == "__obico_apprise__":
                 set_obico_apprise(d["content"])
             elif p:

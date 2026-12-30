@@ -549,8 +549,19 @@ async function openCfg(k) {
   renderForm();
 }
 async function saveCfg(restart) {
-  await fetch("/api/config", {method:"POST", body:JSON.stringify({key: curKey, content: document.getElementById("cfg").value, restart})});
-  document.getElementById("msg").innerText = restart ? t("savedR") : t("savedO");
+  const msgEl = document.getElementById("msg");
+  msgEl.style.color = "#93c5fd";
+  msgEl.innerText = " ⏳ Speichere & synchronisiere...";
+  try {
+    const r = await fetch("/api/config", {method:"POST", body:JSON.stringify({key: curKey, content: document.getElementById("cfg").value, restart})});
+    const d = await r.json();
+    msgEl.style.color = d.ok ? "#4ade80" : "#f87171";
+    const extra = (d.synced && d.synced.length) ? (" (" + d.synced.join(", ") + ")") : "";
+    msgEl.innerText = " ✅ " + (restart ? t("savedR") : t("savedO")) + extra;
+  } catch (e) {
+    msgEl.style.color = "#f87171";
+    msgEl.innerText = " ❌ Fehler beim Speichern";
+  }
   setTimeout(load, 1000);
 }
 async function setLang(l) {
