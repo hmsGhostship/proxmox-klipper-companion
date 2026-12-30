@@ -293,6 +293,25 @@ def save_modules_and_sync(new_data):
                 json.dump(ec, open(esp_p, "w", encoding="utf-8"), indent=2)
     except Exception:
         pass
+    # Push module flags to K1C Moonraker database & Klipper safety macro
+    if prn_ip:
+        try:
+            import urllib.request as _ur
+            m_payload = {
+                "cfs_enabled": bool(cur.get("cfs_enabled", True)),
+                "ext_spool_enabled": bool(cur.get("ext_spool_enabled", True)),
+                "lll_plus_enabled": bool(cur.get("lll_plus_enabled", True)),
+                "spoolman_enabled": bool(cur.get("spoolman_enabled", True))
+            }
+            db_body = json.dumps({"namespace": "k1c_cluster", "key": "modules", "value": m_payload}).encode("utf-8")
+            req_db = _ur.Request(f"http://{prn_ip}:{prn_port}/server/database/item", data=db_body, headers={"Content-Type": "application/json"}, method="POST")
+            _ur.urlopen(req_db, timeout=1.5)
+            gcode = f"SET_GCODE_VARIABLE MACRO=CFS_LLL_SAFETY VARIABLE=ext_enabled VALUE={1 if m_payload['ext_spool_enabled'] else 0}\nSET_GCODE_VARIABLE MACRO=CFS_LLL_SAFETY VARIABLE=lll_enabled VALUE={1 if m_payload['lll_plus_enabled'] else 0}"
+            gc_body = json.dumps({"script": gcode}).encode("utf-8")
+            req_gc = _ur.Request(f"http://{prn_ip}:{prn_port}/printer/gcode/script", data=gc_body, headers={"Content-Type": "application/json"}, method="POST")
+            _ur.urlopen(req_gc, timeout=1.5)
+        except Exception:
+            pass
     # Trigger ESP32 config reload if reachable
     if esp_ip:
         try:

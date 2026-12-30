@@ -1498,7 +1498,14 @@ class Handler(BaseHTTPRequestHandler):
             })
             return
         if urlparse(self.path).path == "/api/ext_spool":
-            self._send_json(200, {"ok": True, "ext_spool": _load_ext_spool(), "cfs_slots": _load_cfs_box_slots()})
+            mod_file = os.path.expanduser("~/companion-dashboard/modules.json")
+            mods = {"cfs_enabled": True, "ext_spool_enabled": True, "lll_plus_enabled": True, "spoolman_enabled": True}
+            try:
+                if os.path.exists(mod_file):
+                    mods.update(json.load(open(mod_file, "r", encoding="utf-8")))
+            except Exception:
+                pass
+            self._send_json(200, {"ok": True, "ext_spool": _load_ext_spool(), "cfs_slots": _load_cfs_box_slots(), "modules": mods})
             return
         if urlparse(self.path).path == "/cfs-gate/slots":
             try:
