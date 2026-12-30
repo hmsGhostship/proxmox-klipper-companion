@@ -128,6 +128,12 @@ const SCHEMA = {
   ],
   obico: [
     {k:"disable_video_streaming", l:t("f_novid"), t:"bool", sec:"webcam"},
+    {k:"stream_url", l:"Kamera Stream-URL (nur falls Streaming aktiv)", t:"text", sec:"webcam"},
+    {k:"flip_h", l:"Kamera horizontal spiegeln", t:"bool", sec:"webcam"},
+    {k:"flip_v", l:"Kamera vertikal spiegeln", t:"bool", sec:"webcam"},
+    {k:"rotate", l:"Kamera-Drehung (0, 90, 180, 270)", t:"number", sec:"webcam"},
+    {k:"target_fps", l:"Ziel-FPS für KI-Erkennung (Standard: 10)", t:"number", sec:"webcam"},
+    {k:"log_level", l:"Log-Level (INFO, DEBUG, WARNING, ERROR)", t:"text", sec:"logging"}
   ],
   mobileraker: [
     {k:"language", l:t("f_lang"), t:"text", sec:"general"},
