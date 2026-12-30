@@ -315,7 +315,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             checks = [
                 {"id": "moonraker", "label": f"K1C Moonraker ({prn_ip}:{prn_port})", "ok": bool(prn_ip) and _chk(f"http://{prn_ip}:{prn_port}/server/info"), "enabled": True},
                 {"id": "k1c_proxy", "label": f"K1C Proxy ({prn_ip}:8088)", "ok": bool(prn_ip) and _chk(f"http://{prn_ip}:8088/api/ext_spool"), "enabled": True},
-                {"id": "editor", "label": "Material-Editor (:8088)", "ok": _chk("http://127.0.0"), "enabled": True},
+                {"id": "editor", "label": "Material-Editor (:8088)", "ok": _chk("http://localhost:8088/api/ext_spool"), "enabled": True},
                 {"id": "spoolman", "label": f"Spoolman ({sm_host}:{sm_port})", "ok": bool(sm_host) and _chk(f"http://{sm_host}:{sm_port}/api/v1/info"), "enabled": sm_on},
                 {"id": "esp32", "label": f"ESP32-C3 ({esp_ip})", "ok": bool(esp_ip) and _chk(f"http://{esp_ip}/lll/status"), "enabled": ext_on}
             ]
