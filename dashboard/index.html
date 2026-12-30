@@ -251,6 +251,42 @@ function setVal(txt, sec, key, val) {
   else lines.push("", "[" + sec + "]", key + sep + val);
   return lines.join("\n");
 }
+async function confirmK1cOtaRestore() {
+  const m = document.getElementById("k1cSyncMsg");
+  if (m) { m.style.display = "block"; m.style.color = "#93c5fd"; m.textContent = "⏳ Prüfe vorhandenen OTA-Snapshot auf dem K1C..."; }
+  try {
+    const r = await fetch("/api/k1c_sync", {method:"POST", body:JSON.stringify({action:"ota_info"})});
+    const d = await r.json();
+    const out = String(d.output || "");
+    if (!d.ok || !out.startsWith("FOUND|")) {
+      if (m) { m.style.color = "#f87171"; m.textContent = "❌ Kein OTA-Snapshot auf dem K1C gefunden (/usr/data/helper-script-ota-backup)."; }
+      return;
+    }
+    const parts = out.split("|");
+    const bDate = parts[1] || "unbekannt";
+    const bModel = parts[2] || "K1C";
+    const ageMin = Number(parts[3] || 0);
+    const ageTxt = ageMin < 60 ? (ageMin + " Min.") : (Math.round(ageMin / 60) + " Std. (" + Math.floor(ageMin / 1440) + " Tage)");
+    if (m) m.style.display = "none";
+    if (ageMin > 1440) {
+      const typed = prompt("⚠️ ACHTUNG: Der letzte K1C OTA-Snapshot ist bereits " + ageTxt + " alt!\nDatum: " + bDate + " (" + bModel + ")\n\nEin Zurückspielen überschreibt neuere Helper-Script-Einstellungen (Safe-Merge).\nTippe zur Bestätigung exakt RESTORE ein:");
+      if ((typed || "").trim() !== "RESTORE") {
+        if (m) { m.style.display = "block"; m.style.color = "#fbbf24"; m.textContent = "⏹️ OTA-Restore abgebrochen."; }
+        return;
+      }
+    } else {
+      const ok = confirm("K1C OTA-Snapshot im Safe-Merge-Modus wiederherstellen?\n\nSnapshot-Datum: " + bDate + " (" + bModel + ")\nAlter: " + ageTxt + "\n\nAktuelle Configs werden vorher unter /tmp/k1c-pre-restore.tar.gz gesichert.");
+      if (!ok) {
+        if (m) { m.style.display = "block"; m.style.color = "#fbbf24"; m.textContent = "⏹️ OTA-Restore abgebrochen."; }
+        return;
+      }
+    }
+    if (m) { m.style.display = "block"; m.style.color = "#93c5fd"; m.textContent = "⏳ Stelle OTA-Snapshot auf dem K1C wieder her..."; }
+    await runK1cSync("ota_restore");
+  } catch (e) {
+    if (m) { m.style.color = "#f87171"; m.textContent = "❌ Fehler bei der Snapshot-Prüfung"; }
+  }
+}
 async function runK1cSync(action) {
   const m = document.getElementById("k1cSyncMsg");
   if (m) { m.style.display = "block"; m.style.color = "#93c5fd"; m.textContent = action === "ota_backup" ? "⏳ Erstelle Helper-Script OTA-Snapshot auf dem K1C..." : "⏳ Synchronisiere K1C-Integration & Nginx-Proxy..."; }
@@ -279,7 +315,7 @@ async function loadHubHealth() {
         ? `<span class="badge on">✅ ${c.label}</span>`
         : `<span class="badge off">❌ ${c.label}</span>`;
     }).join(" ");
-    box.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%">${badges}<div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button type="button" onclick="runK1cSync('ota_backup')" style="padding:3px 9px;font-size:12px;background:#1e3a5f;border:1px solid #2563eb;color:#dbeafe">💾 K1C OTA-Snapshot</button><button type="button" onclick="runK1cSync('repair')" style="padding:3px 9px;font-size:12px;background:#14532d;border:1px solid #16a34a;color:#dcfce7">🛠️ K1C-Integration reparieren</button><button type="button" onclick="loadHubHealth()" style="padding:3px 9px;font-size:12px;background:#1e293b;border:1px solid #475569;color:#e2e8f0">🔄 Prüfen</button></div></div><div id="k1cSyncMsg" style="font-size:12px;color:#93c5fd;margin-top:6px;display:none"></div>`;
+    box.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%">${badges}<div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button type="button" onclick="runK1cSync('ota_backup')" style="padding:3px 9px;font-size:12px;background:#1e3a5f;border:1px solid #2563eb;color:#dbeafe">💾 K1C OTA-Snapshot</button><button type="button" onclick="confirmK1cOtaRestore()" style="padding:3px 9px;font-size:12px;background:#4a1d1f;border:1px solid #dc2626;color:#fecaca">♻️ K1C OTA-Restore</button><button type="button" onclick="runK1cSync('repair')" style="padding:3px 9px;font-size:12px;background:#14532d;border:1px solid #16a34a;color:#dcfce7">🛠️ K1C-Integration reparieren</button><button type="button" onclick="loadHubHealth()" style="padding:3px 9px;font-size:12px;background:#1e293b;border:1px solid #475569;color:#e2e8f0">🔄 Prüfen</button></div></div><div id="k1cSyncMsg" style="font-size:12px;color:#93c5fd;margin-top:6px;display:none"></div>`;
   } catch (e) {
     box.innerHTML = '<span class="badge off">❌ Healthcheck fehlgeschlagen</span>';
   }

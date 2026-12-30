@@ -295,8 +295,16 @@ def run_k1c_ssh(remote_cmd, timeout_s=45):
     return (p.returncode == 0), ((p.stdout or "").strip() or (p.stderr or "").strip())
 
 def k1c_remote_action(action):
-    if action == "ota_backup": return run_k1c_ssh("PATH=/opt/bin:/opt/sbin:$PATH sh /usr/data/helper-script/scripts/ota_state_backup.sh --auto >/tmp/ota_bak.log 2>&1 && tail -n 1 /tmp/ota_bak.log || tail -n 3 /tmp/ota_bak.log", 180)
-    if action == "repair": return run_k1c_ssh("cd /usr/data/helper-script && git pull -q || true; cp -f files/cfs_mainsail/static/k1c-cfs-panel.js /usr/data/mainsail/k1c-cfs-panel.js 2>/dev/null || true; cp -f files/cfs-lll-plus-safety/cfs_lll_safety.cfg /usr/data/printer_data/config/Helper-Script/cfs_lll_safety.cfg 2>/dev/null || true; sh /usr/data/helper-script/scripts/web_addon_guard.sh once; /usr/apps/etc/init.d/*nginx* reload >/dev/null 2>&1 || true; echo K1C-Integration-synchronisiert", 45)
+    if action == "ota_info":
+        cmd = 'if [ -f /usr/data/helper-script-ota-backup/ota_state.env ]; then . /usr/data/helper-script-ota-backup/ota_state.env; TS=$(stat -c %Y /usr/data/helper-script-ota-backup/ota_state.env 2>/dev/null || echo 0); NOW=$(date +%s); AGE=$(( (NOW - TS) / 60 )); echo "FOUND|$BACKUP_DATE|$BACKUP_MODEL|$AGE"; else echo "NONE"; fi'
+        return run_k1c_ssh(cmd, 20)
+    if action == "ota_backup":
+        return run_k1c_ssh("PATH=/opt/bin:/opt/sbin:$PATH sh /usr/data/helper-script/scripts/ota_state_backup.sh --auto >/tmp/ota_bak.log 2>&1 && tail -n 1 /tmp/ota_bak.log || tail -n 3 /tmp/ota_bak.log", 180)
+    if action == "ota_restore":
+        rcmd = "PATH=/opt/bin:/opt/sbin:$PATH; tar -czf /tmp/k1c-pre-restore.tar.gz /usr/data/printer_data/config >/dev/null 2>&1 || true; printf '1\ny\n1\n' | sh -c '. /usr/data/helper-script/scripts/menu/functions.sh 2>/dev/null; . /usr/data/helper-script/scripts/tools.sh 2>/dev/null; . /usr/data/helper-script/paths.sh 2>/dev/null; . /usr/data/helper-script/scripts/ota_state_backup.sh; restore_ota_state' >/tmp/ota_res.log 2>&1; sh /usr/data/helper-script/scripts/web_addon_guard.sh once; /usr/apps/etc/init.d/*nginx* reload >/dev/null 2>&1 || true; echo 'OTA-Snapshot im Safe-Merge-Modus wiederhergestellt (Vorab-Backup: /tmp/k1c-pre-restore.tar.gz)'"
+        return run_k1c_ssh(rcmd, 180)
+    if action == "repair":
+        return run_k1c_ssh("cd /usr/data/helper-script && git pull -q || true; cp -f files/cfs_mainsail/static/k1c-cfs-panel.js /usr/data/mainsail/k1c-cfs-panel.js 2>/dev/null || true; cp -f files/cfs-lll-plus-safety/cfs_lll_safety.cfg /usr/data/printer_data/config/Helper-Script/cfs_lll_safety.cfg 2>/dev/null || true; sh /usr/data/helper-script/scripts/web_addon_guard.sh once; /usr/apps/etc/init.d/*nginx* reload >/dev/null 2>&1 || true; echo 'K1C-Integration & Nginx-Proxy synchronisiert'", 45)
     return False, "Unbekannte Aktion"
 
 class Handler(http.server.SimpleHTTPRequestHandler):
