@@ -126,7 +126,9 @@ DEFAULT_MODULES = {
     "cfs_enabled": True,
     "ext_spool_enabled": True,
     "lll_plus_enabled": True,
-    "spoolman_enabled": True
+    "spoolman_enabled": True,
+    "k1c_ssh_user": "root",
+    "k1c_ssh_pass": "creality"
 }
 
 def load_modules():
@@ -283,6 +285,20 @@ def restore_backup_tar(raw_bytes):
                 restored.append(norm)
     return restored
 
+def run_k1c_ssh(remote_cmd, timeout_s=45):
+    import shlex
+    m = load_modules()
+    ip, user, pw = str(m.get("printer_ip") or "").strip(), str(m.get("k1c_ssh_user") or "root").strip(), str(m.get("k1c_ssh_pass") or "creality")
+    if not ip: return False, "Keine Drucker-IP konfiguriert"
+    cmd = f"sshpass -p {shlex.quote(pw)} ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=6 {shlex.quote(user + '@' + ip)} {shlex.quote(remote_cmd)}"
+    p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout_s)
+    return (p.returncode == 0), ((p.stdout or "").strip() or (p.stderr or "").strip())
+
+def k1c_remote_action(action):
+    if action == "ota_backup": return run_k1c_ssh("sh /usr/data/helper-script/scripts/ota_state_backup.sh --auto", 60)
+    if action == "repair": return run_k1c_ssh("cd /usr/data/helper-script && git pull -q || true; cp -f files/cfs_mainsail/static/k1c-cfs-panel.js /usr/data/mainsail/k1c-cfs-panel.js 2>/dev/null || true; cp -f files/cfs-lll-plus-safety/cfs_lll_safety.cfg /usr/data/printer_data/config/Helper-Script/cfs_lll_safety.cfg 2>/dev/null || true; sh /usr/data/helper-script/scripts/web_addon_guard.sh once; /usr/apps/etc/init.d/*nginx* reload >/dev/null 2>&1 || true; echo K1C-Integration-synchronisiert", 45)
+    return False, "Unbekannte Aktion"
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=f"{HOME}/companion-dashboard", **kwargs)
@@ -320,6 +336,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 {"id": "esp32", "label": f"ESP32-C3 ({esp_ip})", "ok": bool(esp_ip) and _chk(f"http://{esp_ip}/lll/status"), "enabled": ext_on}
             ]
             return self.send_json({"ok": True, "checks": checks})
+        if self.path == "/api/k1c_sync":
+            ok, out = k1c_remote_action(str(d.get("action") or ""))
+            return self.send_json({"ok": ok, "output": out})
         if self.path == "/api/modules":
             m = load_modules()
             esp_ip = str(m.get("esp32_host") or "").strip()
