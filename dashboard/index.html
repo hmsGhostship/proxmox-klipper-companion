@@ -117,7 +117,9 @@ const SCHEMA = {
     {k:"cfs_enabled", l:"Modul aktiv: CFS-C Multi-Material", t:"bool", sec:"__json__"},
     {k:"ext_spool_enabled", l:"Modul aktiv: Externer Spulenhalter (ESP32)", t:"bool", sec:"__json__"},
     {k:"lll_plus_enabled", l:"Modul aktiv: FLY-LLL Plus Buffer", t:"bool", sec:"__json__"},
-    {k:"spoolman_enabled", l:"Modul aktiv: Spoolman-Sync", t:"bool", sec:"__json__"}
+    {k:"spoolman_enabled", l:"Modul aktiv: Spoolman-Sync", t:"bool", sec:"__json__"},
+    {k:"k1c_ssh_user", l:"K1C SSH-Benutzer (für OTA-Snapshot & Reparatur)", t:"text", sec:"__json__"},
+    {k:"k1c_ssh_pass", l:"K1C SSH-Passwort", t:"text", sec:"__json__"}
   ],
   telegram: [
     {k:"bot_token", l:"Telegram Bot-Token", t:"text", sec:"bot"},
@@ -249,6 +251,21 @@ function setVal(txt, sec, key, val) {
   else lines.push("", "[" + sec + "]", key + sep + val);
   return lines.join("\n");
 }
+async function runK1cSync(action) {
+  const m = document.getElementById("k1cSyncMsg");
+  if (m) { m.style.display = "block"; m.style.color = "#93c5fd"; m.textContent = action === "ota_backup" ? "⏳ Erstelle Helper-Script OTA-Snapshot auf dem K1C..." : "⏳ Synchronisiere K1C-Integration & Nginx-Proxy..."; }
+  try {
+    const r = await fetch("/api/k1c_sync", {method:"POST", body:JSON.stringify({action})});
+    const d = await r.json();
+    if (m) {
+      m.style.color = d.ok ? "#4ade80" : "#f87171";
+      m.textContent = (d.ok ? "✅ " : "❌ ") + (d.output || (d.ok ? "Abgeschlossen" : "Fehler"));
+    }
+    if (d.ok && action === "repair") setTimeout(loadHubHealth, 600);
+  } catch (e) {
+    if (m) { m.style.color = "#f87171"; m.textContent = "❌ Verbindungsfehler zum Backend"; }
+  }
+}
 async function loadHubHealth() {
   const box = document.getElementById("hubHealthBar");
   if (!box) return;
@@ -262,7 +279,7 @@ async function loadHubHealth() {
         ? `<span class="badge on">✅ ${c.label}</span>`
         : `<span class="badge off">❌ ${c.label}</span>`;
     }).join(" ");
-    box.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%">${badges}<button type="button" onclick="loadHubHealth()" style="margin-left:auto;padding:3px 9px;font-size:12px;background:#1e293b;border:1px solid #475569;color:#e2e8f0">🔄 Prüfen</button></div>`;
+    box.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%">${badges}<div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button type="button" onclick="runK1cSync('ota_backup')" style="padding:3px 9px;font-size:12px;background:#1e3a5f;border:1px solid #2563eb;color:#dbeafe">💾 K1C OTA-Snapshot</button><button type="button" onclick="runK1cSync('repair')" style="padding:3px 9px;font-size:12px;background:#14532d;border:1px solid #16a34a;color:#dcfce7">🛠️ K1C-Integration reparieren</button><button type="button" onclick="loadHubHealth()" style="padding:3px 9px;font-size:12px;background:#1e293b;border:1px solid #475569;color:#e2e8f0">🔄 Prüfen</button></div></div><div id="k1cSyncMsg" style="font-size:12px;color:#93c5fd;margin-top:6px;display:none"></div>`;
   } catch (e) {
     box.innerHTML = '<span class="badge off">❌ Healthcheck fehlgeschlagen</span>';
   }
