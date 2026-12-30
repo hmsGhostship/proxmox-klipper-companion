@@ -336,9 +336,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 {"id": "esp32", "label": f"ESP32-C3 ({esp_ip})", "ok": bool(esp_ip) and _chk(f"http://{esp_ip}/lll/status"), "enabled": ext_on}
             ]
             return self.send_json({"ok": True, "checks": checks})
-        if self.path == "/api/k1c_sync":
-            ok, out = k1c_remote_action(str(d.get("action") or ""))
-            return self.send_json({"ok": ok, "output": out})
         if self.path == "/api/modules":
             m = load_modules()
             esp_ip = str(m.get("esp32_host") or "").strip()
@@ -423,6 +420,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.send_json({"ok": False, "error": str(e)}, code=400)
             return
         d = json.loads(raw_body) if raw_body else {}
+        if self.path == "/api/k1c_sync":
+            try:
+                ok, out = k1c_remote_action(str(d.get("action") or ""))
+                return self.send_json({"ok": ok, "output": out})
+            except Exception as e:
+                return self.send_json({"ok": False, "output": str(e)})
         if self.path == "/api/modules":
             res = save_modules_and_sync(d)
             return self.send_json({"ok": True, "modules": res})
