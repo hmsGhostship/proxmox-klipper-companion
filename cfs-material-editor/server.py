@@ -1544,14 +1544,33 @@ class Handler(BaseHTTPRequestHandler):
             fn = (qs.get("filename") or [""]).pop(0)
             gpath = os.path.join("/usr/data/printer_data/gcodes", fn.lstrip("/"))
             try:
-                with open(gpath, "rb") as gf:
-                    head = gf.read(65536)
-                    gf.seek(0, os.SEEK_END)
-                    sz = gf.tell()
+                if os.path.exists(gpath):
+                    with open(gpath, "rb") as gf:
+                        head = gf.read(65536)
+                        gf.seek(0, os.SEEK_END)
+                        sz = gf.tell()
+                        tail = b""
+                        if sz > 65536:
+                            gf.seek(max(0, sz - 262144))
+                            tail = gf.read(262144)
+                else:
+                    import urllib.request as _ur, urllib.parse as _up
+                    pc = _load_printer_cfg()
+                    pip = str(pc.get("printer_ip") or "").strip()
+                    mport = int(pc.get("moonraker_port") or 7126)
+                    enc_fn = "/".join(_up.quote(seg) for seg in fn.lstrip("/").split("/"))
+                    gurl = f"http://{pip}:{mport}/server/files/gcodes/{enc_fn}"
+                    req_h = _ur.Request(gurl, headers={"Range": "bytes=0-65535"})
+                    with _ur.urlopen(req_h, timeout=3.0) as resp:
+                        head = resp.read(65536)
+                        cr = resp.headers.get("Content-Range", "")
+                        sz = int(cr.split("/")[-1]) if "/" in cr else len(head)
                     tail = b""
                     if sz > 65536:
-                        gf.seek(max(0, sz - 262144))
-                        tail = gf.read(262144)
+                        t_start = max(0, sz - 262144)
+                        req_t = _ur.Request(gurl, headers={"Range": f"bytes={t_start}-{sz-1}"})
+                        with _ur.urlopen(req_t, timeout=3.0) as resp_t:
+                            tail = resp_t.read(262144)
                 matched, cmds, _ = _cfs_match_and_cmds(head + b"\n" + tail)
                 if matched and cmds:
                     _cfs_apply_cmds_to_klipper(cmds)
