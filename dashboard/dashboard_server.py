@@ -290,12 +290,12 @@ def run_k1c_ssh(remote_cmd, timeout_s=45):
     m = load_modules()
     ip, user, pw = str(m.get("printer_ip") or "").strip(), str(m.get("k1c_ssh_user") or "root").strip(), str(m.get("k1c_ssh_pass") or "creality")
     if not ip: return False, "Keine Drucker-IP konfiguriert"
-    cmd = f"sshpass -p {shlex.quote(pw)} ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=6 {shlex.quote(user + '@' + ip)} {shlex.quote(remote_cmd)}"
+    cmd = f"sshpass -p {shlex.quote(pw)} ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=6 {shlex.quote(user + '@' + ip)} {shlex.quote(remote_cmd)}"
     p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout_s)
     return (p.returncode == 0), ((p.stdout or "").strip() or (p.stderr or "").strip())
 
 def k1c_remote_action(action):
-    if action == "ota_backup": return run_k1c_ssh("sh /usr/data/helper-script/scripts/ota_state_backup.sh --auto", 60)
+    if action == "ota_backup": return run_k1c_ssh("sh /usr/data/helper-script/scripts/ota_state_backup.sh --auto >/tmp/ota_bak.log 2>&1; [ -d /usr/data/helper-script-ota-backup ] && tail -n 1 /tmp/ota_bak.log", 180)
     if action == "repair": return run_k1c_ssh("cd /usr/data/helper-script && git pull -q || true; cp -f files/cfs_mainsail/static/k1c-cfs-panel.js /usr/data/mainsail/k1c-cfs-panel.js 2>/dev/null || true; cp -f files/cfs-lll-plus-safety/cfs_lll_safety.cfg /usr/data/printer_data/config/Helper-Script/cfs_lll_safety.cfg 2>/dev/null || true; sh /usr/data/helper-script/scripts/web_addon_guard.sh once; /usr/apps/etc/init.d/*nginx* reload >/dev/null 2>&1 || true; echo K1C-Integration-synchronisiert", 45)
     return False, "Unbekannte Aktion"
 
