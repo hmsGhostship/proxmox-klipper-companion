@@ -121,6 +121,7 @@ def make_backup():
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".tar.gz").name
     items = [
         f"{home}/companion-dashboard/printers.json",
+        f"{home}/companion-dashboard/modules.json",
         f"{home}/companion-dashboard/esp32_rfid.json",
         f"{home}/companion-dashboard/updates.json",
         f"{home}/companions/telegram-bot/config",

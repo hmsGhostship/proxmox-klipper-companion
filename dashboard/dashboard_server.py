@@ -304,6 +304,28 @@ def save_modules_and_sync(new_data):
     return cur
 
 
+
+def restore_backup_tar(raw_bytes):
+    import io, tarfile
+    restored = []
+    with tarfile.open(fileobj=io.BytesIO(raw_bytes), mode="r:gz") as tf:
+        for member in tf.getmembers():
+            if not member.isfile():
+                continue
+            norm = os.path.normpath(member.name)
+            if norm.startswith("..") or os.path.isabs(norm):
+                continue
+            target = os.path.abspath(os.path.join(HOME, norm))
+            if not target.startswith(os.path.abspath(HOME) + os.sep):
+                continue
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            fobj = tf.extractfile(member)
+            if fobj is not None:
+                with open(target, "wb") as out:
+                    out.write(fobj.read())
+                restored.append(norm)
+    return restored
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=f"{HOME}/companion-dashboard", **kwargs)
@@ -385,7 +407,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_json({"key": k, "content": open(p).read() if p and os.path.exists(p) else ""})
         return super().do_GET()
     def do_POST(self):
-        d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        clen = int(self.headers.get("Content-Length", 0))
+        raw_body = self.rfile.read(clen) if clen > 0 else b""
+        if self.path == "/api/restore":
+            try:
+                files = restore_backup_tar(raw_body)
+                run("sudo systemctl restart cfs-material-editor 2>/dev/null || true")
+                self.send_json({"ok": True, "count": len(files), "files": files})
+                import threading as _th, time as _tm
+                _th.Thread(target=lambda: (_tm.sleep(0.6), run("sudo systemctl restart companion-dashboard")), daemon=True).start()
+            except Exception as e:
+                self.send_json({"ok": False, "error": str(e)}, code=400)
+            return
+        d = json.loads(raw_body) if raw_body else {}
         if self.path == "/api/modules":
             res = save_modules_and_sync(d)
             return self.send_json({"ok": True, "modules": res})
