@@ -293,6 +293,33 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(data).encode())
     def do_GET(self):
+        if self.path == "/api/hub_health":
+            import urllib.request as _ur
+            m = load_modules()
+            prn_ip = str(m.get("printer_ip") or "").strip()
+            prn_port = str(m.get("printer_port") or "7126").strip()
+            esp_ip = str(m.get("esp32_host") or "").strip()
+            sm_host = str(m.get("spoolman_host") or "").strip()
+            sm_port = str(m.get("spoolman_port") or "7912").strip()
+            sm_on = bool(m.get("spoolman_enabled", True))
+            ext_on = bool(m.get("ext_spool_enabled", True))
+
+            def _chk(url, post=False):
+                try:
+                    req = _ur.Request(url, data=(b"{}" if post else None), method=("POST" if post else "GET"))
+                    with _ur.urlopen(req, timeout=1.3) as r:
+                        return 200 <= r.status < 300
+                except Exception:
+                    return False
+
+            checks = [
+                {"id": "moonraker", "label": f"K1C Moonraker ({prn_ip}:{prn_port})", "ok": bool(prn_ip) and _chk(f"http://{prn_ip}:{prn_port}/server/info"), "enabled": True},
+                {"id": "k1c_proxy", "label": f"K1C Proxy ({prn_ip}:8088)", "ok": bool(prn_ip) and _chk(f"http://{prn_ip}:8088/api/ext_spool"), "enabled": True},
+                {"id": "editor", "label": "Material-Editor (:8088)", "ok": _chk("http://127.0.0"), "enabled": True},
+                {"id": "spoolman", "label": f"Spoolman ({sm_host}:{sm_port})", "ok": bool(sm_host) and _chk(f"http://{sm_host}:{sm_port}/api/v1/info"), "enabled": sm_on},
+                {"id": "esp32", "label": f"ESP32-C3 ({esp_ip})", "ok": bool(esp_ip) and _chk(f"http://{esp_ip}/lll/status"), "enabled": ext_on}
+            ]
+            return self.send_json({"ok": True, "checks": checks})
         if self.path == "/api/modules":
             m = load_modules()
             esp_ip = str(m.get("esp32_host") or "").strip()
