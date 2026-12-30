@@ -188,13 +188,13 @@ def save_modules_and_sync(new_data):
         mr_p = f"{HOME}/companions/mobileraker/mobileraker.conf"
         if prn_ip and os.path.exists(mr_p):
             mtxt = open(mr_p, encoding="utf-8").read()
-            mtxt2 = _re.sub(r'(moonraker_uri:\s*ws://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_port}', mtxt)
-            mtxt2 = _re.sub(r'(snapshot_uri:\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', mtxt2)
+            mtxt2 = _re.sub(r'(moonraker_uri:\s*ws://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_port}', mtxt, count=1)
+            mtxt2 = _re.sub(r'(snapshot_uri:\s*http://)[^:/\s]+(:\d+)?', f'\\g<1>{prn_ip}:{prn_cam}', mtxt2, count=1)
             if mtxt2 != mtxt:
                 open(mr_p, "w", encoding="utf-8").write(mtxt2)
                 run("sudo docker restart mobileraker_companion 2>/dev/null || true")
-        for fn in os.listdir(HOME):
-            if fn.startswith("moonraker-obico") and fn.endswith(".cfg"):
+        for fn in ["moonraker-obico.cfg"]:
+            if os.path.exists(os.path.join(HOME, fn)):
                 op = os.path.join(HOME, fn)
                 otxt = open(op, encoding="utf-8").read()
                 otxt2 = _re.sub(r'(?m)^(\s*host\s*=\s*)\S+', f'\\g<1>{prn_ip}', otxt)
