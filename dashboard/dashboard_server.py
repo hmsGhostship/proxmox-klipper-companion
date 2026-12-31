@@ -428,6 +428,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.send_json({"ok": False, "error": str(e)}, code=400)
             return
         d = json.loads(raw_body) if raw_body else {}
+        if self.path == "/api/lll_clear_outlet":
+            try:
+                m = load_modules()
+                if not bool(m.get("lll_plus_enabled", True)):
+                    return self.send_json({"ok": False, "reason": "lll_plus_disabled"})
+                esp_ip = str(m.get("esp32_host") or "").strip().replace("http://", "").replace("https://", "").split("/")[0]
+                if not esp_ip:
+                    return self.send_json({"ok": False, "reason": "no_esp32_host"})
+                import urllib.request as _ur
+                req = _ur.Request(f"http://{esp_ip}/lll/cmd", data=b"cmd=clear_outlet", headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
+                with _ur.urlopen(req, timeout=3.0) as resp:
+                    txt = resp.read().decode("utf-8", errors="ignore")
+                return self.send_json({"ok": True, "esp32": esp_ip, "resp": txt})
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)})
         if self.path == "/api/k1c_sync":
             try:
                 ok, out = k1c_remote_action(str(d.get("action") or ""))
