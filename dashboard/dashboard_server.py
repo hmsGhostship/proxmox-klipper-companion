@@ -440,7 +440,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self.send_json({"ok": False, "reason": "no_esp32_host"})
                 import urllib.request as _ur
                 req = _ur.Request(f"http://{esp_ip}/lll/cmd", data=b"cmd=clear_outlet", headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
-                with _ur.urlopen(req, timeout=3.0) as resp:
+                with _ur.urlopen(req, timeout=8.0) as resp:
                     txt = resp.read().decode("utf-8", errors="ignore")
                 return self.send_json({"ok": True, "esp32": esp_ip, "resp": txt})
             except Exception as e:
