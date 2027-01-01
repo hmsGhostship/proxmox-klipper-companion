@@ -2523,6 +2523,17 @@ def _check_ext_spool_expiry(lll_det, lll_off_since):
             json.dump(st, f)
         return
     if (time.time() - ref_t) >= EXT_SPOOL_TIMEOUT:
+        try:
+            esp_ip = str(load_settings().get("esp32_host") or "192.168.178.196").strip()
+            if esp_ip:
+                r = _ureq.urlopen(f"http://{esp_ip}/lll/status", timeout=1.5).read().decode("utf-8", "ignore")
+                if '"present":true' in r.replace(" ", ""):
+                    st["updated_at"] = time.time()
+                    with open(EXT_SPOOL_FILE, "w", encoding="utf-8") as f:
+                        json.dump(st, f)
+                    return
+        except Exception:
+            pass
         _save_ext_spool({"spool_id": 0, "prev_spool_id": sid, "brand": "", "type": "", "color": "", "rem_g": 0, "updated_at": 0})
 
 def _start_spoolman_slot_watcher():
