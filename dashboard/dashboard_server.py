@@ -430,7 +430,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.send_json({"ok": False, "error": str(e)}, code=400)
             return
         d = json.loads(raw_body) if raw_body else {}
-        if self.path == "/api/lll_clear_outlet":
+        if self.path in ("/api/lll_clear_outlet", "/api/lll_cmd"):
+            try:
+                m = load_modules()
+                if not bool(m.get("lll_plus_enabled", True)):
+                    return self.send_json({"ok": False, "reason": "lll_plus_disabled"})
+                esp_ip = str(m.get("esp32_host") or "").strip().replace("http://", "").replace("https://", "").split("/")[0]
+                if not esp_ip:
+                    return self.send_json({"ok": False, "reason": "no_esp32_host"})
+                cmd_val = "clear_outlet"
+                if self.path == "/api/lll_cmd":
+                    try:
+                        ln = int(self.headers.get("Content-Length", "0"))
+                        raw_b = self.rfile.read(ln).decode("utf-8", errors="ignore") if ln > 0 else "{}"
+                        cmd_val = str(json.loads(raw_b).get("cmd") or "clear_outlet").strip()
+                    except Exception:
+                        cmd_val = "clear_outlet"
+                import urllib.request as _ur, urllib.parse as _up
+                payload = ("cmd=" + _up.quote(cmd_val)).encode("utf-8")
+                req = _ur.Request(f"http://{esp_ip}/lll/cmd", data=payload, headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
+                with _ur.urlopen(req, timeout=8.0) as resp:
+                    txt = resp.read().decode("utf-8", errors="ignore")
+                return self.send_json({"ok": True, "esp32": esp_ip, "cmd": cmd_val, "resp": txt})
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)})
+        if self.path == "/api/lll_clear_outlet_legacy":
             try:
                 m = load_modules()
                 if not bool(m.get("lll_plus_enabled", True)):
