@@ -81,7 +81,7 @@ def _cfs_match_and_cmds(gcode_bytes):
         def _base_mat(m):
             u = _re.sub(r"[^A-Z0-9]", "", str(m or "").upper())
             for pr in ("PLACF", "PETGCF", "PACF", "PLA", "PETG", "ABS", "ASA", "TPU"):
-                if u.startswith(pr):
+                if u.startswith(pr) or pr in u:
                     return pr
             return u
         def _rgb(h):
@@ -167,6 +167,25 @@ def _cfs_match_and_cmds(gcode_bytes):
                 if avail[same_idx][2] is not None and rg > 0:
                     avail[same_idx][2] -= rg
                 continue
+            # Kein CFS-C Treffer -> bei 1-farbigem Druck gegen externen Spulenhalter (FLY-LLL Plus) pruefen
+            if len(reqs) == 1:
+                try:
+                    ext = _load_ext_spool()
+                    ext_t = _base_mat(ext.get("type", ""))
+                    ext_c = _cfs_color_to_hex(ext.get("color", ""))
+                    ext_rem = float(ext.get("rem_g") or 0.0)
+                    esp_present = False
+                    esp_host = str(load_settings().get("esp32_host") or "192.168.178.196").strip()
+                    try:
+                        import urllib.request as _ur, json as _js
+                        with _ur.urlopen(f"http://{esp_host}/lll/status", timeout=1.0) as _r:
+                            esp_present = bool(_js.loads(_r.read().decode("utf-8", "ignore")).get("present"))
+                    except Exception:
+                        esp_present = bool(ext.get("prev_spool_id") or ext_rem > 0)
+                    if (esp_present or bool(ext.get("spool_id") or ext.get("prev_spool_id") or ext_rem > 0)) and ext_t and ext_t == rm and _cmatch(rc, ext_c) and (ext_rem <= 0 or rg <= 0 or ext_rem >= rg + 2.0):
+                        return True, ["SET_GCODE_VARIABLE MACRO=_CFS_EXT_PRINT VARIABLE=active VALUE=1"], []
+                except Exception:
+                    pass
             return False, [], []
         return True, cmds, ws_upds
     except Exception:
@@ -176,7 +195,7 @@ def _cfs_delayed_sd_start(fn_path, cmds):
     import threading, time
     def _worker():
         time.sleep(1.2)
-        use_cfs = " USECFS=1" if cmds else ""
+        use_cfs = " USECFS=1" if any(str(c).startswith("BOX_MODIFY_TN") for c in (cmds or [])) else ""
         all_cmds = list(cmds or []) + [f'SDCARD_PRINT_FILE FILENAME="{fn_path}"{use_cfs}']
         _cfs_apply_cmds_to_klipper(all_cmds)
     threading.Thread(target=_worker, daemon=True).start()
