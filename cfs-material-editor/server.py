@@ -27,9 +27,9 @@ def _load_gate_mode():
             st = json.load(f)
         if st.get("mode") in _GATE_MODES:
             return st["mode"]
-        return "always" if st.get("enabled", True) else "mismatch"
+        return "always" if st.get("enabled", False) else "mismatch"
     except Exception:
-        return "always"
+        return "mismatch"
 
 def _save_gate_mode(mode):
     try:
@@ -174,8 +174,20 @@ def _cfs_match_and_cmds(gcode_bytes):
                     ext_t = _base_mat(ext.get("type", ""))
                     ext_c = _cfs_color_to_hex(ext.get("color", ""))
                     ext_rem = float(ext.get("rem_g") or 0.0)
+                    _sid_fb = int(ext.get("spool_id") or ext.get("prev_spool_id") or 0)
+                    if not ext_t and _sid_fb > 0:
+                        try:
+                            for _sp in _fetch_enriched_spools(load_settings()):
+                                if int(_sp.get("id") or 0) == _sid_fb:
+                                    _fil = _sp.get("filament") or {}
+                                    ext_t = _base_mat(_fil.get("material") or _fil.get("name") or "")
+                                    ext_c = _cfs_color_to_hex(_fil.get("color_hex") or "")
+                                    ext_rem = float(_sp.get("remaining_weight") or 0.0)
+                                    break
+                        except Exception:
+                            pass
                     esp_present = False
-                    esp_host = str(load_settings().get("esp32_host") or "192.168.178.196").strip()
+                    esp_host = get_ext_rfid_host()
                     try:
                         import urllib.request as _ur, json as _js
                         with _ur.urlopen(f"http://{esp_host}/lll/status", timeout=1.0) as _r:
@@ -473,7 +485,7 @@ def _forward_upload_no_autoprint(handler, target_path="/server/files/upload"):
                 _cfs_apply_cmds_to_klipper([
                     "SET_GCODE_VARIABLE MACRO=_CFS_MAP_STATE VARIABLE=awaiting VALUE=1",
                     "SET_GCODE_VARIABLE MACRO=_CFS_MAP_STATE VARIABLE=filename VALUE='" + _q + _fn_esc + _q + "'",
-                    "SET_GCODE_VARIABLE MACRO=_CFS_MAP_STATE VARIABLE=rawparams VALUE='FILENAME=" + _q + _fn_esc + _q + "'"
+                    "SET_GCODE_VARIABLE MACRO=_CFS_MAP_STATE VARIABLE=rawparams VALUE='" + _q + "FILENAME=" + chr(92) + _q + _fn_esc + chr(92) + _q + _q + "'"
                 ])
         handler.send_response(st)
         handler.send_header("Content-Type", rct)
@@ -2543,9 +2555,9 @@ def _check_ext_spool_expiry(lll_det, lll_off_since):
         return
     if (time.time() - ref_t) >= EXT_SPOOL_TIMEOUT:
         try:
-            esp_ip = str(load_settings().get("esp32_host") or "192.168.178.196").strip()
+            esp_ip = get_ext_rfid_host()
             if esp_ip:
-                r = _ureq.urlopen(f"http://{esp_ip}/lll/status", timeout=1.5).read().decode("utf-8", "ignore")
+                r = _ureq.urlopen(f"http://{esp_ip}/lll/status", timeout=2.0).read().decode("utf-8", "ignore")
                 if '"present":true' in r.replace(" ", ""):
                     st["updated_at"] = time.time()
                     with open(EXT_SPOOL_FILE, "w", encoding="utf-8") as f:
@@ -2553,7 +2565,9 @@ def _check_ext_spool_expiry(lll_det, lll_off_since):
                     return
         except Exception:
             pass
-        _save_ext_spool({"spool_id": 0, "prev_spool_id": sid, "brand": "", "type": "", "color": "", "rem_g": 0, "updated_at": 0})
+        st["updated_at"] = time.time()
+        with open(EXT_SPOOL_FILE, "w", encoding="utf-8") as f:
+            json.dump(st, f)
 
 def _start_spoolman_slot_watcher():
     def _w():
